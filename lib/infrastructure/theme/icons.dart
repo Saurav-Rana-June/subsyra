@@ -31,13 +31,15 @@ abstract final class AppIcons {
   static const FaIconData faPhone = FontAwesomeIcons.phone;
   static const FaIconData faKey = FontAwesomeIcons.key;
 
-  // Navigation / Sidebar
+  // Navigation / Sidebar (Subsyra Subscription & Billing Suite)
   static const IconData dashboard = LucideIcons.layoutDashboard;
-  static const IconData projects = LucideIcons.briefcase;
-  static const IconData timeLog = LucideIcons.clock;
-  static const IconData resources = LucideIcons.layers;
-  static const IconData users = LucideIcons.users;
-  static const IconData projectTemplates = LucideIcons.layoutTemplate;
+  static const IconData subscriptions = LucideIcons.repeat;
+  static const IconData plans = LucideIcons.layers;
+  static const IconData customers = LucideIcons.users;
+  static const IconData invoices = LucideIcons.fileText;
+  static const IconData payments = LucideIcons.creditCard;
+  static const IconData analytics = LucideIcons.barChart2;
+  static const IconData settings = LucideIcons.sliders;
   static const IconData menuSettings = LucideIcons.sliders;
   static const IconData support = LucideIcons.helpCircle;
   static const IconData collapseSidebar = LucideIcons.chevronLeft;

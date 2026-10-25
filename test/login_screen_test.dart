@@ -55,23 +55,23 @@ void main() {
       expect(find.text('© 2026 Subsyra. All rights reserved.'), findsOneWidget);
 
       // Verify Right Showcase elements
-      expect(find.text('Projects, time and\nresources in one place.'), findsOneWidget);
+      expect(find.text('Subscriptions, plans and\nrecurring billing in one place.'), findsOneWidget);
       expect(
-        find.text("See what's ongoing, what's pending and what's done, without leaving your dashboard."),
+        find.text("See what's active, what's renewing and recurring revenue, without leaving your dashboard."),
         findsOneWidget,
       );
-      expect(find.text('Overall Progress'), findsOneWidget);
+      expect(find.text('Subscription Performance'), findsOneWidget);
       expect(find.text('Last 30 Days'), findsOneWidget);
-      expect(find.text('Ongoing'), findsOneWidget);
-      expect(find.text('Pending'), findsOneWidget);
-      expect(find.text('Completed'), findsOneWidget);
-      expect(find.text('Overdue'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
+      expect(find.text('Renewals'), findsOneWidget);
+      expect(find.text('Paid'), findsOneWidget);
+      expect(find.text('Churn'), findsOneWidget);
 
       // Verify Pill Tags
-      expect(find.text('Projects'), findsOneWidget);
-      expect(find.text('Time Log'), findsOneWidget);
-      expect(find.text('Resources Mgmt'), findsOneWidget);
-      expect(find.text('Project Templates'), findsOneWidget);
+      expect(find.text('Subscriptions'), findsOneWidget);
+      expect(find.text('Plans & Pricing'), findsOneWidget);
+      expect(find.text('Invoicing'), findsOneWidget);
+      expect(find.text('Revenue Analytics'), findsOneWidget);
     });
 
     testWidgets('Renders mobile layout without errors or overflow', (tester) async {
@@ -95,7 +95,7 @@ void main() {
 
       expect(find.text('Welcome back'), findsOneWidget);
       expect(find.text('Log in'), findsOneWidget);
-      expect(find.text('Overall Progress'), findsOneWidget);
+      expect(find.text('Subscription Performance'), findsOneWidget);
     });
   });
 }

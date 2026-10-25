@@ -410,7 +410,7 @@ class LoginScreen extends GetView<LoginController> {
       children: [
         // Headline
         Text(
-          'Projects, time and\nresources in one place.',
+          'Subscriptions, plans and\nrecurring billing in one place.',
           style: GoogleFonts.poppins(
             fontSize: 32,
             fontWeight: FontWeight.w600,
@@ -423,7 +423,7 @@ class LoginScreen extends GetView<LoginController> {
 
         // Subtitle
         Text(
-          "See what's ongoing, what's pending and what's done, without leaving your dashboard.",
+          "See what's active, what's renewing and recurring revenue, without leaving your dashboard.",
           style: GoogleFonts.poppins(
             fontSize: 13.5,
             fontWeight: FontWeight.w400,
@@ -433,7 +433,7 @@ class LoginScreen extends GetView<LoginController> {
         ),
         Spacing.s32.h,
 
-        // White "Overall Progress" Card
+        // White "Subscription Performance" Card
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(22),
@@ -451,13 +451,13 @@ class LoginScreen extends GetView<LoginController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Card Header: Overall Progress + Last 30 Days Badge
+              // Card Header: Subscription Performance + Last 30 Days Badge
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Flexible(
                     child: Text(
-                      'Overall Progress',
+                      'Subscription Performance',
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 17,
@@ -489,34 +489,34 @@ class LoginScreen extends GetView<LoginController> {
               ),
               Spacing.s28.h,
 
-              // 4 Progress Columns (Ongoing ~55%, Pending ~30%, Completed ~85%, Overdue ~12%)
+              // 4 Metric Columns (Active ~85%, Renewals ~55%, Paid ~75%, Churn ~12%)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: _buildProgressBarColumn(
-                      label: 'Ongoing',
-                      fillPercent: 0.55,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildProgressBarColumn(
-                      label: 'Pending',
-                      fillPercent: 0.30,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildProgressBarColumn(
-                      label: 'Completed',
+                      label: 'Active',
                       fillPercent: 0.85,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildProgressBarColumn(
-                      label: 'Overdue',
+                      label: 'Renewals',
+                      fillPercent: 0.55,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildProgressBarColumn(
+                      label: 'Paid',
+                      fillPercent: 0.75,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildProgressBarColumn(
+                      label: 'Churn',
                       fillPercent: 0.12,
                     ),
                   ),
@@ -532,10 +532,10 @@ class LoginScreen extends GetView<LoginController> {
           spacing: 10,
           runSpacing: 10,
           children: [
-            _buildPillTag('Projects'),
-            _buildPillTag('Time Log'),
-            _buildPillTag('Resources Mgmt'),
-            _buildPillTag('Project Templates'),
+            _buildPillTag('Subscriptions'),
+            _buildPillTag('Plans & Pricing'),
+            _buildPillTag('Invoicing'),
+            _buildPillTag('Revenue Analytics'),
           ],
         ),
       ],
