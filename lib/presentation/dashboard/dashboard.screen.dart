@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
 
 /// Subsyra Dashboard Screen.
 ///
 /// Follows Clean Architecture and the screen clean code rule:
 /// contains purely declarative UI broken into focused, reusable helper methods.
+/// Fully theme-driven: all colors, surfaces, and typographies are resolved
+/// through [Theme.of], [AppColors], [AppTypography], and [AppRadius] according
+/// to clean_code.mdc.
 /// All data models, datasets, and reactive state are owned by [DashboardController].
 class DashboardScreen extends GetView<DashboardController> {
   const DashboardScreen({super.key});
@@ -28,7 +31,10 @@ class DashboardScreen extends GetView<DashboardController> {
   // ---------------------------------------------------------------------------
   // Main Scrollable Content Area
   // ---------------------------------------------------------------------------
-  Widget _buildScrollableContent(BuildContext context, {required bool isDesktop}) {
+  Widget _buildScrollableContent(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
         horizontal: isDesktop ? 32 : 16,
@@ -37,7 +43,7 @@ class DashboardScreen extends GetView<DashboardController> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildOverviewHeaderRow(),
+          _buildOverviewHeaderRow(context),
           const SizedBox(height: 24),
           _buildKpiSection(context, isDesktop: isDesktop),
           const SizedBox(height: 24),
@@ -50,37 +56,39 @@ class DashboardScreen extends GetView<DashboardController> {
   // ---------------------------------------------------------------------------
   // Overview Header Row
   // ---------------------------------------------------------------------------
-  Widget _buildOverviewHeaderRow() {
+  Widget _buildOverviewHeaderRow(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
           child: Text(
             'Overview',
-            style: GoogleFonts.poppins(
-              fontSize: 22,
+            style: AppTypography.h2.copyWith(
+              fontSize: AppScale.font(22),
               fontWeight: FontWeight.w500,
-              color: const Color(0xFF111827),
+              color: theme.colorScheme.onSurface,
             ),
           ),
         ),
         const SizedBox(width: 12),
-        _buildPeriodFilterButton(),
+        _buildPeriodFilterButton(context),
       ],
     );
   }
 
-  Widget _buildPeriodFilterButton() {
+  Widget _buildPeriodFilterButton(BuildContext context) {
+    final theme = Theme.of(context);
     return InkWell(
       onTap: () {},
-      borderRadius: BorderRadius.circular(12),
-      hoverColor: const Color(0xFFECEEF1),
+      borderRadius: BorderRadius.circular(AppRadius.input),
+      hoverColor: AppColors.hoverLight,
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.lightInputBackground,
+          borderRadius: BorderRadius.circular(AppRadius.input),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -88,15 +96,17 @@ class DashboardScreen extends GetView<DashboardController> {
             Obx(
               () => Text(
                 controller.selectedPeriod.value,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF111827),
+                style: AppTypography.r12.copyWith(
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
             ),
             const SizedBox(width: 24),
-            const Icon(LucideIcons.chevronDown, size: 14, color: Color(0xFF111827)),
+            Icon(
+              LucideIcons.chevronDown,
+              size: 14,
+              color: theme.colorScheme.onSurface,
+            ),
           ],
         ),
       ),
@@ -107,7 +117,9 @@ class DashboardScreen extends GetView<DashboardController> {
   // KPI Section Helper Methods
   // ---------------------------------------------------------------------------
   Widget _buildKpiSection(BuildContext context, {required bool isDesktop}) {
-    final kpiCards = DashboardController.kpiMetrics.map(_buildKpiCard).toList();
+    final kpiCards = DashboardController.kpiMetrics
+        .map((item) => _buildKpiCard(context, item))
+        .toList();
 
     if (isDesktop) {
       return Row(
@@ -163,35 +175,36 @@ class DashboardScreen extends GetView<DashboardController> {
     );
   }
 
-  Widget _buildKpiCard(KpiMetricItem item) {
+  Widget _buildKpiCard(BuildContext context, KpiMetricItem item) {
+    final theme = Theme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE9EAEE)),
-        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.surface,
+        border: Border.all(color: theme.colorScheme.outline),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildKpiCardTop(item),
+          _buildKpiCardTop(context, item),
           const SizedBox(height: 28),
           Text(
             item.title,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
+            style: AppTypography.r13.copyWith(
               fontWeight: FontWeight.w400,
-              color: const Color(0xFF5B6070),
+              color: AppColors.textSecondaryLight,
             ),
           ),
           const SizedBox(height: 4),
-          _buildKpiCardValue(item),
+          _buildKpiCardValue(context, item),
         ],
       ),
     );
   }
 
-  Widget _buildKpiCardTop(KpiMetricItem item) {
+  Widget _buildKpiCardTop(BuildContext context, KpiMetricItem item) {
+    final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,23 +213,22 @@ class DashboardScreen extends GetView<DashboardController> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE9EAEE)),
-            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: theme.colorScheme.outline),
+            borderRadius: BorderRadius.circular(AppRadius.input - 2),
           ),
           alignment: Alignment.center,
-          child: Icon(item.icon, size: 18, color: const Color(0xFF111827)),
+          child: Icon(item.icon, size: 18, color: theme.colorScheme.onSurface),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             color: item.badgeBg,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(AppRadius.chip - 2),
           ),
           child: Text(
             item.badgeText,
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
+            style: AppTypography.r10.copyWith(
+              fontSize: AppScale.font(11),
               color: item.badgeFg,
             ),
           ),
@@ -225,7 +237,8 @@ class DashboardScreen extends GetView<DashboardController> {
     );
   }
 
-  Widget _buildKpiCardValue(KpiMetricItem item) {
+  Widget _buildKpiCardValue(BuildContext context, KpiMetricItem item) {
+    final theme = Theme.of(context);
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
@@ -235,20 +248,17 @@ class DashboardScreen extends GetView<DashboardController> {
         children: [
           Text(
             item.mainValue,
-            style: GoogleFonts.poppins(
-              fontSize: 28,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.3,
-              color: const Color(0xFF111827),
+            style: AppTypography.h2.copyWith(
+              fontSize: AppScale.font(28),
+              color: theme.colorScheme.onSurface,
             ),
           ),
           if (item.subValue != null)
             Text(
               item.subValue!,
-              style: GoogleFonts.poppins(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF5B6070),
+              style: AppTypography.r14.copyWith(
+                fontSize: AppScale.font(15),
+                color: AppColors.textSecondaryLight,
               ),
             ),
         ],
@@ -290,31 +300,33 @@ class _SubscriptionSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE9EAEE)),
-        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.surface,
+        border: Border.all(color: theme.colorScheme.outline),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(),
+          _buildHeader(context),
           const SizedBox(height: 12),
           if (isDesktop)
-            _buildTableContent()
+            _buildTableContent(context)
           else
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: SizedBox(width: 440, child: _buildTableContent()),
+              child: SizedBox(width: 440, child: _buildTableContent(context)),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -322,65 +334,67 @@ class _SubscriptionSummaryCard extends StatelessWidget {
           child: Text(
             'Subscription summary',
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: 20,
-              fontWeight: FontWeight.w500,
-              color: const Color(0xFF111827),
+            style: AppTypography.h3.copyWith(
+              color: theme.colorScheme.onSurface,
             ),
           ),
         ),
         const SizedBox(width: 12),
-        _buildPlanDropdown(),
+        _buildPlanDropdown(context),
       ],
     );
   }
 
-  Widget _buildPlanDropdown() {
+  Widget _buildPlanDropdown(BuildContext context) {
+    final theme = Theme.of(context);
     return InkWell(
       onTap: () {},
-      borderRadius: BorderRadius.circular(12),
-      hoverColor: const Color(0xFFECEEF1),
+      borderRadius: BorderRadius.circular(AppRadius.input),
+      hoverColor: AppColors.hoverLight,
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.lightInputBackground,
+          borderRadius: BorderRadius.circular(AppRadius.input),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               'Plan',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF111827),
+              style: AppTypography.r12.copyWith(
+                color: theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(width: 16),
-            const Icon(LucideIcons.chevronDown, size: 14, color: Color(0xFF111827)),
+            Icon(
+              LucideIcons.chevronDown,
+              size: 14,
+              color: theme.colorScheme.onSurface,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildTableContent() {
+  Widget _buildTableContent(BuildContext context) {
     return Column(
       children: [
-        _buildTableHeader(),
-        _buildTableRows(),
+        _buildTableHeader(context),
+        _buildTableRows(context),
       ],
     );
   }
 
-  Widget _buildTableHeader() {
+  Widget _buildTableHeader(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: Color(0xFFE9EAEE), width: 1.0),
+          bottom: BorderSide(color: theme.colorScheme.outline, width: 1.0),
         ),
       ),
       child: Row(
@@ -389,7 +403,9 @@ class _SubscriptionSummaryCard extends StatelessWidget {
             flex: 7,
             child: Text(
               'Customer',
-              style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF5B6070)),
+              style: AppTypography.r12.copyWith(
+                color: AppColors.textSecondaryLight,
+              ),
             ),
           ),
           Expanded(
@@ -397,7 +413,9 @@ class _SubscriptionSummaryCard extends StatelessWidget {
             child: Text(
               'Renewal Date',
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF5B6070)),
+              style: AppTypography.r12.copyWith(
+                color: AppColors.textSecondaryLight,
+              ),
             ),
           ),
           Expanded(
@@ -405,7 +423,9 @@ class _SubscriptionSummaryCard extends StatelessWidget {
             child: Text(
               'Status',
               textAlign: TextAlign.right,
-              style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF5B6070)),
+              style: AppTypography.r12.copyWith(
+                color: AppColors.textSecondaryLight,
+              ),
             ),
           ),
         ],
@@ -413,23 +433,24 @@ class _SubscriptionSummaryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTableRows() {
+  Widget _buildTableRows(BuildContext context) {
     return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: DashboardController.subscriptionRows.length,
       itemBuilder: (context, index) {
         final row = DashboardController.subscriptionRows[index];
-        return _buildTableRowItem(row);
+        return _buildTableRowItem(context, row);
       },
     );
   }
 
-  Widget _buildTableRowItem(SubscriptionRow row) {
+  Widget _buildTableRowItem(BuildContext context, SubscriptionRow row) {
+    final theme = Theme.of(context);
     return InkWell(
       onTap: () {},
-      hoverColor: const Color(0xFFF8F9FA),
-      borderRadius: BorderRadius.circular(6),
+      hoverColor: AppColors.hoverLight,
+      borderRadius: BorderRadius.circular(AppRadius.chip - 2),
       child: SizedBox(
         height: 40,
         child: Row(
@@ -439,10 +460,9 @@ class _SubscriptionSummaryCard extends StatelessWidget {
               child: Text(
                 row.name,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
+                style: AppTypography.r12.copyWith(
                   fontWeight: FontWeight.w400,
-                  color: const Color(0xFF111827),
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
             ),
@@ -451,7 +471,10 @@ class _SubscriptionSummaryCard extends StatelessWidget {
               child: Text(
                 row.date,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF111827)),
+                style: AppTypography.r12.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: theme.colorScheme.onSurface,
+                ),
               ),
             ),
             Expanded(
@@ -473,16 +496,12 @@ class _SubscriptionSummaryCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
         color: row.bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.chip - 2),
       ),
       child: Text(
         row.status,
         textAlign: TextAlign.center,
-        style: GoogleFonts.poppins(
-          fontSize: 10,
-          fontWeight: FontWeight.w500,
-          color: row.fg,
-        ),
+        style: AppTypography.r10.copyWith(color: row.fg),
       ),
     );
   }
@@ -496,25 +515,27 @@ class _SubscriptionStatusChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE9EAEE)),
-        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.surface,
+        border: Border.all(color: theme.colorScheme.outline),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(),
+          _buildHeader(context),
           const SizedBox(height: 16),
-          _buildChartBody(),
+          _buildChartBody(context),
         ],
       ),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -522,62 +543,63 @@ class _SubscriptionStatusChartCard extends StatelessWidget {
           child: Text(
             'Subscription Status',
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: 20,
-              fontWeight: FontWeight.w500,
-              color: const Color(0xFF111827),
+            style: AppTypography.h3.copyWith(
+              color: theme.colorScheme.onSurface,
             ),
           ),
         ),
         const SizedBox(width: 12),
-        _buildStatusDropdown(),
+        _buildStatusDropdown(context),
       ],
     );
   }
 
-  Widget _buildStatusDropdown() {
+  Widget _buildStatusDropdown(BuildContext context) {
+    final theme = Theme.of(context);
     return InkWell(
       onTap: () {},
-      borderRadius: BorderRadius.circular(12),
-      hoverColor: const Color(0xFFECEEF1),
+      borderRadius: BorderRadius.circular(AppRadius.input),
+      hoverColor: AppColors.hoverLight,
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.lightInputBackground,
+          borderRadius: BorderRadius.circular(AppRadius.input),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               'All',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF111827),
+              style: AppTypography.r12.copyWith(
+                color: theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(width: 16),
-            const Icon(LucideIcons.chevronDown, size: 14, color: Color(0xFF111827)),
+            Icon(
+              LucideIcons.chevronDown,
+              size: 14,
+              color: theme.colorScheme.onSurface,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildChartBody() {
+  Widget _buildChartBody(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildYAxis(),
+        _buildYAxis(context),
         const SizedBox(width: 12),
-        Expanded(child: _buildBarsAndLabels()),
+        Expanded(child: _buildBarsAndLabels(context)),
       ],
     );
   }
 
-  Widget _buildYAxis() {
+  Widget _buildYAxis(BuildContext context) {
     return SizedBox(
       height: 288,
       width: 28,
@@ -591,34 +613,35 @@ class _SubscriptionStatusChartCard extends StatelessWidget {
     );
   }
 
-  Widget _buildBarsAndLabels() {
+  Widget _buildBarsAndLabels(BuildContext context) {
     return Column(
       children: [
-        _buildBarColumns(),
+        _buildBarColumns(context),
         const SizedBox(height: 12),
-        _buildBarLabels(),
+        _buildBarLabels(context),
       ],
     );
   }
 
-  Widget _buildBarColumns() {
+  Widget _buildBarColumns(BuildContext context) {
     return SizedBox(
       height: 288,
       child: Row(
         children: DashboardController.statusBars
-            .map((bar) => Expanded(child: _buildBarTrack(bar)))
+            .map((bar) => Expanded(child: _buildBarTrack(context, bar)))
             .toList(),
       ),
     );
   }
 
-  Widget _buildBarTrack(StatusBarItem bar) {
+  Widget _buildBarTrack(BuildContext context, StatusBarItem bar) {
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 5),
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.lightProgressTrack,
+          borderRadius: BorderRadius.circular(AppRadius.input),
         ),
         alignment: Alignment.bottomCenter,
         child: FractionallySizedBox(
@@ -626,8 +649,8 @@ class _SubscriptionStatusChartCard extends StatelessWidget {
           widthFactor: 1.0,
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFFF9A2E),
-              borderRadius: BorderRadius.circular(12),
+              color: theme.colorScheme.secondary,
+              borderRadius: BorderRadius.circular(AppRadius.input),
             ),
           ),
         ),
@@ -635,7 +658,8 @@ class _SubscriptionStatusChartCard extends StatelessWidget {
     );
   }
 
-  Widget _buildBarLabels() {
+  Widget _buildBarLabels(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       children: DashboardController.statusBars.map((bar) {
         return Expanded(
@@ -644,18 +668,15 @@ class _SubscriptionStatusChartCard extends StatelessWidget {
             children: [
               Text(
                 bar.percentage,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF111827),
+                style: AppTypography.r13.copyWith(
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
               Text(
                 bar.label,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
+                style: AppTypography.r12.copyWith(
                   fontWeight: FontWeight.w400,
-                  color: const Color(0xFF5B6070),
+                  color: AppColors.textSecondaryLight,
                 ),
               ),
             ],
@@ -674,10 +695,9 @@ class _YAxisLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: GoogleFonts.poppins(
-        fontSize: 12,
+      style: AppTypography.r12.copyWith(
         fontWeight: FontWeight.w400,
-        color: const Color(0xFF5B6070),
+        color: AppColors.textSecondaryLight,
       ),
     );
   }

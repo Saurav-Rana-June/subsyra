@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/dashboard/dashboard.screen.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
@@ -14,6 +14,10 @@ import 'package:subsyra/presentation/widgets/widgets.dart';
 /// - Topbar with dynamic title, search, notifications, and profile action
 /// - Changeable content area hosting Dashboard, Subscriptions, Customers,
 ///   Invoices, Payments, Analytics, and Settings modules.
+///
+/// Fully theme-driven: all colors, surfaces, and typographies are resolved
+/// through [Theme.of], [AppColors], [AppTypography], and [AppRadius] according
+/// to clean_code.mdc.
 class LandingScreen extends GetView<LandingController> {
   const LandingScreen({super.key});
 
@@ -21,13 +25,15 @@ class LandingScreen extends GetView<LandingController> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
+    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       drawer: isDesktop ? null : _buildDrawer(context),
       body: SafeArea(
         child: Builder(
-          builder: (scaffoldContext) => _buildBody(scaffoldContext, isDesktop: isDesktop),
+          builder: (scaffoldContext) =>
+              _buildBody(scaffoldContext, isDesktop: isDesktop),
         ),
       ),
     );
@@ -91,13 +97,14 @@ class LandingScreen extends GetView<LandingController> {
   // Topbar Helper Methods
   // ---------------------------------------------------------------------------
   Widget _buildTopbar(BuildContext context, {required bool isDesktop}) {
+    final theme = Theme.of(context);
     return Container(
       height: 80,
       padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
         border: Border(
-          bottom: BorderSide(color: Color(0xFFE9EAEE), width: 1.0),
+          bottom: BorderSide(color: theme.colorScheme.outline, width: 1.0),
         ),
       ),
       child: Row(
@@ -105,19 +112,20 @@ class LandingScreen extends GetView<LandingController> {
         children: [
           _buildTopbarTitle(context, isDesktop: isDesktop),
           const SizedBox(width: 8),
-          _buildTopbarActions(isDesktop: isDesktop),
+          _buildTopbarActions(context, isDesktop: isDesktop),
         ],
       ),
     );
   }
 
   Widget _buildTopbarTitle(BuildContext context, {required bool isDesktop}) {
+    final theme = Theme.of(context);
     return Expanded(
       child: Row(
         children: [
           if (!isDesktop) ...[
             IconButton(
-              icon: const Icon(Icons.menu, color: Color(0xFF111827)),
+              icon: Icon(Icons.menu, color: theme.colorScheme.onSurface),
               onPressed: () => Scaffold.of(context).openDrawer(),
             ),
             const SizedBox(width: 4),
@@ -127,11 +135,9 @@ class LandingScreen extends GetView<LandingController> {
               () => Text(
                 controller.currentTitle,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: isDesktop ? 26 : 22,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                  color: const Color(0xFF111827),
+                style: AppTypography.h2.copyWith(
+                  fontSize: AppScale.font(isDesktop ? 26 : 22),
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
             ),
@@ -141,50 +147,49 @@ class LandingScreen extends GetView<LandingController> {
     );
   }
 
-  Widget _buildTopbarActions({required bool isDesktop}) {
+  Widget _buildTopbarActions(BuildContext context, {required bool isDesktop}) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (isDesktop) ...[
-          _buildSearchInput(),
+          _buildSearchInput(context),
           const SizedBox(width: 12),
         ],
-        _buildNotificationButton(),
+        _buildNotificationButton(context),
         const SizedBox(width: 12),
-        _buildAccountButton(),
+        _buildAccountButton(context),
       ],
     );
   }
 
-  Widget _buildSearchInput() {
+  Widget _buildSearchInput(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       width: 256,
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.lightInputBackground,
+        borderRadius: BorderRadius.circular(AppRadius.input),
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.search, size: 16, color: Color(0xFF5B6070)),
+          const Icon(LucideIcons.search, size: 16, color: AppColors.textSecondaryLight),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               onChanged: (val) => controller.searchQuery.value = val,
               decoration: InputDecoration(
                 hintText: 'Search...',
-                hintStyle: GoogleFonts.poppins(
-                  fontSize: 13,
-                  color: const Color(0xFF5B6070),
+                hintStyle: AppTypography.r13.copyWith(
+                  color: AppColors.textHintLight,
                 ),
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
               ),
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                color: const Color(0xFF111827),
+              style: AppTypography.r13.copyWith(
+                color: theme.colorScheme.onSurface,
               ),
             ),
           ),
@@ -193,38 +198,40 @@ class LandingScreen extends GetView<LandingController> {
     );
   }
 
-  Widget _buildNotificationButton() {
+  Widget _buildNotificationButton(BuildContext context) {
+    final theme = Theme.of(context);
     return InkWell(
       onTap: () {},
-      borderRadius: BorderRadius.circular(12),
-      hoverColor: const Color(0xFFECEEF1),
+      borderRadius: BorderRadius.circular(AppRadius.input),
+      hoverColor: AppColors.hoverLight,
       child: Container(
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFE9EAEE)),
-          borderRadius: BorderRadius.circular(12),
+          color: theme.colorScheme.surface,
+          border: Border.all(color: theme.colorScheme.outline),
+          borderRadius: BorderRadius.circular(AppRadius.input),
         ),
         alignment: Alignment.center,
-        child: const Icon(LucideIcons.bell, size: 18, color: Color(0xFF111827)),
+        child: Icon(LucideIcons.bell, size: 18, color: theme.colorScheme.onSurface),
       ),
     );
   }
 
-  Widget _buildAccountButton() {
+  Widget _buildAccountButton(BuildContext context) {
+    final theme = Theme.of(context);
     return InkWell(
       onTap: () {},
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.input),
       child: Container(
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: const Color(0xFF0A0A0A),
-          borderRadius: BorderRadius.circular(12),
+          color: theme.colorScheme.primary,
+          borderRadius: BorderRadius.circular(AppRadius.input),
         ),
         alignment: Alignment.center,
-        child: const Icon(LucideIcons.user, size: 18, color: Colors.white),
+        child: Icon(LucideIcons.user, size: 18, color: theme.colorScheme.onPrimary),
       ),
     );
   }
@@ -238,6 +245,7 @@ class LandingScreen extends GetView<LandingController> {
       switch (route) {
         case Routes.subscriptions:
           return _buildModulePlaceholder(
+            context,
             title: 'Subscriptions',
             icon: LucideIcons.repeat,
             description:
@@ -246,6 +254,7 @@ class LandingScreen extends GetView<LandingController> {
           );
         case Routes.plans:
           return _buildModulePlaceholder(
+            context,
             title: 'Plans & Pricing',
             icon: LucideIcons.layers,
             description:
@@ -254,6 +263,7 @@ class LandingScreen extends GetView<LandingController> {
           );
         case Routes.customers:
           return _buildModulePlaceholder(
+            context,
             title: 'Customers',
             icon: LucideIcons.users,
             description:
@@ -262,6 +272,7 @@ class LandingScreen extends GetView<LandingController> {
           );
         case Routes.invoices:
           return _buildModulePlaceholder(
+            context,
             title: 'Invoices',
             icon: LucideIcons.fileText,
             description:
@@ -270,6 +281,7 @@ class LandingScreen extends GetView<LandingController> {
           );
         case Routes.payments:
           return _buildModulePlaceholder(
+            context,
             title: 'Payments',
             icon: LucideIcons.creditCard,
             description:
@@ -278,6 +290,7 @@ class LandingScreen extends GetView<LandingController> {
           );
         case Routes.analytics:
           return _buildModulePlaceholder(
+            context,
             title: 'Analytics',
             icon: LucideIcons.trendingUp,
             description:
@@ -286,6 +299,7 @@ class LandingScreen extends GetView<LandingController> {
           );
         case Routes.settings:
           return _buildModulePlaceholder(
+            context,
             title: 'Settings',
             icon: LucideIcons.sliders,
             description:
@@ -302,12 +316,14 @@ class LandingScreen extends GetView<LandingController> {
   // ---------------------------------------------------------------------------
   // Module Placeholder View (for routes awaiting dedicated feature views)
   // ---------------------------------------------------------------------------
-  Widget _buildModulePlaceholder({
+  Widget _buildModulePlaceholder(
+    BuildContext context, {
     required String title,
     required IconData icon,
     required String description,
     required bool isDesktop,
   }) {
+    final theme = Theme.of(context);
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
         horizontal: isDesktop ? 32 : 16,
@@ -318,10 +334,9 @@ class LandingScreen extends GetView<LandingController> {
         children: [
           Text(
             title,
-            style: GoogleFonts.poppins(
-              fontSize: 22,
-              fontWeight: FontWeight.w500,
-              color: const Color(0xFF111827),
+            style: AppTypography.h2.copyWith(
+              fontSize: AppScale.font(22),
+              color: theme.colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 20),
@@ -329,9 +344,9 @@ class LandingScreen extends GetView<LandingController> {
             width: double.infinity,
             padding: EdgeInsets.all(isDesktop ? 36 : 24),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE9EAEE)),
-              borderRadius: BorderRadius.circular(16),
+              color: theme.colorScheme.surface,
+              border: Border.all(color: theme.colorScheme.outline),
+              borderRadius: BorderRadius.circular(AppRadius.card),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -340,19 +355,17 @@ class LandingScreen extends GetView<LandingController> {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF3F4F6),
-                    borderRadius: BorderRadius.circular(16),
+                    color: AppColors.lightInputBackground,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(icon, size: 26, color: const Color(0xFF111827)),
+                  child: Icon(icon, size: 26, color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF111827),
+                  style: AppTypography.h3.copyWith(
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -361,10 +374,9 @@ class LandingScreen extends GetView<LandingController> {
                   child: Text(
                     description,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w400,
-                      color: const Color(0xFF5B6070),
+                    style: AppTypography.r14Relaxed.copyWith(
+                      fontSize: AppScale.font(13.5),
+                      color: AppColors.textSecondaryLight,
                       height: 1.5,
                     ),
                   ),
