@@ -15,11 +15,8 @@ import 'package:subsyra/presentation/login/controllers/login.controller.dart';
 class LoginScreen extends GetView<LoginController> {
   const LoginScreen({super.key});
 
-  static const String primarySvgLogoAsset =
-      'assets/logos/subsyra_full_ logo.svg';
-  static const String fallbackSvgLogoAsset =
-      'assests/logos/subsyra_full_ logo.svg';
-  static const String fallbackPngLogoAsset =
+  static const String svgLogoAsset = 'assets/logos/subsyra_full_ logo.svg';
+  static const String pngLogoAsset =
       'assets/logos/subsyra_full_logo_light.png';
 
   @override
@@ -702,11 +699,11 @@ class LoginScreen extends GetView<LoginController> {
   // ---------------------------------------------------------------------------
   Widget _buildBrandLogo({required double height}) {
     return SvgPicture.asset(
-      primarySvgLogoAsset,
+      svgLogoAsset,
       height: height,
       fit: BoxFit.contain,
       placeholderBuilder: (context) => Image.asset(
-        fallbackPngLogoAsset,
+        pngLogoAsset,
         height: height,
         fit: BoxFit.contain,
       ),

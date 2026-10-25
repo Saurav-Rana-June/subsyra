@@ -76,9 +76,6 @@ flutter:
 
   # Assets
   assets:
-    - assests/logos/
-    - assests/logos/subsyra_full_ logo.svg
-    - assests/logos/subsyra_full_logo light.png
     - assets/logos/
     - assets/logos/subsyra_full_ logo.svg
     - assets/logos/subsyra_full_logo_light.png

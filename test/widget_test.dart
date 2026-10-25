@@ -105,13 +105,9 @@ void main() {
     });
 
     test('Brand logo assets exist and can be loaded from bundle', () async {
-      final ByteData primaryData =
-          await rootBundle.load('assests/logos/subsyra_full_logo light.png');
-      expect(primaryData.lengthInBytes, greaterThan(0));
-
-      final ByteData fallbackData =
+      final ByteData pngData =
           await rootBundle.load('assets/logos/subsyra_full_logo_light.png');
-      expect(fallbackData.lengthInBytes, greaterThan(0));
+      expect(pngData.lengthInBytes, greaterThan(0));
 
       final ByteData svgData =
           await rootBundle.load('assets/logos/subsyra_full_ logo.svg');

@@ -11,8 +11,6 @@ class SplashScreen extends GetView<SplashController> {
   const SplashScreen({super.key});
 
   static const String primaryLogoAsset =
-      'assests/logos/subsyra_full_logo light.png';
-  static const String fallbackLogoAsset =
       'assets/logos/subsyra_full_logo_light.png';
 
   @override
@@ -30,13 +28,6 @@ class SplashScreen extends GetView<SplashController> {
               primaryLogoAsset,
               width: AppScale.isMobile ? 240 : 320,
               fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return Image.asset(
-                  fallbackLogoAsset,
-                  width: AppScale.isMobile ? 240 : 320,
-                  fit: BoxFit.contain,
-                );
-              },
             ),
           ),
         ),
