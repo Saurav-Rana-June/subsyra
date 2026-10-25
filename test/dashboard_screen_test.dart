@@ -27,14 +27,12 @@ void main() {
 
       await tester.pumpWidget(
         const GetMaterialApp(
-          home: DashboardScreen(),
+          home: Scaffold(
+            body: DashboardScreen(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
-
-      // Topbar elements
-      expect(find.text('Dashboard'), findsNWidgets(2)); // Title and Sidebar Item
-      expect(find.text('Search...'), findsOneWidget);
 
       // Overview Header
       expect(find.text('Overview'), findsOneWidget);
@@ -92,12 +90,13 @@ void main() {
 
       await tester.pumpWidget(
         const GetMaterialApp(
-          home: DashboardScreen(),
+          home: Scaffold(
+            body: DashboardScreen(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Dashboard'), findsOneWidget);
       expect(find.text('Overview'), findsOneWidget);
       expect(find.text('Monthly Recurring Revenue'), findsOneWidget);
     });

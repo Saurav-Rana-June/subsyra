@@ -12,6 +12,7 @@ abstract final class Routes {
 
   // Canonical paths
   static const String splash = '/splash';
+  static const String landing = '/landing';
   static const String dashboard = '/dashboard';
   static const String login = '/login';
   static const String subscriptions = '/subscriptions';
@@ -25,6 +26,8 @@ abstract final class Routes {
   // Uppercase aliases for pattern compatibility
   // ignore: constant_identifier_names
   static const String SPLASH = splash;
+  // ignore: constant_identifier_names
+  static const String LANDING = landing;
   // ignore: constant_identifier_names
   static const String DASHBOARD = dashboard;
   // ignore: constant_identifier_names
