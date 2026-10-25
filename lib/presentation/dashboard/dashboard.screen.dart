@@ -35,20 +35,24 @@ class DashboardScreen extends GetView<DashboardController> {
     BuildContext context, {
     required bool isDesktop,
   }) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(
-        horizontal: isDesktop ? 32 : 16,
-        vertical: isDesktop ? 24 : 16,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildOverviewHeaderRow(context),
-          const SizedBox(height: 24),
-          _buildKpiSection(context, isDesktop: isDesktop),
-          const SizedBox(height: 24),
-          _buildLowerSection(context, isDesktop: isDesktop),
-        ],
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: theme.scaffoldBackgroundColor,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: isDesktop ? 32 : 16,
+          vertical: isDesktop ? 24 : 16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildOverviewHeaderRow(context),
+            const SizedBox(height: 24),
+            _buildKpiSection(context, isDesktop: isDesktop),
+            const SizedBox(height: 24),
+            _buildLowerSection(context, isDesktop: isDesktop),
+          ],
+        ),
       ),
     );
   }
@@ -381,10 +385,7 @@ class _SubscriptionSummaryCard extends StatelessWidget {
 
   Widget _buildTableContent(BuildContext context) {
     return Column(
-      children: [
-        _buildTableHeader(context),
-        _buildTableRows(context),
-      ],
+      children: [_buildTableHeader(context), _buildTableRows(context)],
     );
   }
 

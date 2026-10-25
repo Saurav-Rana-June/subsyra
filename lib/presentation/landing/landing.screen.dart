@@ -326,71 +326,74 @@ class LandingScreen extends GetView<LandingController> {
     required bool isDesktop,
   }) {
     final theme = Theme.of(context);
-    return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(
-        horizontal: isDesktop ? 32 : 16,
-        vertical: isDesktop ? 24 : 16,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: AppTypography.h2.copyWith(
-              fontSize: AppScale.font(22),
-              color: theme.colorScheme.onSurface,
+    return ColoredBox(
+      color: theme.scaffoldBackgroundColor,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: isDesktop ? 32 : 16,
+          vertical: isDesktop ? 24 : 16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: AppTypography.h2.copyWith(
+                fontSize: AppScale.font(22),
+                color: theme.colorScheme.onSurface,
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(isDesktop ? 36 : 24),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              border: Border.all(color: theme.colorScheme.outline),
-              borderRadius: BorderRadius.circular(AppRadius.card),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.lightInputBackground,
-                    borderRadius: BorderRadius.circular(AppRadius.card),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    icon,
-                    size: 26,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  title,
-                  style: AppTypography.h3.copyWith(
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Text(
-                    description,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.r14Relaxed.copyWith(
-                      fontSize: AppScale.font(13.5),
-                      color: AppColors.textSecondaryLight,
-                      height: 1.5,
+            const SizedBox(height: 20),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(isDesktop ? 36 : 24),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                border: Border.all(color: theme.colorScheme.outline),
+                borderRadius: BorderRadius.circular(AppRadius.card),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: AppColors.lightInputBackground,
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      icon,
+                      size: 26,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    style: AppTypography.h3.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Text(
+                      description,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.r14Relaxed.copyWith(
+                        fontSize: AppScale.font(13.5),
+                        color: AppColors.textSecondaryLight,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
