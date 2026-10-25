@@ -199,19 +199,11 @@ class DashboardScreen extends GetView<DashboardController> {
           alignment: Alignment.center,
           child: Icon(item.icon, size: 18, color: theme.colorScheme.onSurface),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: item.badgeBg,
-            borderRadius: BorderRadius.circular(AppRadius.chip - 2),
-          ),
-          child: Text(
-            item.badgeText,
-            style: AppTypography.r10.copyWith(
-              fontSize: AppScale.font(11),
-              color: item.badgeFg,
-            ),
-          ),
+        CustomStatusBadge(
+          label: item.badgeText,
+          backgroundColor: item.badgeBg,
+          textColor: item.badgeFg,
+          fontSize: AppScale.font(11),
         ),
       ],
     );
@@ -444,18 +436,12 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
   }
 
   Widget _buildStatusBadge(SubscriptionRow row) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 62),
+    return CustomStatusBadge(
+      label: row.status,
+      backgroundColor: row.bg,
+      textColor: row.fg,
+      minWidth: 62,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: row.bg,
-        borderRadius: BorderRadius.circular(AppRadius.chip - 2),
-      ),
-      child: Text(
-        row.status,
-        textAlign: TextAlign.center,
-        style: AppTypography.r10.copyWith(color: row.fg),
-      ),
     );
   }
 }
