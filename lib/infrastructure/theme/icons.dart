@@ -1,11 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+
+export 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 /// Centralized icon definitions for the Subsyra portal.
 ///
 /// Follows project guidelines: all icons referenced across UI features must be
 /// declared here to maintain visual consistency and easy customization.
 abstract final class AppIcons {
+  // Input Fields & Authentication (FontAwesome Icons)
+  static const FaIconData email = FontAwesomeIcons.envelope;
+  static const FaIconData lock = FontAwesomeIcons.lock;
+  static const FaIconData eye = FontAwesomeIcons.eye;
+  static const FaIconData eyeSlash = FontAwesomeIcons.eyeSlash;
+  static const FaIconData user = FontAwesomeIcons.user;
+  static const FaIconData phone = FontAwesomeIcons.phone;
+  static const FaIconData key = FontAwesomeIcons.key;
+  static const FaIconData fieldSearch = FontAwesomeIcons.magnifyingGlass;
+  static const FaIconData fieldSuccess = FontAwesomeIcons.circleCheck;
+  static const FaIconData fieldError = FontAwesomeIcons.circleExclamation;
+
   // Navigation / Sidebar
   static const IconData dashboard = LucideIcons.layoutDashboard;
   static const IconData projects = LucideIcons.briefcase;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 void main() {
@@ -28,6 +29,25 @@ void main() {
       expect(find.text('name@company.com'), findsOneWidget);
       expect(find.byIcon(LucideIcons.mail), findsOneWidget);
       expect(find.byIcon(LucideIcons.check), findsOneWidget);
+    });
+
+    testWidgets('Renders FontAwesome icons using prefixIconData and suffixIconData', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: CustomTextField(
+              label: 'Email',
+              prefixIconData: AppIcons.email,
+              suffixIconData: AppIcons.lock,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FaIcon), findsNWidgets(2));
+      expect(find.byIcon(AppIcons.email.data), findsOneWidget);
+      expect(find.byIcon(AppIcons.lock.data), findsOneWidget);
     });
 
     testWidgets('Updates text controller and triggers onChanged', (tester) async {

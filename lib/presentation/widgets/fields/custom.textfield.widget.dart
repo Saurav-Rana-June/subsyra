@@ -7,11 +7,13 @@ import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// A modern, fully customizable and reusable text field component for Subsyra.
 ///
-/// Encapsulates the design language of the portal:
+/// Features:
+/// - Uses FontAwesome / AppIcons iconography for inputs
+/// - Supports both direct `IconData` (`prefixIconData`, `suffixIconData`) and full `Widget` overrides
 /// - Rounded neutral container (`AppColors.lightInputBackground`)
 /// - Poppins typography with crisp hierarchy
-/// - Optional integrated label or custom label header
-/// - Comprehensive customization hooks for prefixes, suffixes, validation, and styling.
+/// - Integrated top label or custom label header
+/// - Comprehensive customization hooks for validation, formatters, and colors.
 class CustomTextField extends StatelessWidget {
   const CustomTextField({
     super.key,
@@ -22,8 +24,14 @@ class CustomTextField extends StatelessWidget {
     this.hintText,
     this.helperText,
     this.errorText,
+    this.prefixIconData,
+    this.suffixIconData,
     this.prefixIcon,
     this.suffixIcon,
+    this.prefixIconSize = 16,
+    this.suffixIconSize = 16,
+    this.prefixIconColor,
+    this.suffixIconColor,
     this.prefix,
     this.suffix,
     this.keyboardType,
@@ -80,11 +88,29 @@ class CustomTextField extends StatelessWidget {
   /// Explicit error message text.
   final String? errorText;
 
-  /// Leading icon widget (e.g., `Icon(LucideIcons.mail, size: 18)`).
+  /// Convenient FontAwesome or Flutter icon data for field prefix (e.g. `AppIcons.email`, `FontAwesomeIcons.envelope`).
+  final dynamic prefixIconData;
+
+  /// Convenient FontAwesome or Flutter icon data for field suffix (e.g. `AppIcons.eye`, `FontAwesomeIcons.eye`).
+  final dynamic suffixIconData;
+
+  /// Custom leading widget (overrides [prefixIconData]).
   final Widget? prefixIcon;
 
-  /// Trailing icon widget (e.g., password visibility toggle).
+  /// Custom trailing widget (overrides [suffixIconData]).
   final Widget? suffixIcon;
+
+  /// Custom size for the prefix icon (default: 16).
+  final double? prefixIconSize;
+
+  /// Custom size for the suffix icon (default: 16).
+  final double? suffixIconSize;
+
+  /// Custom color for the prefix icon.
+  final Color? prefixIconColor;
+
+  /// Custom color for the suffix icon.
+  final Color? suffixIconColor;
 
   /// Custom inline prefix widget.
   final Widget? prefix;
@@ -190,6 +216,7 @@ class CustomTextField extends StatelessWidget {
     final effectiveBorderRadius = borderRadius ?? BorderRadius.circular(10);
     final effectiveFillColor = fillColor ?? const Color(0xFFF3F4F6);
     final effectiveFocusedBorderColor = focusedBorderColor ?? const Color(0xFF111827);
+    final defaultIconColor = const Color(0xFF9CA3AF);
 
     final effectiveInputStyle = style ??
         GoogleFonts.poppins(
@@ -211,6 +238,42 @@ class CustomTextField extends StatelessWidget {
           fontWeight: FontWeight.w500,
           color: const Color(0xFF1F2937),
         );
+
+    // Resolve FontAwesome / IconData prefix icon
+    Widget? effectivePrefixIcon = prefixIcon;
+    if (effectivePrefixIcon == null && prefixIconData != null) {
+      if (prefixIconData is FaIconData) {
+        effectivePrefixIcon = FaIcon(
+          prefixIconData as FaIconData,
+          size: prefixIconSize ?? 16,
+          color: prefixIconColor ?? defaultIconColor,
+        );
+      } else if (prefixIconData is IconData) {
+        effectivePrefixIcon = Icon(
+          prefixIconData as IconData,
+          size: prefixIconSize ?? 16,
+          color: prefixIconColor ?? defaultIconColor,
+        );
+      }
+    }
+
+    // Resolve FontAwesome / IconData suffix icon
+    Widget? effectiveSuffixIcon = suffixIcon;
+    if (effectiveSuffixIcon == null && suffixIconData != null) {
+      if (suffixIconData is FaIconData) {
+        effectiveSuffixIcon = FaIcon(
+          suffixIconData as FaIconData,
+          size: suffixIconSize ?? 16,
+          color: suffixIconColor ?? defaultIconColor,
+        );
+      } else if (suffixIconData is IconData) {
+        effectiveSuffixIcon = Icon(
+          suffixIconData as IconData,
+          size: suffixIconSize ?? 16,
+          color: suffixIconColor ?? defaultIconColor,
+        );
+      }
+    }
 
     final defaultBorder = OutlineInputBorder(
       borderRadius: effectiveBorderRadius,
@@ -278,8 +341,8 @@ class CustomTextField extends StatelessWidget {
             errorText: errorText,
             fillColor: effectiveFillColor,
             filled: filled,
-            prefixIcon: prefixIcon,
-            suffixIcon: suffixIcon,
+            prefixIcon: effectivePrefixIcon,
+            suffixIcon: effectiveSuffixIcon,
             prefix: prefix,
             suffix: suffix,
             contentPadding: contentPadding ??

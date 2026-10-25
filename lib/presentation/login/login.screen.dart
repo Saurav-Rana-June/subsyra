@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/data/enums/spacing.enum.dart';
 import 'package:subsyra/data/extensions/spacing.extension.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
@@ -208,11 +207,7 @@ class LoginScreen extends GetView<LoginController> {
             controller: controller.emailController,
             keyboardType: TextInputType.emailAddress,
             hintText: 'name@company.com',
-            prefixIcon: const Icon(
-              LucideIcons.mail,
-              size: 18,
-              color: Color(0xFF9CA3AF),
-            ),
+            prefixIconData: AppIcons.email,
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
                 return 'Please enter your email';
@@ -232,18 +227,14 @@ class LoginScreen extends GetView<LoginController> {
               controller: controller.passwordController,
               obscureText: !controller.isPasswordVisible.value,
               hintText: 'Enter your password',
-              prefixIcon: const Icon(
-                LucideIcons.lock,
-                size: 18,
-                color: Color(0xFF9CA3AF),
-              ),
+              prefixIconData: AppIcons.lock,
               suffixIcon: IconButton(
                 onPressed: controller.togglePasswordVisibility,
-                icon: Icon(
+                icon: FaIcon(
                   controller.isPasswordVisible.value
-                      ? LucideIcons.eyeOff
-                      : LucideIcons.eye,
-                  size: 18,
+                      ? AppIcons.eyeSlash
+                      : AppIcons.eye,
+                  size: 16,
                   color: const Color(0xFF9CA3AF),
                 ),
               ),
