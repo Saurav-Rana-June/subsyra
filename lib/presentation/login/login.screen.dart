@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -14,10 +15,12 @@ import 'package:subsyra/presentation/login/controllers/login.controller.dart';
 class LoginScreen extends GetView<LoginController> {
   const LoginScreen({super.key});
 
-  static const String primaryLogoAsset =
+  static const String primarySvgLogoAsset =
+      'assets/logos/subsyra_full_ logo.svg';
+  static const String fallbackSvgLogoAsset =
+      'assests/logos/subsyra_full_ logo.svg';
+  static const String fallbackPngLogoAsset =
       'assets/logos/subsyra_full_logo_light.png';
-  static const String fallbackLogoAsset =
-      'assests/logos/subsyra_full_logo light.png';
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +54,7 @@ class LoginScreen extends GetView<LoginController> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Top Brand Logo
-                _buildBrandLogo(height: 32),
+                _buildBrandLogo(height: 60),
 
                 // Centered Form
                 Expanded(
@@ -183,7 +186,7 @@ class LoginScreen extends GetView<LoginController> {
             'Welcome back',
             style: GoogleFonts.poppins(
               fontSize: 32,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.5,
               color: const Color(0xFF111827),
             ),
@@ -490,7 +493,7 @@ class LoginScreen extends GetView<LoginController> {
           'Projects, time and\nresources in one place.',
           style: GoogleFonts.poppins(
             fontSize: 32,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             height: 1.25,
             letterSpacing: -0.5,
             color: const Color(0xFF111827),
@@ -698,17 +701,15 @@ class LoginScreen extends GetView<LoginController> {
   // Helper Widgets
   // ---------------------------------------------------------------------------
   Widget _buildBrandLogo({required double height}) {
-    return Image.asset(
-      primaryLogoAsset,
+    return SvgPicture.asset(
+      primarySvgLogoAsset,
       height: height,
       fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) {
-        return Image.asset(
-          fallbackLogoAsset,
-          height: height,
-          fit: BoxFit.contain,
-        );
-      },
+      placeholderBuilder: (context) => Image.asset(
+        fallbackPngLogoAsset,
+        height: height,
+        fit: BoxFit.contain,
+      ),
     );
   }
 

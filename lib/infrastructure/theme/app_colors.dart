@@ -4,23 +4,37 @@ import 'package:flutter/material.dart';
 ///
 /// Designed to reflect the clean, modern SaaS aesthetic from the UI reference:
 /// light off-white canvas, crisp card surfaces, dark pill active items, and vibrant amber/orange accents.
+///
+/// Lines marked `UPDATED` / `NEW` were aligned with the login screen layout.
 abstract final class AppColors {
   // ---------------------------------------------------------------------------
   // Primary & Brand Tokens
   // ---------------------------------------------------------------------------
   /// Deep Charcoal / Black used for primary buttons, active sidebar pill, and brand contrast
-  static const Color primaryDark = Color(0xFF111111);
+  static const Color primaryDark = Color(
+    0xFF0A0A0A,
+  ); // UPDATED (was 0xFF111111)
   static const Color primaryCharcoal = Color(0xFF18181B);
 
+  /// NEW: Primary button hover state
+  static const Color primaryHover = Color(0xFF2A2A2A);
+
   /// Vibrant Orange / Amber Accent used for charts, progress highlights, and key brand touches
-  static const Color accentOrange = Color(0xFFFA8C16);
+  static const Color accentOrange = Color(
+    0xFFFF9A2E,
+  ); // UPDATED (was 0xFFFA8C16)
   static const Color accentOrangeLight = Color(0xFFFF9C38);
-  static const Color accentOrangeDark = Color(0xFFD46B08);
+
+  /// Dark orange: link hover + orange text on white (passes 4.5:1 contrast)
+  static const Color accentOrangeDark = Color(
+    0xFFB45309,
+  ); // UPDATED (was 0xFFD46B08)
 
   // ---------------------------------------------------------------------------
   // Light Theme Surfaces & Backgrounds
   // ---------------------------------------------------------------------------
   /// Main light canvas / scaffold background
+  /// (the login screen sits on [lightSurface] white instead of this)
   static const Color lightScaffold = Color(0xFFF7F8FA);
 
   /// Card, modal, and panel background
@@ -30,14 +44,20 @@ abstract final class AppColors {
   static const Color lightSidebar = Color(0xFFFFFFFF);
 
   /// Subtle card and container borders
-  static const Color lightBorder = Color(0xFFEAECF0);
+  static const Color lightBorder = Color(
+    0xFFE9EAEE,
+  ); // UPDATED (was 0xFFEAECF0)
   static const Color lightBorderSubtle = Color(0xFFF0F2F5);
 
-  /// Input background (e.g., search bar)
-  static const Color lightInputBackground = Color(0xFFF4F5F7);
+  /// Input background (e.g., search bar, login fields, login side panel, chips' tracks)
+  static const Color lightInputBackground = Color(
+    0xFFF3F4F6,
+  ); // UPDATED (was 0xFFF4F5F7)
 
   /// Muted track for progress bars and progress placeholders
-  static const Color lightProgressTrack = Color(0xFFF1F3F6);
+  static const Color lightProgressTrack = Color(
+    0xFFF3F4F6,
+  ); // UPDATED (was 0xFFF1F3F6)
 
   // ---------------------------------------------------------------------------
   // Dark Theme Surfaces & Backgrounds
@@ -54,9 +74,13 @@ abstract final class AppColors {
   // Typography & Content Hierarchy (Light)
   // ---------------------------------------------------------------------------
   static const Color textPrimaryLight = Color(0xFF111827);
-  static const Color textSecondaryLight = Color(0xFF6B7280);
+  static const Color textSecondaryLight = Color(
+    0xFF5B6070,
+  ); // UPDATED (was 0xFF6B7280, now 4.5:1+ on grey fields)
   static const Color textMutedLight = Color(0xFF9CA3AF);
-  static const Color textHintLight = Color(0xFFC4C9D2);
+  static const Color textHintLight = Color(
+    0xFF5B6070,
+  ); // UPDATED (was 0xFFC4C9D2, failed contrast on grey fields)
 
   // ---------------------------------------------------------------------------
   // Typography & Content Hierarchy (Dark)
@@ -98,6 +122,8 @@ abstract final class AppColors {
   // ---------------------------------------------------------------------------
   static const Color hoverLight = Color(0xFFF8F9FA);
   static const Color hoverDark = Color(0xFF1F242C);
-  static const Color activeNavLight = Color(0xFF111111);
+  static const Color activeNavLight = Color(
+    0xFF0A0A0A,
+  ); // UPDATED (was 0xFF111111)
   static const Color activeNavDark = Color(0xFFFFFFFF);
 }

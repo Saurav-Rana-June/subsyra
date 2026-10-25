@@ -55,15 +55,15 @@ void main() {
 
     test('AppColors color tokens accurately reflect UI reference palette', () {
       // Primary & Brand Tokens
-      expect(AppColors.primaryDark, const Color(0xFF111111));
+      expect(AppColors.primaryDark, const Color(0xFF0A0A0A));
       expect(AppColors.primaryCharcoal, const Color(0xFF18181B));
-      expect(AppColors.accentOrange, const Color(0xFFFA8C16));
+      expect(AppColors.accentOrange, const Color(0xFFFF9A2E));
 
       // Light Theme Canvas & Surfaces
       expect(AppColors.lightScaffold, const Color(0xFFF7F8FA));
       expect(AppColors.lightSurface, const Color(0xFFFFFFFF));
-      expect(AppColors.lightBorder, const Color(0xFFEAECF0));
-      expect(AppColors.lightInputBackground, const Color(0xFFF4F5F7));
+      expect(AppColors.lightBorder, const Color(0xFFE9EAEE));
+      expect(AppColors.lightInputBackground, const Color(0xFFF3F4F6));
 
       // Dark Theme Surfaces
       expect(AppColors.darkScaffold, const Color(0xFF0D0F12));
@@ -104,7 +104,7 @@ void main() {
       expect(Environment.baseUrl, 'http://127.0.0.1:8000/api/v1');
     });
 
-    test('Splash logo asset exists and can be loaded from bundle', () async {
+    test('Brand logo assets exist and can be loaded from bundle', () async {
       final ByteData primaryData =
           await rootBundle.load('assests/logos/subsyra_full_logo light.png');
       expect(primaryData.lengthInBytes, greaterThan(0));
@@ -112,6 +112,10 @@ void main() {
       final ByteData fallbackData =
           await rootBundle.load('assets/logos/subsyra_full_logo_light.png');
       expect(fallbackData.lengthInBytes, greaterThan(0));
+
+      final ByteData svgData =
+          await rootBundle.load('assets/logos/subsyra_full_ logo.svg');
+      expect(svgData.lengthInBytes, greaterThan(0));
     });
   });
 }
