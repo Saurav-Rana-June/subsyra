@@ -590,7 +590,7 @@ class DashboardScreen extends GetView<DashboardController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Left: Subscription summary table (flex: 1.2)
-          Expanded(flex: 6, child: _SubscriptionSummaryCard()),
+          Expanded(flex: 6, child: _SubscriptionSummaryCard(isDesktop: true)),
           SizedBox(width: 16),
 
           // Right: Subscription status bar chart (flex: 1.0)
@@ -601,7 +601,7 @@ class DashboardScreen extends GetView<DashboardController> {
 
     return const Column(
       children: [
-        _SubscriptionSummaryCard(),
+        _SubscriptionSummaryCard(isDesktop: false),
         SizedBox(height: 16),
         _SubscriptionStatusChartCard(),
       ],
@@ -613,10 +613,137 @@ class DashboardScreen extends GetView<DashboardController> {
 // Subscription Summary Card
 // -----------------------------------------------------------------------------
 class _SubscriptionSummaryCard extends StatelessWidget {
-  const _SubscriptionSummaryCard();
+  final bool isDesktop;
+  const _SubscriptionSummaryCard({this.isDesktop = true});
 
   @override
   Widget build(BuildContext context) {
+    final tableContent = Column(
+      children: [
+        // Table Header
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: const BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: Color(0xFFE9EAEE), width: 1.0),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 7,
+                child: Text(
+                  'Customer',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: const Color(0xFF5B6070),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 5,
+                child: Text(
+                  'Renewal Date',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: const Color(0xFF5B6070),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 5,
+                child: Text(
+                  'Status',
+                  textAlign: TextAlign.right,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: const Color(0xFF5B6070),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Table Rows
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: DashboardScreen.subscriptionRows.length,
+          itemBuilder: (context, index) {
+            final row = DashboardScreen.subscriptionRows[index];
+            return InkWell(
+              onTap: () {},
+              hoverColor: const Color(0xFFF8F9FA),
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                height: 40,
+                child: Row(
+                  children: [
+                    // Customer name
+                    Expanded(
+                      flex: 7,
+                      child: Text(
+                        row.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          color: const Color(0xFF111827),
+                        ),
+                      ),
+                    ),
+
+                    // Renewal Date
+                    Expanded(
+                      flex: 5,
+                      child: Text(
+                        row.date,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: const Color(0xFF111827),
+                        ),
+                      ),
+                    ),
+
+                    // Status Badge
+                    Expanded(
+                      flex: 5,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 62),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: row.bg,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            row.status,
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                              color: row.fg,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -679,143 +806,14 @@ class _SubscriptionSummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Horizontally Scrollable Table
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: 440,
-              child: Column(
-                children: [
-                  // Table Header
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: Color(0xFFE9EAEE),
-                          width: 1.0,
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 7,
-                          child: Text(
-                            'Customer',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: const Color(0xFF5B6070),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 5,
-                          child: Text(
-                            'Renewal Date',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: const Color(0xFF5B6070),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 5,
-                          child: Text(
-                            'Status',
-                            textAlign: TextAlign.right,
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: const Color(0xFF5B6070),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Table Rows
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: DashboardScreen.subscriptionRows.length,
-                    itemBuilder: (context, index) {
-                      final row = DashboardScreen.subscriptionRows[index];
-                      return InkWell(
-                        onTap: () {},
-                        hoverColor: const Color(0xFFF8F9FA),
-                        borderRadius: BorderRadius.circular(6),
-                        child: SizedBox(
-                          height: 40,
-                          child: Row(
-                            children: [
-                              // Customer name
-                              Expanded(
-                                flex: 7,
-                                child: Text(
-                                  row.name,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400,
-                                    color: const Color(0xFF111827),
-                                  ),
-                                ),
-                              ),
-
-                              // Renewal Date
-                              Expanded(
-                                flex: 5,
-                                child: Text(
-                                  row.date,
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    color: const Color(0xFF111827),
-                                  ),
-                                ),
-                              ),
-
-                              // Status Badge
-                              Expanded(
-                                flex: 5,
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Container(
-                                    constraints: const BoxConstraints(
-                                      minWidth: 62,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: row.bg,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      row.status,
-                                      textAlign: TextAlign.center,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w500,
-                                        color: row.fg,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
+          // Responsive Table: Full card width on desktop, horizontal scroll on mobile
+          if (isDesktop)
+            tableContent
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(width: 440, child: tableContent),
             ),
-          ),
         ],
       ),
     );

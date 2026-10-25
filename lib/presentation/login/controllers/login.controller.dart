@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 
 /// Controller handling local presentation state for the Login screen.
@@ -40,6 +41,7 @@ class LoginController extends GetxController {
       isLoading.value = true;
       Future.delayed(const Duration(milliseconds: 600), () {
         isLoading.value = false;
+        AppMethod.setUserToken('demo_token');
         Get.offAllNamed(Routes.dashboard);
       });
     }

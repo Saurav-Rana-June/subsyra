@@ -1,6 +1,5 @@
 import 'package:flutter/animation.dart';
 import 'package:get/get.dart';
-import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 
 /// Controller for the initial Splash screen.
@@ -45,12 +44,8 @@ class SplashController extends GetxController
     // Keep splash visible for 2.4s to let the full breathing animation cycle complete
     await Future.delayed(const Duration(milliseconds: 2400));
 
-    // Check if user is already authenticated
-    if (AppMethod.hasToken()) {
-      Get.offAllNamed(Routes.dashboard);
-    } else {
-      Get.offAllNamed(Routes.login);
-    }
+    // Navigate directly to Dashboard as default portal landing view
+    Get.offAllNamed(Routes.dashboard);
   }
 
   @override

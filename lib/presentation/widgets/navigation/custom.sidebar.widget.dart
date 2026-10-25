@@ -118,7 +118,7 @@ class CustomSidebar extends StatelessWidget {
     ),
     SidebarItem(
       title: 'Analytics',
-      icon: LucideIcons.barChart2,
+      icon: LucideIcons.trendingUp,
       route: Routes.analytics,
       tooltip: 'MRR / ARR tracking, churn rates & forecasts',
     ),
@@ -226,10 +226,16 @@ class CustomSidebar extends StatelessWidget {
               children: [
                 // Subsyra Brand Logo
                 Flexible(
-                  child: SvgPicture.asset(
-                    'assets/logos/subsyra_full_ logo.svg',
-                    height: 40,
+                  child: Image.asset(
+                    'assets/logos/subsyra_full_logo_light.png',
+                    height: 38,
                     fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        SvgPicture.asset(
+                      'assets/logos/subsyra_full_ logo.svg',
+                      height: 38,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
 
