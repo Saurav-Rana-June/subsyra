@@ -30,5 +30,11 @@ abstract final class Nav {
       binding: LandingControllerBinding(),
       transition: Transition.fadeIn,
     ),
+    GetPage(
+      name: Routes.subscriptions,
+      page: () => const LandingScreen(),
+      binding: LandingControllerBinding(),
+      transition: Transition.fadeIn,
+    ),
   ];
 }

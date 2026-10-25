@@ -6,6 +6,8 @@ import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/landing/landing.screen.dart';
+import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
+import 'package:subsyra/presentation/subscriptions/subscriptions.screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +19,7 @@ void main() {
     Get.reset();
     landingController = Get.put<LandingController>(LandingController());
     Get.put<DashboardController>(DashboardController());
+    Get.put<SubscriptionsController>(SubscriptionsController());
   });
 
   tearDown(() {
@@ -78,8 +81,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(landingController.currentTitle, 'Subscriptions');
-      expect(find.text('Manage recurring subscriber plans, renewal intervals, pauses, and cancellations.'),
-          findsOneWidget);
+      expect(find.byType(SubscriptionsScreen), findsOneWidget);
+      expect(find.text('Enterprise Plan'), findsOneWidget);
 
       // 2. Navigate to Customers
       landingController.onNavigate(Routes.customers);

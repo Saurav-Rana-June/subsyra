@@ -255,10 +255,13 @@ class CustomStatusBadge extends StatelessWidget {
           renderedIcon,
           SizedBox(width: iconSpacing),
         ],
-        Text(
-          label,
-          textAlign: textAlign,
-          style: resolvedTextStyle,
+        Flexible(
+          child: Text(
+            label,
+            textAlign: textAlign,
+            style: resolvedTextStyle,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         if (renderedIcon != null &&
             iconPosition == BadgeIconPosition.trailing) ...[

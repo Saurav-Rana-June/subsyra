@@ -67,6 +67,12 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w500,
   );
 
+  /// Micro tag / count badge typography (11px responsive)
+  static TextStyle get r11 => GoogleFonts.poppins(
+    fontSize: AppScale.font(11),
+    fontWeight: FontWeight.w500,
+  );
+
   /// Micro badges / uppercase category tags (10px responsive)
   static TextStyle get r10 => GoogleFonts.poppins(
     fontSize: AppScale.font(10),

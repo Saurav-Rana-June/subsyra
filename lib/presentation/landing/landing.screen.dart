@@ -5,6 +5,8 @@ import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/dashboard/dashboard.screen.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
+import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
+import 'package:subsyra/presentation/subscriptions/subscriptions.screen.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Landing App Shell Screen for Subsyra.
@@ -127,16 +129,33 @@ class LandingScreen extends GetView<LandingController> {
             const SizedBox(width: 4),
           ],
           Flexible(
-            child: Obx(
-              () => Text(
-                controller.currentTitle,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.h2.copyWith(
-                  fontSize: AppScale.font(isDesktop ? 26 : 22),
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-            ),
+            child: Obx(() {
+              final subtitle = controller.currentSubtitle;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    controller.currentTitle,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.h2.copyWith(
+                      fontSize: AppScale.font(isDesktop ? 26 : 22),
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  if (subtitle != null && isDesktop) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.r12.copyWith(
+                        color: AppColors.textSecondaryLight,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            }),
           ),
         ],
       ),
@@ -144,17 +163,60 @@ class LandingScreen extends GetView<LandingController> {
   }
 
   Widget _buildTopbarActions(BuildContext context, {required bool isDesktop}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (isDesktop) ...[
-          _buildSearchInput(context),
+    return Obx(() {
+      final isSubscriptions =
+          controller.currentRoute.value == Routes.subscriptions;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isSubscriptions) ...[
+            _buildNewSubscriptionButton(context, isDesktop: isDesktop),
+            const SizedBox(width: 12),
+          ] else if (isDesktop) ...[
+            _buildSearchInput(context),
+            const SizedBox(width: 12),
+          ],
+          _buildNotificationButton(context),
           const SizedBox(width: 12),
+          _buildAccountButton(context),
         ],
-        _buildNotificationButton(context),
-        const SizedBox(width: 12),
-        _buildAccountButton(context),
-      ],
+      );
+    });
+  }
+
+  Widget _buildNewSubscriptionButton(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
+    return ElevatedButton(
+      onPressed: () {
+        if (Get.isRegistered<SubscriptionsController>()) {
+          Get.find<SubscriptionsController>().onNewSubscription();
+        }
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primaryDark,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        minimumSize: const Size(0, 44),
+        padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.input),
+        ),
+        textStyle: AppTypography.r13.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(LucideIcons.plus, size: 16),
+          if (isDesktop) ...[
+            const SizedBox(width: 8),
+            const Text('New Subscription'),
+          ],
+        ],
+      ),
     );
   }
 
@@ -246,14 +308,7 @@ class LandingScreen extends GetView<LandingController> {
       final route = controller.currentRoute.value;
       switch (route) {
         case Routes.subscriptions:
-          return _buildModulePlaceholder(
-            context,
-            title: 'Subscriptions',
-            icon: LucideIcons.repeat,
-            description:
-                'Manage recurring subscriber plans, renewal intervals, pauses, and cancellations.',
-            isDesktop: isDesktop,
-          );
+          return const SubscriptionsScreen();
         case Routes.plans:
           return _buildModulePlaceholder(
             context,

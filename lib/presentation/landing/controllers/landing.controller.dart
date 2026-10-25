@@ -65,6 +65,20 @@ class LandingController extends GetxController {
   /// Current title based on active route
   String get currentTitle => getPageTitle(currentRoute.value);
 
+  /// Resolves the optional subtitle description for the topbar
+  String? getPageSubtitle(String route) {
+    switch (route) {
+      case Routes.subscriptions:
+        return 'Manage your recurring plans, billing cycles, and payment methods.';
+      default:
+        return null;
+    }
+  }
+
+  /// Current subtitle based on active route
+  String? get currentSubtitle => getPageSubtitle(currentRoute.value);
+
+
   /// Callback for support action button
   void onSupportPressed() {
     logger.i('Support button clicked');
