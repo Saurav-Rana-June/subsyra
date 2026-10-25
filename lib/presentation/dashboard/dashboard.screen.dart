@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
+import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Subsyra Dashboard Screen.
 ///
@@ -82,37 +82,13 @@ class DashboardScreen extends GetView<DashboardController> {
   }
 
   Widget _buildPeriodFilterButton(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(AppRadius.input),
-      hoverColor: AppColors.hoverLight,
-      child: Container(
-        height: 44,
+    return Obx(
+      () => CustomFilterButton<String>(
+        value: controller.selectedPeriod.value,
+        items: DashboardController.periodOptions,
+        onSelected: controller.onPeriodFilterChanged,
+        spacing: 24,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: AppColors.lightInputBackground,
-          borderRadius: BorderRadius.circular(AppRadius.input),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Obx(
-              () => Text(
-                controller.selectedPeriod.value,
-                style: AppTypography.r12.copyWith(
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-            ),
-            const SizedBox(width: 24),
-            Icon(
-              LucideIcons.chevronDown,
-              size: 14,
-              color: theme.colorScheme.onSurface,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -298,7 +274,7 @@ class DashboardScreen extends GetView<DashboardController> {
 // -----------------------------------------------------------------------------
 // Component: Subscription Summary Card
 // -----------------------------------------------------------------------------
-class _SubscriptionSummaryCard extends StatelessWidget {
+class _SubscriptionSummaryCard extends GetView<DashboardController> {
   final bool isDesktop;
   const _SubscriptionSummaryCard({this.isDesktop = true});
 
@@ -350,35 +326,11 @@ class _SubscriptionSummaryCard extends StatelessWidget {
   }
 
   Widget _buildPlanDropdown(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(AppRadius.input),
-      hoverColor: AppColors.hoverLight,
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: AppColors.lightInputBackground,
-          borderRadius: BorderRadius.circular(AppRadius.input),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Plan',
-              style: AppTypography.r12.copyWith(
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Icon(
-              LucideIcons.chevronDown,
-              size: 14,
-              color: theme.colorScheme.onSurface,
-            ),
-          ],
-        ),
+    return Obx(
+      () => CustomFilterButton<String>(
+        value: controller.selectedPlanFilter.value,
+        items: DashboardController.planOptions,
+        onSelected: controller.onPlanFilterChanged,
       ),
     );
   }
@@ -511,7 +463,7 @@ class _SubscriptionSummaryCard extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // Component: Subscription Status Chart Card
 // -----------------------------------------------------------------------------
-class _SubscriptionStatusChartCard extends StatelessWidget {
+class _SubscriptionStatusChartCard extends GetView<DashboardController> {
   const _SubscriptionStatusChartCard();
 
   @override
@@ -556,35 +508,11 @@ class _SubscriptionStatusChartCard extends StatelessWidget {
   }
 
   Widget _buildStatusDropdown(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(AppRadius.input),
-      hoverColor: AppColors.hoverLight,
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: AppColors.lightInputBackground,
-          borderRadius: BorderRadius.circular(AppRadius.input),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'All',
-              style: AppTypography.r12.copyWith(
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Icon(
-              LucideIcons.chevronDown,
-              size: 14,
-              color: theme.colorScheme.onSurface,
-            ),
-          ],
-        ),
+    return Obx(
+      () => CustomFilterButton<String>(
+        value: controller.selectedStatusFilter.value,
+        items: DashboardController.statusOptions,
+        onSelected: controller.onStatusFilterChanged,
       ),
     );
   }

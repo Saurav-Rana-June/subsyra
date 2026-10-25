@@ -174,6 +174,32 @@ class DashboardController extends GetxController {
   static const List<String> chartYAxisLabels = ['100', '80', '60', '40', '20', '0'];
 
   // ---------------------------------------------------------------------------
+  // Filter Options Datasets
+  // ---------------------------------------------------------------------------
+  static const List<String> periodOptions = [
+    'Last 7 Days',
+    'Last 30 Days',
+    'Last 90 Days',
+    'This Year',
+    'All Time',
+  ];
+
+  static const List<String> planOptions = [
+    'Plan',
+    'Starter',
+    'Pro',
+    'Enterprise',
+  ];
+
+  static const List<String> statusOptions = [
+    'All',
+    'Active',
+    'Renewing',
+    'Paused',
+    'Cancelled',
+  ];
+
+  // ---------------------------------------------------------------------------
   // Reactive Observables
   // ---------------------------------------------------------------------------
   final RxBool isLoading = false.obs;

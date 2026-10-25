@@ -100,5 +100,30 @@ void main() {
       expect(find.text('Overview'), findsOneWidget);
       expect(find.text('Monthly Recurring Revenue'), findsOneWidget);
     });
+
+    testWidgets('Opens filter dropdown and updates selected period value', (tester) async {
+      await tester.pumpWidget(
+        const GetMaterialApp(
+          home: Scaffold(
+            body: DashboardScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final controller = Get.find<DashboardController>();
+      expect(controller.selectedPeriod.value, 'Last 30 Days');
+
+      // Tap period filter button
+      await tester.tap(find.text('Last 30 Days'));
+      await tester.pumpAndSettle();
+
+      // Tap on 'Last 7 Days' from the dropdown menu
+      await tester.tap(find.text('Last 7 Days'));
+      await tester.pumpAndSettle();
+
+      expect(controller.selectedPeriod.value, 'Last 7 Days');
+      expect(find.text('Last 7 Days'), findsOneWidget);
+    });
   });
 }
