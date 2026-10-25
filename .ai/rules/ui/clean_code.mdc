@@ -1,0 +1,128 @@
+---
+description: Clean Code UI Pattern — Strict UI & Controller separation with reusable helper methods
+globs:
+  - lib/presentation/**/*.dart
+alwaysApply: true
+---
+
+# Screen Clean Code & Architecture Rule
+
+Every screen in `lib/presentation/` must adhere to this clean code pattern, establishing strict separation of concerns between UI composition and business/presentation logic.
+
+---
+
+## 1. Strict UI vs. Controller Separation
+
+### UI Screen Files (`*.screen.dart`)
+- **ONLY Declarative UI**: Screen files must contain only widget composition and layout hierarchy.
+- **No Business Logic**: Never place navigation timers, data processing, formatting, or business calculations in the UI file.
+- **No Raw Asset Literals**: Asset paths must be exposed from or configured in the controller (e.g., `SplashController.logoAsset`).
+- **No Side Effects in `build`**: Never instantiate controllers, start timers, or trigger route changes inside `build()`.
+
+### Controller Files (`*.controller.dart`)
+- **State & Lifecycles**: Manage all observables (`Rx`), animation controllers (`AnimationController`), and lifecycle methods (`onInit`, `onReady`, `onClose`).
+- **Business & Navigation Logic**: Implement navigation methods (e.g., `navigateToDestination()`), session validation, and timer callbacks.
+- **Responsive Sizing Calculations**: Encapsulate device-aware sizing (e.g., `getLogoWidth({required bool isMobile})`) inside the controller.
+- **Resource Disposal**: Always dispose animation controllers, text editing controllers, focus nodes, and streams in `onClose()`.
+
+---
+
+## 2. Decomposition into Small, Focused Helper Methods
+
+The root `build(BuildContext context)` method of any screen must be concise, readable, and structured as high-level assembly:
+1. **Identify Breakpoints / Flags**: Resolve responsive flags (e.g., `final isMobile = AppScale.isMobile;`) at the top of `build()`.
+2. **Break into `_build...` Helper Methods**:
+   - Each distinct visual section or nested subtree must be isolated into a private helper method (e.g., `_buildBody()`, `_buildAnimatedLogo()`, `_buildLogoImage()`).
+   - Helper methods must have single responsibilities and clear parameter signatures.
+   - Keep widget nesting shallow to improve readability and maintainability.
+
+---
+
+## 3. Canonical Reference Implementation
+
+Follow the structure implemented in [SplashScreen](file:///lib/presentation/splash/splash.screen.dart) and [SplashController](file:///lib/presentation/splash/controllers/splash.controller.dart):
+
+```dart
+// lib/presentation/splash/splash.screen.dart
+class SplashScreen extends GetView<SplashController> {
+  const SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isMobile = AppScale.isMobile;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: _buildBody(context, isMobile: isMobile),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, {required bool isMobile}) {
+    return SafeArea(
+      child: Center(
+        child: _buildAnimatedLogo(context, isMobile: isMobile),
+      ),
+    );
+  }
+
+  Widget _buildAnimatedLogo(BuildContext context, {required bool isMobile}) {
+    return ScaleTransition(
+      scale: controller.scaleAnimation,
+      child: _buildLogoImage(context, isMobile: isMobile),
+    );
+  }
+
+  Widget _buildLogoImage(BuildContext context, {required bool isMobile}) {
+    return Image.asset(
+      SplashController.logoAsset,
+      width: controller.getLogoWidth(isMobile: isMobile),
+      fit: BoxFit.contain,
+    );
+  }
+}
+```
+
+```dart
+// lib/presentation/splash/controllers/splash.controller.dart
+class SplashController extends GetxController
+    with GetSingleTickerProviderStateMixin {
+  static const String logoAsset = 'assets/logos/subsyra_full_logo_light.png';
+  static const Duration splashDelay = Duration(milliseconds: 2400);
+
+  late final AnimationController scaleController;
+  late final Animation<double> scaleAnimation;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _initAnimation();
+    _startNavigationTimer();
+  }
+
+  void _initAnimation() { /* animation setup */ }
+
+  void navigateToDestination() {
+    Get.offAllNamed(Routes.dashboard);
+  }
+
+  double getLogoWidth({required bool isMobile}) {
+    return isMobile ? 240.0 : 320.0;
+  }
+
+  @override
+  void onClose() {
+    scaleController.dispose();
+    super.onClose();
+  }
+}
+```
+
+---
+
+## 4. Checklist for New / Refactored Screens
+
+- [ ] Does `build()` delegate immediately to modular `_build...` helper methods?
+- [ ] Are animations, streams, and state variables driven strictly by the controller?
+- [ ] Are all responsive sizing calculations and asset constants managed in the controller?
+- [ ] Are all resources safely disposed in `onClose()`?
+- [ ] Is the screen testable with widget tests verifying each helper method component?
