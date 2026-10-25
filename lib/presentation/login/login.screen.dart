@@ -7,6 +7,7 @@ import 'package:subsyra/data/enums/spacing.enum.dart';
 import 'package:subsyra/data/extensions/spacing.extension.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/login/controllers/login.controller.dart';
+import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Pixel-perfect Login Screen matching the Subsyra Web reference design:
 /// - Pure white left panel with brand logo, centered "Welcome back" login form, and copyright footer.
@@ -16,8 +17,7 @@ class LoginScreen extends GetView<LoginController> {
   const LoginScreen({super.key});
 
   static const String svgLogoAsset = 'assets/logos/subsyra_full_ logo.svg';
-  static const String pngLogoAsset =
-      'assets/logos/subsyra_full_logo_light.png';
+  static const String pngLogoAsset = 'assets/logos/subsyra_full_logo_light.png';
 
   @override
   Widget build(BuildContext context) {
@@ -202,50 +202,16 @@ class LoginScreen extends GetView<LoginController> {
           ),
           Spacing.s28.h,
 
-          // Email Field Label
-          _buildFieldLabel('Email'),
-          Spacing.s8.h,
-
           // Email Input
-          TextFormField(
+          CustomTextField(
+            label: 'Email',
             controller: controller.emailController,
             keyboardType: TextInputType.emailAddress,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: const Color(0xFF111827),
-            ),
-            decoration: InputDecoration(
-              hintText: 'name@company.com',
-              hintStyle: GoogleFonts.poppins(
-                fontSize: 14,
-                color: const Color(0xFF9CA3AF),
-              ),
-              fillColor: const Color(0xFFF3F4F6),
-              filled: true,
-              prefixIcon: const Icon(
-                LucideIcons.mail,
-                size: 18,
-                color: Color(0xFF9CA3AF),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFF111827),
-                  width: 1.2,
-                ),
-              ),
+            hintText: 'name@company.com',
+            prefixIcon: const Icon(
+              LucideIcons.mail,
+              size: 18,
+              color: Color(0xFF9CA3AF),
             ),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
@@ -259,60 +225,26 @@ class LoginScreen extends GetView<LoginController> {
           ),
           Spacing.s20.h,
 
-          // Password Field Label
-          _buildFieldLabel('Password'),
-          Spacing.s8.h,
-
           // Password Input with Eye Visibility Toggle
           Obx(
-            () => TextFormField(
+            () => CustomTextField(
+              label: 'Password',
               controller: controller.passwordController,
               obscureText: !controller.isPasswordVisible.value,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: const Color(0xFF111827),
+              hintText: 'Enter your password',
+              prefixIcon: const Icon(
+                LucideIcons.lock,
+                size: 18,
+                color: Color(0xFF9CA3AF),
               ),
-              decoration: InputDecoration(
-                hintText: 'Enter your password',
-                hintStyle: GoogleFonts.poppins(
-                  fontSize: 14,
-                  color: const Color(0xFF9CA3AF),
-                ),
-                fillColor: const Color(0xFFF3F4F6),
-                filled: true,
-                prefixIcon: const Icon(
-                  LucideIcons.lock,
+              suffixIcon: IconButton(
+                onPressed: controller.togglePasswordVisibility,
+                icon: Icon(
+                  controller.isPasswordVisible.value
+                      ? LucideIcons.eyeOff
+                      : LucideIcons.eye,
                   size: 18,
-                  color: Color(0xFF9CA3AF),
-                ),
-                suffixIcon: IconButton(
-                  onPressed: controller.togglePasswordVisibility,
-                  icon: Icon(
-                    controller.isPasswordVisible.value
-                        ? LucideIcons.eyeOff
-                        : LucideIcons.eye,
-                    size: 18,
-                    color: const Color(0xFF9CA3AF),
-                  ),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(
-                    color: Color(0xFF111827),
-                    width: 1.2,
-                  ),
+                  color: const Color(0xFF9CA3AF),
                 ),
               ),
               validator: (value) {
@@ -702,22 +634,8 @@ class LoginScreen extends GetView<LoginController> {
       svgLogoAsset,
       height: height,
       fit: BoxFit.contain,
-      placeholderBuilder: (context) => Image.asset(
-        pngLogoAsset,
-        height: height,
-        fit: BoxFit.contain,
-      ),
-    );
-  }
-
-  Widget _buildFieldLabel(String label) {
-    return Text(
-      label,
-      style: GoogleFonts.poppins(
-        fontSize: 13.5,
-        fontWeight: FontWeight.w500,
-        color: const Color(0xFF1F2937),
-      ),
+      placeholderBuilder: (context) =>
+          Image.asset(pngLogoAsset, height: height, fit: BoxFit.contain),
     );
   }
 }

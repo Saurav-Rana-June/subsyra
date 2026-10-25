@@ -1,0 +1,303 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:subsyra/data/enums/spacing.enum.dart';
+import 'package:subsyra/data/extensions/spacing.extension.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
+
+/// A modern, fully customizable and reusable text field component for Subsyra.
+///
+/// Encapsulates the design language of the portal:
+/// - Rounded neutral container (`AppColors.lightInputBackground`)
+/// - Poppins typography with crisp hierarchy
+/// - Optional integrated label or custom label header
+/// - Comprehensive customization hooks for prefixes, suffixes, validation, and styling.
+class CustomTextField extends StatelessWidget {
+  const CustomTextField({
+    super.key,
+    this.controller,
+    this.initialValue,
+    this.label,
+    this.labelWidget,
+    this.hintText,
+    this.helperText,
+    this.errorText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.prefix,
+    this.suffix,
+    this.keyboardType,
+    this.textInputAction,
+    this.textCapitalization = TextCapitalization.none,
+    this.style,
+    this.hintStyle,
+    this.labelStyle,
+    this.fillColor,
+    this.filled = true,
+    this.obscureText = false,
+    this.enabled = true,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.borderRadius,
+    this.border,
+    this.enabledBorder,
+    this.focusedBorder,
+    this.errorBorder,
+    this.focusedErrorBorder,
+    this.focusedBorderColor,
+    this.contentPadding,
+    this.validator,
+    this.onChanged,
+    this.onFieldSubmitted,
+    this.onTap,
+    this.focusNode,
+    this.inputFormatters,
+    this.autovalidateMode,
+    this.bottomSpacing,
+  });
+
+  /// Optional controller to manage text value.
+  final TextEditingController? controller;
+
+  /// Initial value if no controller is supplied.
+  final String? initialValue;
+
+  /// Simple string label displayed above the text field.
+  final String? label;
+
+  /// Custom widget displayed above the text field (overrides [label]).
+  final Widget? labelWidget;
+
+  /// Placeholder hint text displayed when input is empty.
+  final String? hintText;
+
+  /// Helper text displayed beneath the field.
+  final String? helperText;
+
+  /// Explicit error message text.
+  final String? errorText;
+
+  /// Leading icon widget (e.g., `Icon(LucideIcons.mail, size: 18)`).
+  final Widget? prefixIcon;
+
+  /// Trailing icon widget (e.g., password visibility toggle).
+  final Widget? suffixIcon;
+
+  /// Custom inline prefix widget.
+  final Widget? prefix;
+
+  /// Custom inline suffix widget.
+  final Widget? suffix;
+
+  /// Input keyboard type.
+  final TextInputType? keyboardType;
+
+  /// Keyboard action button type (e.g. `TextInputAction.next`, `TextInputAction.done`).
+  final TextInputAction? textInputAction;
+
+  /// Capitalization behavior.
+  final TextCapitalization textCapitalization;
+
+  /// Text style for typed content.
+  final TextStyle? style;
+
+  /// Text style for the hint text.
+  final TextStyle? hintStyle;
+
+  /// Text style for the top label.
+  final TextStyle? labelStyle;
+
+  /// Container background fill color.
+  final Color? fillColor;
+
+  /// Whether the input container is filled.
+  final bool filled;
+
+  /// Whether the input obscures typed characters.
+  final bool obscureText;
+
+  /// Whether the field is interactable.
+  final bool enabled;
+
+  /// Whether the field is read-only.
+  final bool readOnly;
+
+  /// Whether to auto-focus on render.
+  final bool autofocus;
+
+  /// Maximum visible lines.
+  final int? maxLines;
+
+  /// Minimum visible lines.
+  final int? minLines;
+
+  /// Maximum character count.
+  final int? maxLength;
+
+  /// Custom border radius for the field container.
+  final BorderRadius? borderRadius;
+
+  /// Base border override.
+  final InputBorder? border;
+
+  /// Enabled border override.
+  final InputBorder? enabledBorder;
+
+  /// Focused border override.
+  final InputBorder? focusedBorder;
+
+  /// Error border override.
+  final InputBorder? errorBorder;
+
+  /// Focused error border override.
+  final InputBorder? focusedErrorBorder;
+
+  /// Focus outline color when default border is used.
+  final Color? focusedBorderColor;
+
+  /// Internal padding for text and icons.
+  final EdgeInsetsGeometry? contentPadding;
+
+  /// Validation logic.
+  final FormFieldValidator<String>? validator;
+
+  /// Triggered on every keystroke.
+  final ValueChanged<String>? onChanged;
+
+  /// Triggered on keyboard action submit.
+  final ValueChanged<String>? onFieldSubmitted;
+
+  /// Triggered when the field is tapped.
+  final VoidCallback? onTap;
+
+  /// Focus node for keyboard navigation.
+  final FocusNode? focusNode;
+
+  /// Input formatters (regex, length limits, etc.).
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Autovalidate behavior.
+  final AutovalidateMode? autovalidateMode;
+
+  /// Spacing below the field (default `null`).
+  final double? bottomSpacing;
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveBorderRadius = borderRadius ?? BorderRadius.circular(10);
+    final effectiveFillColor = fillColor ?? const Color(0xFFF3F4F6);
+    final effectiveFocusedBorderColor = focusedBorderColor ?? const Color(0xFF111827);
+
+    final effectiveInputStyle = style ??
+        GoogleFonts.poppins(
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          color: const Color(0xFF111827),
+        );
+
+    final effectiveHintStyle = hintStyle ??
+        GoogleFonts.poppins(
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          color: const Color(0xFF9CA3AF),
+        );
+
+    final effectiveLabelStyle = labelStyle ??
+        GoogleFonts.poppins(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+          color: const Color(0xFF1F2937),
+        );
+
+    final defaultBorder = OutlineInputBorder(
+      borderRadius: effectiveBorderRadius,
+      borderSide: BorderSide.none,
+    );
+
+    final defaultFocusedBorder = OutlineInputBorder(
+      borderRadius: effectiveBorderRadius,
+      borderSide: BorderSide(
+        color: effectiveFocusedBorderColor,
+        width: 1.2,
+      ),
+    );
+
+    final defaultErrorBorder = OutlineInputBorder(
+      borderRadius: effectiveBorderRadius,
+      borderSide: const BorderSide(
+        color: AppColors.danger,
+        width: 1.0,
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Label Section
+        if (labelWidget != null) ...[
+          labelWidget!,
+          Spacing.s8.h,
+        ] else if (label != null) ...[
+          Text(
+            label!,
+            style: effectiveLabelStyle,
+          ),
+          Spacing.s8.h,
+        ],
+
+        // Input Field
+        TextFormField(
+          controller: controller,
+          initialValue: initialValue,
+          focusNode: focusNode,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          textCapitalization: textCapitalization,
+          style: effectiveInputStyle,
+          obscureText: obscureText,
+          enabled: enabled,
+          readOnly: readOnly,
+          autofocus: autofocus,
+          maxLines: maxLines,
+          minLines: minLines,
+          maxLength: maxLength,
+          validator: validator,
+          onChanged: onChanged,
+          onFieldSubmitted: onFieldSubmitted,
+          onTap: onTap,
+          inputFormatters: inputFormatters,
+          autovalidateMode: autovalidateMode,
+          decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: effectiveHintStyle,
+            helperText: helperText,
+            errorText: errorText,
+            fillColor: effectiveFillColor,
+            filled: filled,
+            prefixIcon: prefixIcon,
+            suffixIcon: suffixIcon,
+            prefix: prefix,
+            suffix: suffix,
+            contentPadding: contentPadding ??
+                const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+            border: border ?? defaultBorder,
+            enabledBorder: enabledBorder ?? defaultBorder,
+            focusedBorder: focusedBorder ?? defaultFocusedBorder,
+            errorBorder: errorBorder ?? defaultErrorBorder,
+            focusedErrorBorder: focusedErrorBorder ?? defaultErrorBorder,
+          ),
+        ),
+
+        // Optional bottom spacing
+        if (bottomSpacing != null) SizedBox(height: bottomSpacing),
+      ],
+    );
+  }
+}
