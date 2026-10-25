@@ -28,10 +28,12 @@ class CustomTextField extends StatelessWidget {
     this.suffixIconData,
     this.prefixIcon,
     this.suffixIcon,
-    this.prefixIconSize = 16,
-    this.suffixIconSize = 16,
+    this.prefixIconSize = 18,
+    this.suffixIconSize = 18,
     this.prefixIconColor,
     this.suffixIconColor,
+    this.prefixIconConstraints,
+    this.suffixIconConstraints,
     this.prefix,
     this.suffix,
     this.keyboardType,
@@ -111,6 +113,12 @@ class CustomTextField extends StatelessWidget {
 
   /// Custom color for the suffix icon.
   final Color? suffixIconColor;
+
+  /// Constraints for the prefix icon container (default: 46x46).
+  final BoxConstraints? prefixIconConstraints;
+
+  /// Constraints for the suffix icon container (default: 46x46).
+  final BoxConstraints? suffixIconConstraints;
 
   /// Custom inline prefix widget.
   final Widget? prefix;
@@ -239,40 +247,76 @@ class CustomTextField extends StatelessWidget {
           color: const Color(0xFF1F2937),
         );
 
-    // Resolve FontAwesome / IconData prefix icon
+    final prefixConstraints = prefixIconConstraints ??
+        const BoxConstraints(
+          minWidth: 46,
+          minHeight: 46,
+        );
+
+    final suffixConstraints = suffixIconConstraints ??
+        const BoxConstraints(
+          minWidth: 46,
+          minHeight: 46,
+        );
+
+    // Resolve FontAwesome / IconData / Widget prefix icon
     Widget? effectivePrefixIcon = prefixIcon;
     if (effectivePrefixIcon == null && prefixIconData != null) {
       if (prefixIconData is FaIconData) {
         effectivePrefixIcon = FaIcon(
           prefixIconData as FaIconData,
-          size: prefixIconSize ?? 16,
+          size: prefixIconSize ?? 18,
           color: prefixIconColor ?? defaultIconColor,
         );
       } else if (prefixIconData is IconData) {
         effectivePrefixIcon = Icon(
           prefixIconData as IconData,
-          size: prefixIconSize ?? 16,
+          size: prefixIconSize ?? 18,
           color: prefixIconColor ?? defaultIconColor,
         );
+      } else if (prefixIconData is Widget) {
+        effectivePrefixIcon = prefixIconData as Widget;
       }
     }
 
-    // Resolve FontAwesome / IconData suffix icon
+    if (effectivePrefixIcon != null) {
+      effectivePrefixIcon = SizedBox(
+        width: prefixConstraints.minWidth,
+        height: prefixConstraints.minHeight,
+        child: Center(
+          child: effectivePrefixIcon,
+        ),
+      );
+    }
+
+    // Resolve FontAwesome / IconData / Widget suffix icon
     Widget? effectiveSuffixIcon = suffixIcon;
     if (effectiveSuffixIcon == null && suffixIconData != null) {
       if (suffixIconData is FaIconData) {
         effectiveSuffixIcon = FaIcon(
           suffixIconData as FaIconData,
-          size: suffixIconSize ?? 16,
+          size: suffixIconSize ?? 18,
           color: suffixIconColor ?? defaultIconColor,
         );
       } else if (suffixIconData is IconData) {
         effectiveSuffixIcon = Icon(
           suffixIconData as IconData,
-          size: suffixIconSize ?? 16,
+          size: suffixIconSize ?? 18,
           color: suffixIconColor ?? defaultIconColor,
         );
+      } else if (suffixIconData is Widget) {
+        effectiveSuffixIcon = suffixIconData as Widget;
       }
+    }
+
+    if (effectiveSuffixIcon != null && effectiveSuffixIcon is! IconButton) {
+      effectiveSuffixIcon = SizedBox(
+        width: suffixConstraints.minWidth,
+        height: suffixConstraints.minHeight,
+        child: Center(
+          child: effectiveSuffixIcon,
+        ),
+      );
     }
 
     final defaultBorder = OutlineInputBorder(
@@ -342,7 +386,9 @@ class CustomTextField extends StatelessWidget {
             fillColor: effectiveFillColor,
             filled: filled,
             prefixIcon: effectivePrefixIcon,
+            prefixIconConstraints: prefixConstraints,
             suffixIcon: effectiveSuffixIcon,
+            suffixIconConstraints: suffixConstraints,
             prefix: prefix,
             suffix: suffix,
             contentPadding: contentPadding ??

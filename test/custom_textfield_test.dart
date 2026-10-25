@@ -31,7 +31,7 @@ void main() {
       expect(find.byIcon(LucideIcons.check), findsOneWidget);
     });
 
-    testWidgets('Renders FontAwesome icons using prefixIconData and suffixIconData', (tester) async {
+    testWidgets('Renders lined icons using AppIcons.email and AppIcons.lock', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -45,9 +45,57 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.byIcon(AppIcons.email), findsOneWidget);
+      expect(find.byIcon(AppIcons.lock), findsOneWidget);
+    });
+
+    testWidgets('Renders FontAwesome icons using faEmail and faLock', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: CustomTextField(
+              label: 'Email',
+              prefixIconData: AppIcons.faEmail,
+              suffixIconData: AppIcons.faLock,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       expect(find.byType(FaIcon), findsNWidgets(2));
-      expect(find.byIcon(AppIcons.email.data), findsOneWidget);
-      expect(find.byIcon(AppIcons.lock.data), findsOneWidget);
+      expect(find.byIcon(AppIcons.faEmail.data), findsOneWidget);
+      expect(find.byIcon(AppIcons.faLock.data), findsOneWidget);
+    });
+
+    testWidgets('Aligns prefix icon vertically centered and with proper margins', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(24),
+              child: CustomTextField(
+                label: 'Email',
+                hintText: 'name@company.com',
+                prefixIconData: AppIcons.email,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final inputFinder = find.byType(TextFormField);
+      final iconFinder = find.byIcon(AppIcons.email);
+
+      final inputRect = tester.getRect(inputFinder);
+      final iconRect = tester.getRect(iconFinder);
+
+      // Icon must be vertically centered in the input container
+      expect(iconRect.center.dy, equals(inputRect.center.dy));
+      // Icon must not hug the left edge
+      expect(iconRect.left, greaterThan(inputRect.left));
+      expect(iconRect.left - inputRect.left, greaterThanOrEqualTo(10.0));
     });
 
     testWidgets('Updates text controller and triggers onChanged', (tester) async {

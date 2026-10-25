@@ -9,17 +9,27 @@ export 'package:font_awesome_flutter/font_awesome_flutter.dart';
 /// Follows project guidelines: all icons referenced across UI features must be
 /// declared here to maintain visual consistency and easy customization.
 abstract final class AppIcons {
-  // Input Fields & Authentication (FontAwesome Icons)
-  static const FaIconData email = FontAwesomeIcons.envelope;
-  static const FaIconData lock = FontAwesomeIcons.lock;
-  static const FaIconData eye = FontAwesomeIcons.eye;
-  static const FaIconData eyeSlash = FontAwesomeIcons.eyeSlash;
-  static const FaIconData user = FontAwesomeIcons.user;
-  static const FaIconData phone = FontAwesomeIcons.phone;
-  static const FaIconData key = FontAwesomeIcons.key;
-  static const FaIconData fieldSearch = FontAwesomeIcons.magnifyingGlass;
-  static const FaIconData fieldSuccess = FontAwesomeIcons.circleCheck;
-  static const FaIconData fieldError = FontAwesomeIcons.circleExclamation;
+  // Input Fields & Authentication (Modern Lined / Outline Icons)
+  static const IconData email = LucideIcons.mail;
+  static const IconData lock = LucideIcons.lock;
+  static const IconData eye = LucideIcons.eye;
+  static const IconData eyeOff = LucideIcons.eyeOff;
+  static const IconData eyeSlash = LucideIcons.eyeOff;
+  static const IconData user = LucideIcons.user;
+  static const IconData phone = LucideIcons.phone;
+  static const IconData key = LucideIcons.key;
+  static const IconData fieldSearch = LucideIcons.search;
+  static const IconData fieldSuccess = LucideIcons.checkCircle2;
+  static const IconData fieldError = LucideIcons.alertCircle;
+
+  // FontAwesome Alternatives (if specifically needed)
+  static const FaIconData faEmail = FontAwesomeIcons.envelope;
+  static const FaIconData faLock = FontAwesomeIcons.lock;
+  static const FaIconData faEye = FontAwesomeIcons.eye;
+  static const FaIconData faEyeSlash = FontAwesomeIcons.eyeSlash;
+  static const FaIconData faUser = FontAwesomeIcons.user;
+  static const FaIconData faPhone = FontAwesomeIcons.phone;
+  static const FaIconData faKey = FontAwesomeIcons.key;
 
   // Navigation / Sidebar
   static const IconData dashboard = LucideIcons.layoutDashboard;

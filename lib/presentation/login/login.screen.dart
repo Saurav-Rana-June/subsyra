@@ -230,11 +230,11 @@ class LoginScreen extends GetView<LoginController> {
               prefixIconData: AppIcons.lock,
               suffixIcon: IconButton(
                 onPressed: controller.togglePasswordVisibility,
-                icon: FaIcon(
+                icon: Icon(
                   controller.isPasswordVisible.value
                       ? AppIcons.eyeSlash
                       : AppIcons.eye,
-                  size: 16,
+                  size: 18,
                   color: const Color(0xFF9CA3AF),
                 ),
               ),
