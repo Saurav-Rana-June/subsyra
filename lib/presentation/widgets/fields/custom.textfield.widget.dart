@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:subsyra/data/enums/spacing.enum.dart';
 import 'package:subsyra/data/extensions/spacing.extension.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
@@ -221,30 +220,28 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveBorderRadius = borderRadius ?? BorderRadius.circular(10);
-    final effectiveFillColor = fillColor ?? const Color(0xFFF3F4F6);
-    final effectiveFocusedBorderColor = focusedBorderColor ?? const Color(0xFF111827);
-    final defaultIconColor = const Color(0xFF9CA3AF);
+    final theme = Theme.of(context);
+    final effectiveBorderRadius =
+        borderRadius ?? BorderRadius.circular(AppRadius.input);
+    final effectiveFillColor =
+        fillColor ?? theme.colorScheme.surfaceContainerHighest;
+    final effectiveFocusedBorderColor =
+        focusedBorderColor ?? theme.colorScheme.primary;
+    final defaultIconColor = AppColors.textMutedLight;
 
     final effectiveInputStyle = style ??
-        GoogleFonts.poppins(
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          color: const Color(0xFF111827),
+        AppTypography.r14.copyWith(
+          color: theme.colorScheme.onSurface,
         );
 
     final effectiveHintStyle = hintStyle ??
-        GoogleFonts.poppins(
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          color: const Color(0xFF9CA3AF),
+        AppTypography.r14.copyWith(
+          color: AppColors.textHintLight,
         );
 
     final effectiveLabelStyle = labelStyle ??
-        GoogleFonts.poppins(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w500,
-          color: const Color(0xFF1F2937),
+        AppTypography.r13.copyWith(
+          color: theme.colorScheme.onSurface,
         );
 
     final prefixConstraints = prefixIconConstraints ??
@@ -334,8 +331,8 @@ class CustomTextField extends StatelessWidget {
 
     final defaultErrorBorder = OutlineInputBorder(
       borderRadius: effectiveBorderRadius,
-      borderSide: const BorderSide(
-        color: AppColors.danger,
+      borderSide: BorderSide(
+        color: theme.colorScheme.error,
         width: 1.0,
       ),
     );

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Model representing an individual sidebar destination.
 class SidebarItem {
@@ -26,8 +26,8 @@ class SidebarItem {
 /// Implements pixel-perfect design matching Subsyra's dashboard specification:
 /// - Subsyra Billing & Subscription suite options
 /// - 80px header with Subsyra logo and 36x36 rounded collapse toggle button
-/// - Active nav item with solid `#0a0a0a` background and white typography
-/// - Inactive items with `#111827` typography and `#f8f9fa` hover state
+/// - Active nav item styled with theme primary color and high-contrast typography
+/// - Inactive items styled with onSurface typography and theme hover state
 /// - 44px rounded Support action button at the bottom
 class CustomSidebar extends StatelessWidget {
   const CustomSidebar({
@@ -132,9 +132,10 @@ class CustomSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final effectiveItems = items ?? defaultItems;
     final activeRoute = currentRoute ?? Routes.dashboard;
-    final bg = backgroundColor ?? Colors.white;
+    final bg = backgroundColor ?? theme.colorScheme.surface;
     final currentWidth = isCollapsed ? collapsedWidth : expandedWidth;
 
     return AnimatedContainer(
@@ -144,14 +145,14 @@ class CustomSidebar extends StatelessWidget {
       height: double.infinity,
       decoration: BoxDecoration(
         color: bg,
-        border: const Border(
-          right: BorderSide(color: Color(0xFFE9EAEE), width: 1.0),
+        border: Border(
+          right: BorderSide(color: theme.colorScheme.outline, width: 1.0),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header / Logo Section (80px high, border bottom #e9eaee)
+          // Header / Logo Section (80px high, border bottom)
           _buildHeader(context),
 
           // Navigation Links (padding: 24px 16px 16px, gap: 8px)
@@ -180,13 +181,14 @@ class CustomSidebar extends StatelessWidget {
 
   Widget _buildHeader(BuildContext context) {
     if (header != null) return header!;
+    final theme = Theme.of(context);
 
     return Container(
       height: 80,
       padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 12 : 16),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: Color(0xFFE9EAEE), width: 1.0),
+          bottom: BorderSide(color: theme.colorScheme.outline, width: 1.0),
         ),
       ),
       child: isCollapsed
@@ -195,19 +197,19 @@ class CustomSidebar extends StatelessWidget {
                 message: 'Expand Sidebar',
                 child: InkWell(
                   onTap: onToggleCollapse,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.input),
                   child: Container(
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF3F4F6),
-                      borderRadius: BorderRadius.circular(10),
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(AppRadius.input),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       LucideIcons.chevronRight,
                       size: 16,
-                      color: Color(0xFF111827),
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -236,19 +238,19 @@ class CustomSidebar extends StatelessWidget {
                   message: 'Collapse Sidebar',
                   child: InkWell(
                     onTap: onToggleCollapse,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.input),
                     child: Container(
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF3F4F6),
-                        borderRadius: BorderRadius.circular(10),
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(AppRadius.input),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         LucideIcons.chevronLeft,
                         size: 16,
-                        color: Color(0xFF111827),
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -263,19 +265,22 @@ class CustomSidebar extends StatelessWidget {
     SidebarItem item,
     bool isSelected,
   ) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     final content = InkWell(
       onTap: () => onItemSelected?.call(item),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.input),
       hoverColor: isSelected
-          ? const Color(0xFF0A0A0A)
-          : const Color(0xFFF8F9FA),
+          ? theme.colorScheme.primary
+          : (isDark ? AppColors.hoverDark : AppColors.hoverLight),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         height: 44,
         padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 0 : 16),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0A0A0A) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? theme.colorScheme.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.input),
         ),
         child: Row(
           mainAxisAlignment: isCollapsed
@@ -286,7 +291,9 @@ class CustomSidebar extends StatelessWidget {
             Icon(
               item.icon,
               size: 16,
-              color: isSelected ? Colors.white : const Color(0xFF111827),
+              color: isSelected
+                  ? theme.colorScheme.onPrimary
+                  : theme.colorScheme.onSurface,
             ),
 
             if (!isCollapsed) ...[
@@ -296,10 +303,11 @@ class CustomSidebar extends StatelessWidget {
                   item.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
+                  style: AppTypography.r14.copyWith(
                     fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
-                    color: isSelected ? Colors.white : const Color(0xFF111827),
+                    color: isSelected
+                        ? theme.colorScheme.onPrimary
+                        : theme.colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -311,18 +319,16 @@ class CustomSidebar extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? const Color(0xFFFA8C16)
-                        : const Color(0xFFE5E7EB),
-                    borderRadius: BorderRadius.circular(12),
+                        ? theme.colorScheme.secondary
+                        : theme.colorScheme.outline,
+                    borderRadius: BorderRadius.circular(AppRadius.chip),
                   ),
                   child: Text(
                     item.badge!,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                    style: AppTypography.r10.copyWith(
                       color: isSelected
-                          ? Colors.white
-                          : const Color(0xFF4B5563),
+                          ? theme.colorScheme.onSecondary
+                          : AppColors.textSecondaryLight,
                     ),
                   ),
                 ),
@@ -337,12 +343,10 @@ class CustomSidebar extends StatelessWidget {
       preferBelow: false,
       verticalOffset: 20,
       decoration: BoxDecoration(
-        color: const Color(0xFF1F2937),
-        borderRadius: BorderRadius.circular(6),
+        color: AppColors.primaryCharcoal,
+        borderRadius: BorderRadius.circular(AppRadius.chip - 2),
       ),
-      textStyle: GoogleFonts.poppins(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
+      textStyle: AppTypography.r12.copyWith(
         color: Colors.white,
       ),
       child: content,
@@ -351,6 +355,8 @@ class CustomSidebar extends StatelessWidget {
 
   Widget _buildFooter(BuildContext context) {
     if (footer != null) return footer!;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -359,49 +365,47 @@ class CustomSidebar extends StatelessWidget {
               message: 'Support',
               child: InkWell(
                 onTap: onSupportPressed,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.input),
                 child: Container(
                   width: double.infinity,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF3F4F6),
-                    borderRadius: BorderRadius.circular(12),
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppRadius.input),
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.lifeBuoy,
                     size: 16,
-                    color: Color(0xFF111827),
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
               ),
             )
           : InkWell(
               onTap: onSupportPressed,
-              borderRadius: BorderRadius.circular(12),
-              hoverColor: const Color(0xFFECEEF1),
+              borderRadius: BorderRadius.circular(AppRadius.input),
+              hoverColor: isDark ? AppColors.hoverDark : AppColors.hoverLight,
               child: Container(
                 width: double.infinity,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F4F6),
-                  borderRadius: BorderRadius.circular(12),
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(AppRadius.input),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.lifeBuoy,
                       size: 16,
-                      color: Color(0xFF111827),
+                      color: theme.colorScheme.onSurface,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'Support',
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF111827),
+                      style: AppTypography.r13.copyWith(
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                   ],

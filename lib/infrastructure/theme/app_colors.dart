@@ -35,7 +35,9 @@ abstract final class AppColors {
   // ---------------------------------------------------------------------------
   /// Main light canvas / scaffold background
   /// (the login screen sits on [lightSurface] white instead of this)
-  static const Color lightScaffold = Color(0xFFF7F8FA);
+  static const Color lightScaffoldPrimary = Color(0xFFF7F8FA);
+
+  static const Color lightScaffoldSecondary = Color(0xFFF7F8FA);
 
   /// Card, modal, and panel background
   static const Color lightSurface = Color(0xFFFFFFFF);
