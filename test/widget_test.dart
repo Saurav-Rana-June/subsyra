@@ -60,7 +60,7 @@ void main() {
       expect(AppColors.accentOrange, const Color(0xFFFF9A2E));
 
       // Light Theme Canvas & Surfaces
-      expect(AppColors.lightScaffold, const Color(0xFFF7F8FA));
+      expect(AppColors.lightScaffold, Colors.white);
       expect(AppColors.lightSurface, const Color(0xFFFFFFFF));
       expect(AppColors.lightBorder, const Color(0xFFE9EAEE));
       expect(AppColors.lightInputBackground, const Color(0xFFF3F4F6));
