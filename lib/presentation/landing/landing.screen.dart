@@ -63,9 +63,7 @@ class LandingScreen extends GetView<LandingController> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (isDesktop) _buildSidebar(context),
-        Expanded(
-          child: _buildMainColumn(context, isDesktop: isDesktop),
-        ),
+        Expanded(child: _buildMainColumn(context, isDesktop: isDesktop)),
       ],
     );
   }
@@ -86,9 +84,7 @@ class LandingScreen extends GetView<LandingController> {
     return Column(
       children: [
         _buildTopbar(context, isDesktop: isDesktop),
-        Expanded(
-          child: _buildChangeableContent(context, isDesktop: isDesktop),
-        ),
+        Expanded(child: _buildChangeableContent(context, isDesktop: isDesktop)),
       ],
     );
   }
@@ -164,36 +160,31 @@ class LandingScreen extends GetView<LandingController> {
 
   Widget _buildSearchInput(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    return SizedBox(
       width: 256,
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: AppColors.lightInputBackground,
+      child: CustomTextField(
+        controller: controller.searchController,
+        onChanged: (val) => controller.searchQuery.value = val,
+        hintText: 'Search...',
+        hintStyle: AppTypography.r13.copyWith(
+          color: AppColors.textHintLight,
+        ),
+        style: AppTypography.r13.copyWith(
+          color: theme.colorScheme.onSurface,
+        ),
+        fillColor: AppColors.lightInputBackground,
         borderRadius: BorderRadius.circular(AppRadius.input),
-      ),
-      child: Row(
-        children: [
-          const Icon(LucideIcons.search, size: 16, color: AppColors.textSecondaryLight),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              onChanged: (val) => controller.searchQuery.value = val,
-              decoration: InputDecoration(
-                hintText: 'Search...',
-                hintStyle: AppTypography.r13.copyWith(
-                  color: AppColors.textHintLight,
-                ),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
-              style: AppTypography.r13.copyWith(
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-          ),
-        ],
+        prefixIconData: LucideIcons.search,
+        prefixIconSize: 16,
+        prefixIconColor: AppColors.textSecondaryLight,
+        prefixIconConstraints: const BoxConstraints(
+          minWidth: 40,
+          minHeight: 44,
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
       ),
     );
   }
@@ -213,7 +204,11 @@ class LandingScreen extends GetView<LandingController> {
           borderRadius: BorderRadius.circular(AppRadius.input),
         ),
         alignment: Alignment.center,
-        child: Icon(LucideIcons.bell, size: 18, color: theme.colorScheme.onSurface),
+        child: Icon(
+          LucideIcons.bell,
+          size: 18,
+          color: theme.colorScheme.onSurface,
+        ),
       ),
     );
   }
@@ -231,7 +226,11 @@ class LandingScreen extends GetView<LandingController> {
           borderRadius: BorderRadius.circular(AppRadius.input),
         ),
         alignment: Alignment.center,
-        child: Icon(LucideIcons.user, size: 18, color: theme.colorScheme.onPrimary),
+        child: Icon(
+          LucideIcons.user,
+          size: 18,
+          color: theme.colorScheme.onPrimary,
+        ),
       ),
     );
   }
@@ -239,7 +238,10 @@ class LandingScreen extends GetView<LandingController> {
   // ---------------------------------------------------------------------------
   // Changeable Content Slot (Dashboard, Subscriptions, Customers, Invoices, etc.)
   // ---------------------------------------------------------------------------
-  Widget _buildChangeableContent(BuildContext context, {required bool isDesktop}) {
+  Widget _buildChangeableContent(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
     return Obx(() {
       final route = controller.currentRoute.value;
       switch (route) {
@@ -359,7 +361,11 @@ class LandingScreen extends GetView<LandingController> {
                     borderRadius: BorderRadius.circular(AppRadius.card),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(icon, size: 26, color: theme.colorScheme.onSurface),
+                  child: Icon(
+                    icon,
+                    size: 26,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(

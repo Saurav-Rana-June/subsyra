@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
@@ -10,11 +11,21 @@ class LandingController extends GetxController {
   final RxBool isSidebarCollapsed = false.obs;
   final RxString currentRoute = Routes.dashboard.obs;
   final RxString searchQuery = ''.obs;
+  final TextEditingController searchController = TextEditingController();
 
   @override
   void onInit() {
     super.onInit();
+    searchController.addListener(() {
+      searchQuery.value = searchController.text;
+    });
     logger.i('LandingController initialized');
+  }
+
+  @override
+  void onClose() {
+    searchController.dispose();
+    super.onClose();
   }
 
   /// Toggles sidebar between expanded and compact modes
