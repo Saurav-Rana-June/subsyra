@@ -598,20 +598,29 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                width: 1260,
-                child: Column(
-                  children: [
-                    _buildTableHeader(context),
-                    if (rows.isEmpty)
-                      _buildEmptyState(context)
-                    else
-                      ...rows.map((item) => _buildTableRow(context, item)),
-                  ],
-                ),
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const minTableWidth = 960.0;
+                final tableWidth = constraints.maxWidth > minTableWidth
+                    ? constraints.maxWidth
+                    : minTableWidth;
+
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: tableWidth,
+                    child: Column(
+                      children: [
+                        _buildTableHeader(context),
+                        if (rows.isEmpty)
+                          _buildEmptyState(context)
+                        else
+                          ...rows.map((item) => _buildTableRow(context, item)),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 12),
             _buildTableFooter(context, rows.length, totalCount),
@@ -633,7 +642,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
       child: Row(
         children: [
           Expanded(
-            flex: 12,
+            flex: 15,
             child: Text(
               'Subscription',
               style: AppTypography.r12.copyWith(
@@ -642,7 +651,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             ),
           ),
           Expanded(
-            flex: 12,
+            flex: 13,
             child: Text(
               'Customer',
               style: AppTypography.r12.copyWith(
@@ -651,7 +660,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             ),
           ),
           Expanded(
-            flex: 9,
+            flex: 10,
             child: Text(
               'Billing',
               style: AppTypography.r12.copyWith(
@@ -669,7 +678,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             ),
           ),
           Expanded(
-            flex: 13,
+            flex: 12,
             child: Text(
               'Status',
               style: AppTypography.r12.copyWith(
@@ -678,7 +687,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             ),
           ),
           Expanded(
-            flex: 13,
+            flex: 11,
             child: Text(
               'Auto-renew',
               style: AppTypography.r12.copyWith(
@@ -687,13 +696,16 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             ),
           ),
           Expanded(
-            flex: 26,
+            flex: 16,
             child: Align(
               alignment: Alignment.centerRight,
-              child: Text(
-                'Actions',
-                style: AppTypography.r12.copyWith(
-                  color: AppColors.textSecondaryLight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text(
+                  'Actions',
+                  style: AppTypography.r12.copyWith(
+                    color: AppColors.textSecondaryLight,
+                  ),
                 ),
               ),
             ),
@@ -719,7 +731,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         children: [
           // Subscription (Plan + ID)
           Expanded(
-            flex: 12,
+            flex: 15,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -743,7 +755,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
 
           // Customer
           Expanded(
-            flex: 12,
+            flex: 13,
             child: Text(
               item.customer,
               style: AppTypography.r13.copyWith(
@@ -754,7 +766,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
 
           // Billing (Cadence + Price)
           Expanded(
-            flex: 9,
+            flex: 10,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -788,7 +800,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
 
           // Status Badge
           Expanded(
-            flex: 13,
+            flex: 12,
             child: Align(
               alignment: Alignment.centerLeft,
               child: _buildItemStatusBadge(item.status),
@@ -797,7 +809,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
 
           // Auto-renew
           Expanded(
-            flex: 13,
+            flex: 11,
             child: Text(
               item.renew,
               style: AppTypography.r12.copyWith(
@@ -811,7 +823,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
 
           // Inline Actions + 3-dots popup
           Expanded(
-            flex: 26,
+            flex: 16,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
