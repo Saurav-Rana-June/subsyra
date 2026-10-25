@@ -1,33 +1,127 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:subsyra/data/enums/spacing.enum.dart';
-import 'package:subsyra/data/extensions/spacing.extension.dart';
-import 'package:subsyra/infrastructure/navigation/routes.dart';
-import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
-/// Root Dashboard Screen setup for Subsyra.
+/// Data model for Subscription Summary table row.
+class SubscriptionRow {
+  final String name;
+  final String date;
+  final String status;
+  final Color bg;
+  final Color fg;
+
+  const SubscriptionRow({
+    required this.name,
+    required this.date,
+    required this.status,
+    required this.bg,
+    required this.fg,
+  });
+}
+
+/// Data model for Subscription Status bar chart item.
+class StatusBarItem {
+  final double heightFactor;
+  final String percentage;
+  final String label;
+
+  const StatusBarItem({
+    required this.heightFactor,
+    required this.percentage,
+    required this.label,
+  });
+}
+
+/// Subsyra Dashboard Screen.
 ///
-/// Features:
-/// - Collapsible Sidebar Navigation with Subsyra's Subscription & Billing suite
-/// - Responsive layout (Sidebar on Desktop, Drawer on Tablet/Mobile)
-/// - Top Header with Search, Notifications, and Profile
-/// - KPI metric cards (Active Subscriptions, MRR, Paid Invoices, Churn)
-/// - Recent Subscriptions data table overview
+/// Implements the exact layout, color scheme, typography, and responsive
+/// structure specified in the HTML/CSS mockup:
+/// - 240px collapsible sidebar with Subsyra suite
+/// - 80px high topbar with search, notifications, and dark account icon
+/// - 4 KPI metrics: Monthly Recurring Revenue ($50,000), Active Subscriptions (1,240/1,500),
+///   Churn Rate (2.4%), Overdue Invoices (18/240)
+/// - Subscription summary data table with status pills
+/// - Subscription Status 4-column bar chart with 0-100 Y-axis
 class DashboardScreen extends GetView<DashboardController> {
   const DashboardScreen({super.key});
 
+  static const List<SubscriptionRow> subscriptionRows = [
+    SubscriptionRow(
+      name: 'Northwind Labs',
+      date: '25.12.26',
+      status: 'Active',
+      bg: Color(0xFFE8F8EE),
+      fg: Color(0xFF15803D),
+    ),
+    SubscriptionRow(
+      name: 'Acme Studio',
+      date: '24.11.26',
+      status: 'Active',
+      bg: Color(0xFFE8F8EE),
+      fg: Color(0xFF15803D),
+    ),
+    SubscriptionRow(
+      name: 'Brightloop Co.',
+      date: '01.11.26',
+      status: 'Renewing',
+      bg: Color(0xFFEFF6FF),
+      fg: Color(0xFF1D4ED8),
+    ),
+    SubscriptionRow(
+      name: 'Kestrel Analytics',
+      date: '07.12.26',
+      status: 'Active',
+      bg: Color(0xFFE8F8EE),
+      fg: Color(0xFF15803D),
+    ),
+    SubscriptionRow(
+      name: 'Orbit Health',
+      date: '19.11.26',
+      status: 'Paused',
+      bg: Color(0xFFFFF0E6),
+      fg: Color(0xFFC2410C),
+    ),
+    SubscriptionRow(
+      name: 'Pinecrest Retail',
+      date: '26.12.26',
+      status: 'Active',
+      bg: Color(0xFFE8F8EE),
+      fg: Color(0xFF15803D),
+    ),
+    SubscriptionRow(
+      name: 'Lumen Media',
+      date: '12.11.26',
+      status: 'Cancelled',
+      bg: Color(0xFFFDE8E8),
+      fg: Color(0xFFB91C1C),
+    ),
+    SubscriptionRow(
+      name: 'Vantage Cloud',
+      date: '30.11.26',
+      status: 'Renewing',
+      bg: Color(0xFFEFF6FF),
+      fg: Color(0xFF1D4ED8),
+    ),
+  ];
+
+  static const List<StatusBarItem> statusBars = [
+    StatusBarItem(heightFactor: 0.72, percentage: '72%', label: 'Active'),
+    StatusBarItem(heightFactor: 0.14, percentage: '14%', label: 'Renewing'),
+    StatusBarItem(heightFactor: 0.08, percentage: '8%', label: 'Paused'),
+    StatusBarItem(heightFactor: 0.06, percentage: '6%', label: 'Cancelled'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width >= 1024;
-    final isTablet = MediaQuery.of(context).size.width >= 600 &&
-        MediaQuery.of(context).size.width < 1024;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = screenWidth > 960;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
-      // Drawer on Mobile / Tablet
+      backgroundColor: Colors.white,
+      // Slide-out Drawer for screens <= 960px
       drawer: isDesktop
           ? null
           : Drawer(
@@ -44,8 +138,9 @@ class DashboardScreen extends GetView<DashboardController> {
             ),
       body: SafeArea(
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Collapsible Sidebar (Desktop)
+            // Left Collapsible Sidebar (Desktop)
             if (isDesktop)
               Obx(
                 () => CustomSidebar(
@@ -60,29 +155,29 @@ class DashboardScreen extends GetView<DashboardController> {
             Expanded(
               child: Column(
                 children: [
-                  // Top Header
-                  _buildHeader(context, isDesktop),
+                  // Topbar (80px high, border bottom #e9eaee)
+                  _buildTopbar(context, isDesktop),
 
-                  // Scrollable Body
+                  // Scrollable Content
                   Expanded(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.symmetric(
                         horizontal: isDesktop ? 32 : 16,
-                        vertical: 24,
+                        vertical: isDesktop ? 24 : 16,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Welcome & Time Period Row
-                          _buildWelcomeSection(context),
-                          Spacing.s24.h,
+                          // Overview Header Row
+                          _buildOverviewHeaderRow(context),
+                          const SizedBox(height: 24),
 
-                          // 4 Subsyra KPI Cards
-                          _buildKpiMetricsGrid(context, isDesktop, isTablet),
-                          Spacing.s28.h,
+                          // 4 KPI Cards
+                          _buildKpiCards(context, isDesktop),
+                          const SizedBox(height: 24),
 
-                          // Recent Activity / Subscriptions Table Preview
-                          _buildSubscriptionsOverviewCard(context),
+                          // Lower Row: Subscription summary + Subscription Status
+                          _buildLowerRow(context, isDesktop),
                         ],
                       ),
                     ),
@@ -97,115 +192,138 @@ class DashboardScreen extends GetView<DashboardController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Top Header
+  // 1. Topbar
   // ---------------------------------------------------------------------------
-  Widget _buildHeader(BuildContext context, bool isDesktop) {
+  Widget _buildTopbar(BuildContext context, bool isDesktop) {
     return Container(
-      height: 70,
+      height: 80,
       padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 16),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(
-          bottom: BorderSide(
-            color: Color(0xFFE5E7EB),
-            width: 1.0,
-          ),
+          bottom: BorderSide(color: Color(0xFFE9EAEE), width: 1.0),
         ),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          if (!isDesktop)
-            IconButton(
-              icon: const Icon(Icons.menu, color: Color(0xFF374151)),
-              onPressed: () => Scaffold.of(context).openDrawer(),
-            ),
-
-          // Route Title / Breadcrumb
-          Obx(() {
-            final routeName = _getRouteTitle(controller.currentRoute.value);
-            return Text(
-              routeName,
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF111827),
-              ),
-            );
-          }),
-
-          const Spacer(),
-
-          // Search Field (Desktop)
-          if (isDesktop)
-            SizedBox(
-              width: 260,
-              height: 40,
-              child: TextField(
-                decoration: InputDecoration(
-                  hintText: 'Search subscriptions, plans...',
-                  hintStyle: GoogleFonts.poppins(
-                    fontSize: 13,
-                    color: const Color(0xFF9CA3AF),
+          // Left: Menu button (mobile/tablet) + Page Title
+          Expanded(
+            child: Row(
+              children: [
+                if (!isDesktop) ...[
+                  IconButton(
+                    icon: const Icon(Icons.menu, color: Color(0xFF111827)),
+                    onPressed: () => Scaffold.of(context).openDrawer(),
                   ),
-                  prefixIcon: const Icon(
-                    AppIcons.search,
-                    size: 16,
-                    color: Color(0xFF9CA3AF),
-                  ),
-                  prefixIconConstraints:
-                      const BoxConstraints(minWidth: 36, minHeight: 36),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  fillColor: const Color(0xFFF3F4F6),
-                  filled: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide.none,
+                  const SizedBox(width: 4),
+                ],
+                Flexible(
+                  child: Text(
+                    'Dashboard',
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: isDesktop ? 26 : 22,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.3,
+                      color: const Color(0xFF111827),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          if (isDesktop) const SizedBox(width: 16),
+          ),
+          const SizedBox(width: 8),
 
-          // Notification Icon with badge
-          Stack(
+          // Right Controls (Search + Notifications + Account)
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                onPressed: () {},
-                icon: const Icon(
-                  AppIcons.notifications,
-                  size: 20,
-                  color: Color(0xFF6B7280),
+              // Search input (Desktop only)
+              if (isDesktop) ...[
+                Container(
+                  width: 256,
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.search,
+                        size: 16,
+                        color: Color(0xFF5B6070),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          decoration: InputDecoration(
+                            hintText: 'Search...',
+                            hintStyle: GoogleFonts.poppins(
+                              fontSize: 13,
+                              color: const Color(0xFF5B6070),
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: const Color(0xFF111827),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+
+              // Notifications Button (44x44, border: 1px solid #e9eaee, rounded 12)
+              InkWell(
+                onTap: () {},
+                borderRadius: BorderRadius.circular(12),
+                hoverColor: const Color(0xFFECEEF1),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFE9EAEE)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    LucideIcons.bell,
+                    size: 18,
+                    color: Color(0xFF111827),
+                  ),
                 ),
               ),
-              Positioned(
-                top: 10,
-                right: 10,
+              const SizedBox(width: 12),
+
+              // Account Menu Button (44x44, solid #0a0a0a, white user icon)
+              InkWell(
+                onTap: () {},
+                borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFEF4444),
-                    shape: BoxShape.circle,
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0A0A0A),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    LucideIcons.user,
+                    size: 18,
+                    color: Colors.white,
                   ),
                 ),
               ),
             ],
-          ),
-          const SizedBox(width: 8),
-
-          // User Avatar
-          CircleAvatar(
-            radius: 17,
-            backgroundColor: const Color(0xFFFA8C16),
-            child: Text(
-              'A',
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
           ),
         ],
       ),
@@ -213,55 +331,53 @@ class DashboardScreen extends GetView<DashboardController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Welcome Section
+  // 2. Overview Header Row
   // ---------------------------------------------------------------------------
-  Widget _buildWelcomeSection(BuildContext context) {
+  Widget _buildOverviewHeaderRow(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Welcome back, Admin 👋',
-              style: GoogleFonts.poppins(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF111827),
-              ),
+        Expanded(
+          child: Text(
+            'Overview',
+            style: GoogleFonts.poppins(
+              fontSize: 22,
+              fontWeight: FontWeight.w500,
+              color: const Color(0xFF111827),
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Here is the latest snapshot of your subscription performance.',
-              style: GoogleFonts.poppins(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w400,
-                color: const Color(0xFF6B7280),
-              ),
-            ),
-          ],
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(AppIcons.calendar, size: 15, color: Color(0xFF6B7280)),
-              const SizedBox(width: 8),
-              Text(
-                'Last 30 Days',
-                style: GoogleFonts.poppins(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF374151),
+        ),
+        const SizedBox(width: 12),
+        InkWell(
+          onTap: () {},
+          borderRadius: BorderRadius.circular(12),
+          hoverColor: const Color(0xFFECEEF1),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F4F6),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Last 30 Days',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF111827),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 24),
+                const Icon(
+                  LucideIcons.chevronDown,
+                  size: 14,
+                  color: Color(0xFF111827),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -269,161 +385,196 @@ class DashboardScreen extends GetView<DashboardController> {
   }
 
   // ---------------------------------------------------------------------------
-  // KPI Metrics Grid
+  // 3. KPI Cards Grid
   // ---------------------------------------------------------------------------
-  Widget _buildKpiMetricsGrid(
-    BuildContext context,
-    bool isDesktop,
-    bool isTablet,
-  ) {
-    final cards = [
-      _buildKpiCard(
-        title: 'Active Subscriptions',
-        value: '1,420',
-        changeText: '+12.4%',
-        isPositive: true,
-        icon: AppIcons.subscriptions,
-        iconBg: const Color(0xFFFFF7ED),
-        iconColor: const Color(0xFFFA8C16),
-      ),
-      _buildKpiCard(
-        title: 'Monthly Recurring (MRR)',
-        value: '\$48,250',
-        changeText: '+8.6%',
-        isPositive: true,
-        icon: AppIcons.revenue,
-        iconBg: const Color(0xFFECFDF5),
-        iconColor: const Color(0xFF10B981),
-      ),
-      _buildKpiCard(
-        title: 'Paid Invoices',
-        value: '98.2%',
-        changeText: '385 paid',
-        isPositive: true,
-        icon: AppIcons.invoices,
-        iconBg: const Color(0xFFEFF6FF),
-        iconColor: const Color(0xFF3B82F6),
-      ),
-      _buildKpiCard(
-        title: 'Monthly Churn Rate',
-        value: '1.4%',
-        changeText: '-0.3%',
-        isPositive: true, // Lower churn is good
-        icon: AppIcons.trendDown,
-        iconBg: const Color(0xFFFEF2F2),
-        iconColor: const Color(0xFFEF4444),
-      ),
-    ];
+  Widget _buildKpiCards(BuildContext context, bool isDesktop) {
+    final card1 = _buildKpiCard(
+      icon: LucideIcons.barChart2,
+      badgeText: '↗ 12%',
+      badgeBg: const Color(0xFFE8F8EE),
+      badgeFg: const Color(0xFF15803D),
+      title: 'Monthly Recurring Revenue',
+      mainValue: '\$ 50,000',
+    );
+
+    final card2 = _buildKpiCard(
+      icon: LucideIcons.refreshCw,
+      badgeText: '↗ 9%',
+      badgeBg: const Color(0xFFE8F8EE),
+      badgeFg: const Color(0xFF15803D),
+      title: 'Active Subscriptions',
+      mainValue: '1,240',
+      subValue: ' / 1,500',
+    );
+
+    final card3 = _buildKpiCard(
+      icon: LucideIcons.trendingUp,
+      badgeText: '↗ 5%',
+      badgeBg: const Color(0xFFFDE8E8),
+      badgeFg: const Color(0xFFB91C1C),
+      title: 'Churn Rate',
+      mainValue: '2.4',
+      subValue: ' %',
+    );
+
+    final card4 = _buildKpiCard(
+      icon: LucideIcons.fileText,
+      badgeText: '↘ 15%',
+      badgeBg: const Color(0xFFE8F8EE),
+      badgeFg: const Color(0xFF15803D),
+      title: 'Overdue Invoices',
+      mainValue: '18',
+      subValue: ' / 240',
+    );
 
     if (isDesktop) {
       return Row(
-        children: cards
-            .map((card) => Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: card,
-                  ),
-                ))
-            .toList(),
+        children: [
+          Expanded(child: card1),
+          const SizedBox(width: 16),
+          Expanded(child: card2),
+          const SizedBox(width: 16),
+          Expanded(child: card3),
+          const SizedBox(width: 16),
+          Expanded(child: card4),
+        ],
       );
     }
 
-    return LayoutBuilder(builder: (context, constraints) {
-      final crossAxisCount = isTablet ? 2 : 1;
-      return GridView.count(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: crossAxisCount,
-        childAspectRatio: isTablet ? 2.2 : 2.5,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        children: cards,
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isTablet = constraints.maxWidth >= 540;
+        if (isTablet) {
+          return Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: card1),
+                  const SizedBox(width: 16),
+                  Expanded(child: card2),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: card3),
+                  const SizedBox(width: 16),
+                  Expanded(child: card4),
+                ],
+              ),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            card1,
+            const SizedBox(height: 12),
+            card2,
+            const SizedBox(height: 12),
+            card3,
+            const SizedBox(height: 12),
+            card4,
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildKpiCard({
-    required String title,
-    required String value,
-    required String changeText,
-    required bool isPositive,
     required IconData icon,
-    required Color iconBg,
-    required Color iconColor,
+    required String badgeText,
+    required Color badgeBg,
+    required Color badgeFg,
+    required String title,
+    required String mainValue,
+    String? subValue,
   }) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: const Color(0xFFE9EAEE)),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Top row: Icon container + Badge
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: GoogleFonts.poppins(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF6B7280),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  border: Border.all(color: const Color(0xFFE9EAEE)),
+                  borderRadius: BorderRadius.circular(10),
                 ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 18, color: const Color(0xFF111827)),
               ),
               Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-                child: Icon(icon, size: 16, color: iconColor),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                value,
-                style: GoogleFonts.poppins(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF111827),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isPositive
-                      ? const Color(0xFFECFDF5)
-                      : const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(4),
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  changeText,
+                  badgeText,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isPositive
-                        ? const Color(0xFF059669)
-                        : const Color(0xFFDC2626),
+                    fontWeight: FontWeight.w500,
+                    color: badgeFg,
                   ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 28),
+
+          // Label
+          Text(
+            title,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+              color: const Color(0xFF5B6070),
+            ),
+          ),
+          const SizedBox(height: 4),
+
+          // Value
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  mainValue,
+                  style: GoogleFonts.poppins(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.3,
+                    color: const Color(0xFF111827),
+                  ),
+                ),
+                if (subValue != null)
+                  Text(
+                    subValue,
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF5B6070),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -431,165 +582,429 @@ class DashboardScreen extends GetView<DashboardController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Subscriptions Overview Table
+  // 4. Lower Row: Subscription Summary + Subscription Status
   // ---------------------------------------------------------------------------
-  Widget _buildSubscriptionsOverviewCard(BuildContext context) {
+  Widget _buildLowerRow(BuildContext context, bool isDesktop) {
+    if (isDesktop) {
+      return const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Left: Subscription summary table (flex: 1.2)
+          Expanded(flex: 6, child: _SubscriptionSummaryCard()),
+          SizedBox(width: 16),
+
+          // Right: Subscription status bar chart (flex: 1.0)
+          Expanded(flex: 5, child: _SubscriptionStatusChartCard()),
+        ],
+      );
+    }
+
+    return const Column(
+      children: [
+        _SubscriptionSummaryCard(),
+        SizedBox(height: 16),
+        _SubscriptionStatusChartCard(),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Subscription Summary Card
+// -----------------------------------------------------------------------------
+class _SubscriptionSummaryCard extends StatelessWidget {
+  const _SubscriptionSummaryCard();
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: const Color(0xFFE9EAEE)),
+        borderRadius: BorderRadius.circular(16),
       ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Header Row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Recent Subscriptions',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF111827),
+              Expanded(
+                child: Text(
+                  'Subscription summary',
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF111827),
+                  ),
                 ),
               ),
-              TextButton(
-                onPressed: () => controller.onNavigate(Routes.subscriptions),
-                child: Text(
-                  'View All',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFFFA8C16),
+              const SizedBox(width: 12),
+              InkWell(
+                onTap: () {},
+                borderRadius: BorderRadius.circular(12),
+                hoverColor: const Color(0xFFECEEF1),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Plan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF111827),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      const Icon(
+                        LucideIcons.chevronDown,
+                        size: 14,
+                        color: Color(0xFF111827),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
+
+          // Horizontally Scrollable Table
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: DataTable(
-              headingRowColor:
-                  WidgetStateProperty.all(const Color(0xFFF9FAFB)),
-              columns: const [
-                DataColumn(label: Text('Customer')),
-                DataColumn(label: Text('Plan')),
-                DataColumn(label: Text('Status')),
-                DataColumn(label: Text('Amount')),
-                DataColumn(label: Text('Next Renewal')),
-              ],
-              rows: [
-                _buildTableRow(
-                  'Acme Corp',
-                  'Enterprise Yearly',
-                  'Active',
-                  '\$1,200/yr',
-                  'Nov 12, 2026',
-                  const Color(0xFF10B981),
-                ),
-                _buildTableRow(
-                  'TechFlow Inc.',
-                  'Pro Monthly',
-                  'Active',
-                  '\$149/mo',
-                  'Nov 04, 2026',
-                  const Color(0xFF10B981),
-                ),
-                _buildTableRow(
-                  'Apex Global',
-                  'Starter Monthly',
-                  'Renewing',
-                  '\$49/mo',
-                  'Oct 28, 2026',
-                  const Color(0xFFFA8C16),
-                ),
-                _buildTableRow(
-                  'Nexus Studio',
-                  'Pro Yearly',
-                  'Past Due',
-                  '\$990/yr',
-                  'Oct 20, 2026',
-                  const Color(0xFFEF4444),
-                ),
-              ],
+            child: SizedBox(
+              width: 440,
+              child: Column(
+                children: [
+                  // Table Header
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: Color(0xFFE9EAEE),
+                          width: 1.0,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 7,
+                          child: Text(
+                            'Customer',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: const Color(0xFF5B6070),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 5,
+                          child: Text(
+                            'Renewal Date',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: const Color(0xFF5B6070),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 5,
+                          child: Text(
+                            'Status',
+                            textAlign: TextAlign.right,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: const Color(0xFF5B6070),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Table Rows
+                  ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: DashboardScreen.subscriptionRows.length,
+                    itemBuilder: (context, index) {
+                      final row = DashboardScreen.subscriptionRows[index];
+                      return InkWell(
+                        onTap: () {},
+                        hoverColor: const Color(0xFFF8F9FA),
+                        borderRadius: BorderRadius.circular(6),
+                        child: SizedBox(
+                          height: 40,
+                          child: Row(
+                            children: [
+                              // Customer name
+                              Expanded(
+                                flex: 7,
+                                child: Text(
+                                  row.name,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w400,
+                                    color: const Color(0xFF111827),
+                                  ),
+                                ),
+                              ),
+
+                              // Renewal Date
+                              Expanded(
+                                flex: 5,
+                                child: Text(
+                                  row.date,
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: const Color(0xFF111827),
+                                  ),
+                                ),
+                              ),
+
+                              // Status Badge
+                              Expanded(
+                                flex: 5,
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 62,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: row.bg,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      row.status,
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500,
+                                        color: row.fg,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  DataRow _buildTableRow(
-    String customer,
-    String plan,
-    String status,
-    String amount,
-    String renewalDate,
-    Color statusColor,
-  ) {
-    return DataRow(
-      cells: [
-        DataCell(Text(
-          customer,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
-        )),
-        DataCell(Text(
-          plan,
-          style: GoogleFonts.poppins(fontSize: 13),
-        )),
-        DataCell(Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: statusColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
+// -----------------------------------------------------------------------------
+// Subscription Status Chart Card
+// -----------------------------------------------------------------------------
+class _SubscriptionStatusChartCard extends StatelessWidget {
+  const _SubscriptionStatusChartCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE9EAEE)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'Subscription Status',
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF111827),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              InkWell(
+                onTap: () {},
+                borderRadius: BorderRadius.circular(12),
+                hoverColor: const Color(0xFFECEEF1),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'All',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF111827),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      const Icon(
+                        LucideIcons.chevronDown,
+                        size: 14,
+                        color: Color(0xFF111827),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-          child: Text(
-            status,
-            style: GoogleFonts.poppins(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: statusColor,
-            ),
+          const SizedBox(height: 16),
+
+          // Chart Body: Y-Axis + 4 Bar Columns
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Y-Axis labels (100, 80, 60, 40, 20, 0)
+              SizedBox(
+                height: 288,
+                width: 28,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    _YAxisLabel('100'),
+                    _YAxisLabel('80'),
+                    _YAxisLabel('60'),
+                    _YAxisLabel('40'),
+                    _YAxisLabel('20'),
+                    _YAxisLabel('0'),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Bars + Percentage & Label Row
+              Expanded(
+                child: Column(
+                  children: [
+                    // The 4 Bar Tracks
+                    SizedBox(
+                      height: 288,
+                      child: Row(
+                        children: DashboardScreen.statusBars.map((bar) {
+                          return Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                              ),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF3F4F6),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                alignment: Alignment.bottomCenter,
+                                child: FractionallySizedBox(
+                                  heightFactor: bar.heightFactor,
+                                  widthFactor: 1.0,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFF9A2E),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Label & Percentage Row below bars
+                    Row(
+                      children: DashboardScreen.statusBars.map((bar) {
+                        return Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                bar.percentage,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: const Color(0xFF111827),
+                                ),
+                              ),
+                              Text(
+                                bar.label,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                  color: const Color(0xFF5B6070),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        )),
-        DataCell(Text(
-          amount,
-          style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w500),
-        )),
-        DataCell(Text(
-          renewalDate,
-          style: GoogleFonts.poppins(
-            fontSize: 12.5,
-            color: const Color(0xFF6B7280),
-          ),
-        )),
-      ],
+        ],
+      ),
     );
   }
+}
 
-  String _getRouteTitle(String route) {
-    switch (route) {
-      case Routes.subscriptions:
-        return 'Subscriptions';
-      case Routes.plans:
-        return 'Plans & Pricing';
-      case Routes.customers:
-        return 'Customers';
-      case Routes.invoices:
-        return 'Invoices & Billing';
-      case Routes.payments:
-        return 'Payments';
-      case Routes.analytics:
-        return 'Revenue Analytics';
-      case Routes.settings:
-        return 'Settings';
-      case Routes.dashboard:
-      default:
-        return 'Dashboard Overview';
-    }
+class _YAxisLabel extends StatelessWidget {
+  final String text;
+  const _YAxisLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: GoogleFonts.poppins(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        color: const Color(0xFF5B6070),
+      ),
+    );
   }
 }

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:subsyra/data/enums/spacing.enum.dart';
-import 'package:subsyra/data/extensions/spacing.extension.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
-import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Model representing an individual sidebar destination.
 class SidebarItem {
@@ -12,37 +10,39 @@ class SidebarItem {
   final IconData icon;
   final String route;
   final String? badge;
+  final String? tooltip;
 
   const SidebarItem({
     required this.title,
     required this.icon,
     required this.route,
     this.badge,
+    this.tooltip,
   });
 }
 
 /// A modern, responsive collapsible sidebar navigation component for Subsyra.
 ///
-/// Features:
-/// - Subsyra Billing & Subscription suite options by default:
-///   (Dashboard, Subscriptions, Plans, Customers, Invoices, Payments, Analytics, Settings)
-/// - Smooth expand/collapse animation with collapsible toggle
-/// - Active navigation indicator with Subsyra brand orange accent
-/// - Compact icon-only view with tooltips on hover
-/// - Responsive support for Desktop, Tablet, and Mobile drawer
+/// Implements pixel-perfect design matching Subsyra's dashboard specification:
+/// - Subsyra Billing & Subscription suite options
+/// - 80px header with Subsyra logo and 36x36 rounded collapse toggle button
+/// - Active nav item with solid `#0a0a0a` background and white typography
+/// - Inactive items with `#111827` typography and `#f8f9fa` hover state
+/// - 44px rounded Support action button at the bottom
 class CustomSidebar extends StatelessWidget {
   const CustomSidebar({
     super.key,
     this.items,
     this.isCollapsed = false,
     this.onToggleCollapse,
+    this.onSupportPressed,
     this.currentRoute,
     this.onItemSelected,
     this.header,
     this.footer,
     this.backgroundColor,
     this.collapsedWidth = 74.0,
-    this.expandedWidth = 250.0,
+    this.expandedWidth = 240.0,
   });
 
   /// The navigation destinations rendered in the sidebar.
@@ -54,16 +54,19 @@ class CustomSidebar extends StatelessWidget {
   /// Callback when collapse toggle button is pressed.
   final VoidCallback? onToggleCollapse;
 
+  /// Callback when support button is pressed.
+  final VoidCallback? onSupportPressed;
+
   /// The active route path (e.g. `Routes.dashboard`).
   final String? currentRoute;
 
   /// Callback when an item is selected.
   final ValueChanged<SidebarItem>? onItemSelected;
 
-  /// Optional header widget overriding default logo.
+  /// Optional header widget overriding default logo and collapse button.
   final Widget? header;
 
-  /// Optional footer widget overriding default profile/collapse controls.
+  /// Optional footer widget overriding default support button.
   final Widget? footer;
 
   /// Sidebar background color.
@@ -72,50 +75,58 @@ class CustomSidebar extends StatelessWidget {
   /// Width when collapsed (default: 74.0).
   final double collapsedWidth;
 
-  /// Width when expanded (default: 250.0).
+  /// Width when expanded (default: 240.0).
   final double expandedWidth;
 
   /// Default Subsyra Subscription & Billing Navigation Suite
   static const List<SidebarItem> defaultItems = [
     SidebarItem(
       title: 'Dashboard',
-      icon: AppIcons.dashboard,
+      icon: LucideIcons.layoutGrid,
       route: Routes.dashboard,
+      tooltip: 'Performance overview, KPI metrics & charts',
     ),
     SidebarItem(
       title: 'Subscriptions',
-      icon: AppIcons.subscriptions,
+      icon: LucideIcons.refreshCw,
       route: Routes.subscriptions,
+      tooltip: 'Active, renewing, paused & cancelled subscriptions',
     ),
     SidebarItem(
       title: 'Plans',
-      icon: AppIcons.plans,
+      icon: LucideIcons.layers,
       route: Routes.plans,
+      tooltip: 'Plan tiers, pricing models & feature entitlements',
     ),
     SidebarItem(
       title: 'Customers',
-      icon: AppIcons.customers,
+      icon: LucideIcons.users,
       route: Routes.customers,
+      tooltip: 'Subscriber profiles, payment methods & history',
     ),
     SidebarItem(
       title: 'Invoices',
-      icon: AppIcons.invoices,
+      icon: LucideIcons.fileText,
       route: Routes.invoices,
+      tooltip: 'Issued invoices, tax receipts & overdue items',
     ),
     SidebarItem(
       title: 'Payments',
-      icon: AppIcons.payments,
+      icon: LucideIcons.creditCard,
       route: Routes.payments,
+      tooltip: 'Gateway transactions, settlements & refunds',
     ),
     SidebarItem(
       title: 'Analytics',
-      icon: AppIcons.analytics,
+      icon: LucideIcons.barChart2,
       route: Routes.analytics,
+      tooltip: 'MRR / ARR tracking, churn rates & forecasts',
     ),
     SidebarItem(
       title: 'Settings',
-      icon: AppIcons.settings,
+      icon: LucideIcons.sliders,
       route: Routes.settings,
+      tooltip: 'Billing configurations, tax rules & team access',
     ),
   ];
 
@@ -135,7 +146,7 @@ class CustomSidebar extends StatelessWidget {
         color: bg,
         border: const Border(
           right: BorderSide(
-            color: Color(0xFFE5E7EB),
+            color: Color(0xFFE9EAEE),
             width: 1.0,
           ),
         ),
@@ -143,22 +154,18 @@ class CustomSidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header / Logo Section
+          // Header / Logo Section (80px high, border bottom #e9eaee)
           _buildHeader(context),
 
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: Color(0xFFF3F4F6),
-          ),
-          Spacing.s12.h,
-
-          // Navigation Links
+          // Navigation Links (padding: 24px 16px 16px, gap: 8px)
           Expanded(
             child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: EdgeInsets.symmetric(
+                horizontal: isCollapsed ? 12 : 16,
+                vertical: 24,
+              ),
               itemCount: effectiveItems.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 4),
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final item = effectiveItems[index];
                 final isSelected = item.route == activeRoute;
@@ -167,13 +174,7 @@ class CustomSidebar extends StatelessWidget {
             ),
           ),
 
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: Color(0xFFF3F4F6),
-          ),
-
-          // Footer / Collapse Toggle Section
+          // Footer / Support Section
           _buildFooter(context),
         ],
       ),
@@ -184,37 +185,75 @@ class CustomSidebar extends StatelessWidget {
     if (header != null) return header!;
 
     return Container(
-      height: 70,
+      height: 80,
       padding: EdgeInsets.symmetric(
-        horizontal: isCollapsed ? 14 : 20,
+        horizontal: isCollapsed ? 12 : 16,
       ),
-      alignment: Alignment.centerLeft,
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: Color(0xFFE9EAEE),
+            width: 1.0,
+          ),
+        ),
+      ),
       child: isCollapsed
           ? Center(
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.accentOrange,
+              child: Tooltip(
+                message: 'Expand Sidebar',
+                child: InkWell(
+                  onTap: onToggleCollapse,
                   borderRadius: BorderRadius.circular(10),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  'S',
-                  style: GoogleFonts.poppins(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF3F4F6),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      LucideIcons.chevronRight,
+                      size: 16,
+                      color: Color(0xFF111827),
+                    ),
                   ),
                 ),
               ),
             )
           : Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                SvgPicture.asset(
-                  'assets/logos/subsyra_full_ logo.svg',
-                  height: 32,
-                  fit: BoxFit.contain,
+                // Subsyra Brand Logo
+                Flexible(
+                  child: SvgPicture.asset(
+                    'assets/logos/subsyra_full_ logo.svg',
+                    height: 40,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+
+                // Collapse Button
+                Tooltip(
+                  message: 'Collapse Sidebar',
+                  child: InkWell(
+                    onTap: onToggleCollapse,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F4F6),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        LucideIcons.chevronLeft,
+                        size: 16,
+                        color: Color(0xFF111827),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -228,21 +267,17 @@ class CustomSidebar extends StatelessWidget {
   ) {
     final content = InkWell(
       onTap: () => onItemSelected?.call(item),
-      borderRadius: BorderRadius.circular(10),
-      hoverColor: const Color(0xFFFFF7ED),
-      splashColor: const Color(0xFFFFEDD5),
+      borderRadius: BorderRadius.circular(12),
+      hoverColor: isSelected ? const Color(0xFF0A0A0A) : const Color(0xFFF8F9FA),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 160),
         height: 44,
         padding: EdgeInsets.symmetric(
-          horizontal: isCollapsed ? 0 : 14,
+          horizontal: isCollapsed ? 0 : 16,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFFF7ED) : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          border: isSelected
-              ? Border.all(color: const Color(0xFFFFD8A8), width: 1)
-              : null,
+          color: isSelected ? const Color(0xFF0A0A0A) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           mainAxisAlignment:
@@ -251,14 +286,12 @@ class CustomSidebar extends StatelessWidget {
             // Icon
             Icon(
               item.icon,
-              size: 20,
-              color: isSelected
-                  ? const Color(0xFFFA8C16)
-                  : const Color(0xFF6B7280),
+              size: 16,
+              color: isSelected ? Colors.white : const Color(0xFF111827),
             ),
 
             if (!isCollapsed) ...[
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   item.title,
@@ -266,10 +299,8 @@ class CustomSidebar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected
-                        ? const Color(0xFFFA8C16)
-                        : const Color(0xFF374151),
+                    fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+                    color: isSelected ? Colors.white : const Color(0xFF111827),
                   ),
                 ),
               ),
@@ -298,104 +329,81 @@ class CustomSidebar extends StatelessWidget {
       ),
     );
 
-    if (isCollapsed) {
-      return Tooltip(
-        message: item.title,
-        preferBelow: false,
-        verticalOffset: 20,
-        decoration: BoxDecoration(
-          color: const Color(0xFF1F2937),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        textStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: Colors.white,
-        ),
-        child: content,
-      );
-    }
-
-    return content;
+    return Tooltip(
+      message: item.tooltip ?? item.title,
+      preferBelow: false,
+      verticalOffset: 20,
+      decoration: BoxDecoration(
+        color: const Color(0xFF1F2937),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      textStyle: GoogleFonts.poppins(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: Colors.white,
+      ),
+      child: content,
+    );
   }
 
   Widget _buildFooter(BuildContext context) {
     if (footer != null) return footer!;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.all(16),
       child: isCollapsed
-          ? Center(
-              child: IconButton(
-                tooltip: 'Expand Sidebar',
-                onPressed: onToggleCollapse,
-                icon: const Icon(
-                  AppIcons.expandSidebar,
-                  size: 20,
-                  color: Color(0xFF6B7280),
+          ? Tooltip(
+              message: 'Support',
+              child: InkWell(
+                onTap: onSupportPressed,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: double.infinity,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    LucideIcons.lifeBuoy,
+                    size: 16,
+                    color: Color(0xFF111827),
+                  ),
                 ),
               ),
             )
-          : Row(
-              children: [
-                // Quick User avatar and info
-                Expanded(
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 16,
-                        backgroundColor: const Color(0xFFE5E7EB),
-                        child: Text(
-                          'AD',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF374151),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Admin User',
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF111827),
-                              ),
-                            ),
-                            Text(
-                              'admin@subsyra.com',
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w400,
-                                color: const Color(0xFF9CA3AF),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+          : InkWell(
+              onTap: onSupportPressed,
+              borderRadius: BorderRadius.circular(12),
+              hoverColor: const Color(0xFFECEEF1),
+              child: Container(
+                width: double.infinity,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-
-                // Collapse Toggle Button
-                IconButton(
-                  tooltip: 'Collapse Sidebar',
-                  onPressed: onToggleCollapse,
-                  icon: const Icon(
-                    AppIcons.collapseSidebar,
-                    size: 18,
-                    color: Color(0xFF6B7280),
-                  ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      LucideIcons.lifeBuoy,
+                      size: 16,
+                      color: Color(0xFF111827),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Support',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF111827),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
