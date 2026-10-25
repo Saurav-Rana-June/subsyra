@@ -1,5 +1,5 @@
 ---
-description: Clean Code UI Pattern — Strict UI & Controller separation with reusable helper methods
+description: Clean Code UI Pattern — Strict UI & Controller separation with reusable helper methods and zero hardcoded theme configs
 globs:
   - lib/presentation/**/*.dart
 alwaysApply: true
@@ -7,7 +7,7 @@ alwaysApply: true
 
 # Screen Clean Code & Architecture Rule
 
-Every screen in `lib/presentation/` must adhere to this clean code pattern, establishing strict separation of concerns between UI composition and business/presentation logic.
+Every screen in `lib/presentation/` must adhere to this clean code pattern, establishing strict separation of concerns between UI composition and business/presentation logic, while ensuring the entire visual appearance of the application is driven from the top-level theme system.
 
 ---
 
@@ -38,7 +38,33 @@ The root `build(BuildContext context)` method of any screen must be concise, rea
 
 ---
 
-## 3. Canonical Reference Implementation
+## 3. Zero Hardcoded UI & Theme Configuration (Top-Level Theme Driven)
+
+**DO NOT hardcode any raw colors, typography, or UI dimensions directly in UI screen files.**
+The entire app must be configured such that altering [theme.dart](file:///c:/work/MyPersonal/Subsyra_FS/Subsyra/lib/infrastructure/theme/theme.dart) instantly and universally transforms the UI across the whole portal (for re-branding, dark mode switching, and theme tuning) without touching UI files.
+
+### Rules & Guidelines:
+1. **No Raw Colors (`const Color(0x...)`, `Colors.white`, `Colors.black`, etc.)**:
+   - Always query the active theme via `Theme.of(context)`:
+     - `Theme.of(context).scaffoldBackgroundColor` for scaffold canvases.
+     - `Theme.of(context).colorScheme.surface` and `colorScheme.surfaceContainerHighest` for cards and panels.
+     - `Theme.of(context).colorScheme.primary`, `colorScheme.onPrimary` for primary CTAs and active states.
+     - `Theme.of(context).colorScheme.secondary`, `colorScheme.onSecondary` for accent and highlight elements.
+     - `Theme.of(context).colorScheme.outline`, `colorScheme.outlineVariant` for subtle borders and dividers.
+     - `Theme.of(context).colorScheme.error`, `colorScheme.onError` for alert and error elements.
+   - For domain-specific semantic colors, use centralized tokens from [AppColors](file:///c:/work/MyPersonal/Subsyra_FS/Subsyra/lib/infrastructure/theme/app_colors.dart) (e.g., `AppColors.textSecondaryLight`, `AppColors.successContainer`, `AppColors.lightProgressTrack`).
+2. **No Inline Font Instantiations (`GoogleFonts.poppins(...)`)**:
+   - Never call `GoogleFonts.*` directly in `*.screen.dart` files.
+   - Use `Theme.of(context).textTheme` (e.g., `textTheme.headlineLarge`, `textTheme.bodyMedium`, `textTheme.labelLarge`).
+   - Or use centralized, responsive getters from [AppTypography](file:///c:/work/MyPersonal/Subsyra_FS/Subsyra/lib/infrastructure/theme/app_typography.dart) (e.g., `AppTypography.h1`, `AppTypography.h2`, `AppTypography.r14`, `AppTypography.r13`).
+3. **Corner Radii & Shared Sizing**:
+   - Use centralized tokens from `AppRadius` (`AppRadius.card`, `AppRadius.input`, `AppRadius.chip`, `AppRadius.panel`) and `AppSizes` (`AppSizes.controlHeight`) defined in [theme.dart](file:///c:/work/MyPersonal/Subsyra_FS/Subsyra/lib/infrastructure/theme/theme.dart).
+4. **Spacing**:
+   - Use the `Spacing` enum and extensions (`Spacing.s16.h`, `Spacing.s24.w`) or `AppScale` instead of arbitrary magical numbers.
+
+---
+
+## 4. Canonical Reference Implementation
 
 Follow the structure implemented in [SplashScreen](file:///lib/presentation/splash/splash.screen.dart) and [SplashController](file:///lib/presentation/splash/controllers/splash.controller.dart):
 
@@ -50,9 +76,10 @@ class SplashScreen extends GetView<SplashController> {
   @override
   Widget build(BuildContext context) {
     final isMobile = AppScale.isMobile;
+    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: _buildBody(context, isMobile: isMobile),
     );
   }
@@ -119,10 +146,14 @@ class SplashController extends GetxController
 
 ---
 
-## 4. Checklist for New / Refactored Screens
+## 5. Checklist for New / Refactored Screens
 
 - [ ] Does `build()` delegate immediately to modular `_build...` helper methods?
 - [ ] Are animations, streams, and state variables driven strictly by the controller?
 - [ ] Are all responsive sizing calculations and asset constants managed in the controller?
 - [ ] Are all resources safely disposed in `onClose()`?
+- [ ] Are all colors and backgrounds retrieved from `Theme.of(context)` or `AppColors` without raw hex literals?
+- [ ] Are all text styles sourced from `Theme.of(context).textTheme` or `AppTypography` without inline `GoogleFonts` calls?
+- [ ] Are corner radii and control sizes sourced from `AppRadius` and `AppSizes` in `theme.dart`?
 - [ ] Is the screen testable with widget tests verifying each helper method component?
+

@@ -18,9 +18,10 @@ class SplashScreen extends GetView<SplashController> {
   Widget build(BuildContext context) {
     // Listen to media query for responsive layout recalculations
     final isMobile = AppScale.isMobile;
+    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: _buildBody(context, isMobile: isMobile),
     );
   }
