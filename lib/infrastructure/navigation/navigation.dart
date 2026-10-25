@@ -1,0 +1,28 @@
+import 'package:get/get.dart';
+import 'package:subsyra/infrastructure/navigation/bindings/controllers/controllers_bindings.dart';
+import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/presentation/screens.dart';
+
+/// Centralized router table mapping routes to screen widgets and controller bindings.
+abstract final class Nav {
+  static List<GetPage> routes = [
+    GetPage(
+      name: Routes.splash,
+      page: () => const SplashScreen(),
+      binding: SplashControllerBinding(),
+      transition: Transition.fadeIn,
+    ),
+    GetPage(
+      name: Routes.login,
+      page: () => const LoginScreen(),
+      binding: LoginControllerBinding(),
+      transition: Transition.fadeIn,
+    ),
+    GetPage(
+      name: Routes.dashboard,
+      page: () => const DashboardScreen(),
+      binding: DashboardControllerBinding(),
+      transition: Transition.fadeIn,
+    ),
+  ];
+}
