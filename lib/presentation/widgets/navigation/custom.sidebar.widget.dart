@@ -145,10 +145,7 @@ class CustomSidebar extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         border: const Border(
-          right: BorderSide(
-            color: Color(0xFFE9EAEE),
-            width: 1.0,
-          ),
+          right: BorderSide(color: Color(0xFFE9EAEE), width: 1.0),
         ),
       ),
       child: Column(
@@ -186,15 +183,10 @@ class CustomSidebar extends StatelessWidget {
 
     return Container(
       height: 80,
-      padding: EdgeInsets.symmetric(
-        horizontal: isCollapsed ? 12 : 16,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 12 : 16),
       decoration: const BoxDecoration(
         border: Border(
-          bottom: BorderSide(
-            color: Color(0xFFE9EAEE),
-            width: 1.0,
-          ),
+          bottom: BorderSide(color: Color(0xFFE9EAEE), width: 1.0),
         ),
       ),
       child: isCollapsed
@@ -232,10 +224,10 @@ class CustomSidebar extends StatelessWidget {
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) =>
                         SvgPicture.asset(
-                      'assets/logos/subsyra_full_ logo.svg',
-                      height: 38,
-                      fit: BoxFit.contain,
-                    ),
+                          'assets/logos/subsyra_full_ logo.svg',
+                          height: 38,
+                          fit: BoxFit.contain,
+                        ),
                   ),
                 ),
 
@@ -274,20 +266,21 @@ class CustomSidebar extends StatelessWidget {
     final content = InkWell(
       onTap: () => onItemSelected?.call(item),
       borderRadius: BorderRadius.circular(12),
-      hoverColor: isSelected ? const Color(0xFF0A0A0A) : const Color(0xFFF8F9FA),
+      hoverColor: isSelected
+          ? const Color(0xFF0A0A0A)
+          : const Color(0xFFF8F9FA),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         height: 44,
-        padding: EdgeInsets.symmetric(
-          horizontal: isCollapsed ? 0 : 16,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 0 : 16),
         decoration: BoxDecoration(
           color: isSelected ? const Color(0xFF0A0A0A) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
-          mainAxisAlignment:
-              isCollapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+          mainAxisAlignment: isCollapsed
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.start,
           children: [
             // Icon
             Icon(
@@ -312,8 +305,10 @@ class CustomSidebar extends StatelessWidget {
               ),
               if (item.badge != null)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? const Color(0xFFFA8C16)
@@ -325,7 +320,9 @@ class CustomSidebar extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: isSelected ? Colors.white : const Color(0xFF4B5563),
+                      color: isSelected
+                          ? Colors.white
+                          : const Color(0xFF4B5563),
                     ),
                   ),
                 ),
