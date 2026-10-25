@@ -8,19 +8,20 @@ import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/login/controllers/login.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
-/// Pixel-perfect Login Screen matching the Subsyra Web reference design:
-/// - Pure white left panel with brand logo, centered "Welcome back" login form, and copyright footer.
-/// - Large soft-grey rounded showcase card on the right displaying "Projects, time and resources in one place",
-///   the "Overall Progress" card with 4 orange metric bars, and pill tag cloud.
+/// Pixel-perfect Login Screen matching the Subsyra Web reference design.
+///
+/// Follows Clean Architecture and the screen clean code rule:
+/// contains purely declarative UI broken into focused, reusable helper methods.
+/// All state, validation, and showcase data are owned by [LoginController].
 class LoginScreen extends GetView<LoginController> {
   const LoginScreen({super.key});
 
-  static const String svgLogoAsset = 'assets/logos/subsyra_full_ logo.svg';
-  static const String pngLogoAsset = 'assets/logos/subsyra_full_logo_light.png';
+  /// Backwards-compatible aliases for brand logo asset paths
+  static const String svgLogoAsset = LoginController.svgLogoAsset;
+  static const String pngLogoAsset = LoginController.pngLogoAsset;
 
   @override
   Widget build(BuildContext context) {
-    // Listen to media query changes for reactive resizing
     final mediaQuery = MediaQuery.of(context);
     final bool isDesktop = mediaQuery.size.width > 1024;
 
@@ -35,13 +36,13 @@ class LoginScreen extends GetView<LoginController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Desktop Split Layout
+  // Top-Level Layout Builders
   // ---------------------------------------------------------------------------
   Widget _buildDesktopLayout(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Left Column: Logo + Form + Copyright
+        // Left Column: Logo + Centered Form + Copyright Footer
         Expanded(
           flex: 5,
           child: Padding(
@@ -49,10 +50,7 @@ class LoginScreen extends GetView<LoginController> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Brand Logo
                 _buildBrandLogo(height: 60),
-
-                // Centered Form
                 Expanded(
                   child: Center(
                     child: SingleChildScrollView(
@@ -64,102 +62,37 @@ class LoginScreen extends GetView<LoginController> {
                     ),
                   ),
                 ),
-
-                // Footer Copyright
-                Text(
-                  '© 2026 Subsyra. All rights reserved.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: const Color(0xFF9CA3AF),
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
+                _buildCopyrightFooter(),
               ],
             ),
           ),
         ),
 
-        // Right Column: Rounded Hero Showcase Card
+        // Right Column: Showcase Card
         Expanded(
           flex: 6,
-          child: Container(
-            margin: const EdgeInsets.only(
-              top: 16,
-              bottom: 16,
-              right: 16,
-              left: 8,
-            ),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF4F5F7),
-              borderRadius: BorderRadius.circular(32),
-            ),
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 48,
-                  vertical: 40,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: _buildShowcaseContent(context),
-                ),
-              ),
-            ),
-          ),
+          child: _buildShowcaseCard(context, isDesktop: true),
         ),
       ],
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Mobile / Tablet Responsive Layout
-  // ---------------------------------------------------------------------------
   Widget _buildMobileTabletLayout(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppScale.isMobile ? 20 : 36,
-        vertical: 28,
-      ),
-      child: Center(
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Logo
-              _buildBrandLogo(height: 28),
+              _buildBrandLogo(height: 48),
               Spacing.s32.h,
-
-              // Form
               _buildLoginForm(context),
               Spacing.s40.h,
-
-              // Showcase Panel in rounded grey container
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 28,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4F5F7),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: _buildShowcaseContent(context),
-              ),
+              _buildShowcaseCard(context, isDesktop: false),
               Spacing.s32.h,
-
-              // Footer
-              Center(
-                child: Text(
-                  '© 2026 Subsyra. All rights reserved.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: const Color(0xFF9CA3AF),
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ),
+              Center(child: _buildCopyrightFooter()),
             ],
           ),
         ),
@@ -168,7 +101,7 @@ class LoginScreen extends GetView<LoginController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Left Login Form Component
+  // Left Form & Input Helper Methods
   // ---------------------------------------------------------------------------
   Widget _buildLoginForm(BuildContext context) {
     return Form(
@@ -177,222 +110,220 @@ class LoginScreen extends GetView<LoginController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // "Welcome back" Title
-          Text(
-            'Welcome back',
-            style: GoogleFonts.poppins(
-              fontSize: 32,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.5,
-              color: const Color(0xFF111827),
-            ),
-          ),
-          Spacing.s8.h,
-
-          // Subtitle
-          Text(
-            'Log in with your email and password to continue to your dashboard.',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: const Color(0xFF6B7280),
-              height: 1.45,
-            ),
-          ),
+          _buildFormHeader(),
           Spacing.s28.h,
-
-          // Email Input
-          CustomTextField(
-            label: 'Email',
-            controller: controller.emailController,
-            keyboardType: TextInputType.emailAddress,
-            hintText: 'name@company.com',
-            prefixIconData: AppIcons.email,
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Please enter your email';
-              }
-              if (!value.contains('@')) {
-                return 'Please enter a valid email address';
-              }
-              return null;
-            },
-          ),
+          _buildEmailField(),
           Spacing.s20.h,
-
-          // Password Input with Eye Visibility Toggle
-          Obx(
-            () => CustomTextField(
-              label: 'Password',
-              controller: controller.passwordController,
-              obscureText: !controller.isPasswordVisible.value,
-              hintText: 'Enter your password',
-              prefixIconData: AppIcons.lock,
-              suffixIcon: IconButton(
-                onPressed: controller.togglePasswordVisibility,
-                icon: Icon(
-                  controller.isPasswordVisible.value
-                      ? AppIcons.eyeSlash
-                      : AppIcons.eye,
-                  size: 18,
-                  color: const Color(0xFF9CA3AF),
-                ),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter your password';
-                }
-                if (value.length < 6) {
-                  return 'Password must be at least 6 characters';
-                }
-                return null;
-              },
-            ),
-          ),
+          _buildPasswordField(),
           Spacing.s16.h,
-
-          // Remember Me + Forgot Password Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Remember Me Checkbox
-              Flexible(
-                child: InkWell(
-                  onTap: controller.toggleRememberMe,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Obx(
-                          () => Container(
-                            width: 18,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              color: controller.rememberMe.value
-                                  ? const Color(0xFF111827)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(
-                                color: controller.rememberMe.value
-                                    ? const Color(0xFF111827)
-                                    : const Color(0xFFD1D5DB),
-                                width: 1.5,
-                              ),
-                            ),
-                            child: controller.rememberMe.value
-                                ? const Icon(
-                                    Icons.check,
-                                    size: 13,
-                                    color: Colors.white,
-                                  )
-                                : null,
-                          ),
-                        ),
-                        Spacing.s8.w,
-                        Flexible(
-                          child: Text(
-                            'Remember me',
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              fontSize: 13.5,
-                              color: const Color(0xFF374151),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Forgot password? Link
-              InkWell(
-                onTap: () {},
-                child: Text(
-                  'Forgot password?',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13.5,
-                    color: const Color(0xFF111827),
-                    fontWeight: FontWeight.w600,
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _buildRememberAndForgotRow(),
           Spacing.s24.h,
+          _buildSubmitButton(),
+          Spacing.s24.h,
+          _buildRequestAccessRow(),
+        ],
+      ),
+    );
+  }
 
-          // Solid Black Log in Button
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: Obx(
-              () => ElevatedButton(
-                onPressed: controller.isLoading.value
-                    ? null
-                    : controller.onLoginPressed,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF111827),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: controller.isLoading.value
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
-                      )
-                    : Text(
-                        'Log in',
-                        style: GoogleFonts.poppins(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+  Widget _buildFormHeader() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Welcome back',
+          style: GoogleFonts.poppins(
+            fontSize: 28,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.4,
+            color: const Color(0xFF111827),
+          ),
+        ),
+        Spacing.s8.h,
+        Text(
+          'Log in with your email and password to continue to your dashboard.',
+          style: GoogleFonts.poppins(
+            fontSize: 14,
+            color: const Color(0xFF6B7280),
+            fontWeight: FontWeight.w400,
+            height: 1.4,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmailField() {
+    return CustomTextField(
+      label: 'Email',
+      controller: controller.emailController,
+      keyboardType: TextInputType.emailAddress,
+      hintText: 'name@company.com',
+      prefixIconData: AppIcons.email,
+      validator: controller.validateEmail,
+    );
+  }
+
+  Widget _buildPasswordField() {
+    return Obx(
+      () => CustomTextField(
+        label: 'Password',
+        controller: controller.passwordController,
+        obscureText: !controller.isPasswordVisible.value,
+        hintText: 'Enter your password',
+        prefixIconData: AppIcons.lock,
+        suffixIcon: IconButton(
+          onPressed: controller.togglePasswordVisibility,
+          icon: Icon(
+            controller.isPasswordVisible.value
+                ? AppIcons.eyeSlash
+                : AppIcons.eye,
+            size: 18,
+            color: const Color(0xFF9CA3AF),
+          ),
+        ),
+        validator: controller.validatePassword,
+      ),
+    );
+  }
+
+  Widget _buildRememberAndForgotRow() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        // Remember Me Toggle
+        Flexible(
+          child: InkWell(
+            onTap: controller.toggleRememberMe,
+            borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Obx(
+                    () => Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: controller.rememberMe.value
+                            ? const Color(0xFF111827)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(
+                          color: controller.rememberMe.value
+                              ? const Color(0xFF111827)
+                              : const Color(0xFFD1D5DB),
+                          width: 1.5,
                         ),
                       ),
+                      child: controller.rememberMe.value
+                          ? const Icon(
+                              Icons.check,
+                              size: 13,
+                              color: Colors.white,
+                            )
+                          : null,
+                    ),
+                  ),
+                  Spacing.s8.w,
+                  Flexible(
+                    child: Text(
+                      'Remember me',
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13.5,
+                        color: const Color(0xFF374151),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          Spacing.s24.h,
+        ),
+        const SizedBox(width: 8),
 
-          // Don't have an account? Request access
-          Center(
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  "Don't have an account? ",
+        // Forgot Password Action
+        InkWell(
+          onTap: () {},
+          child: Text(
+            'Forgot password?',
+            style: GoogleFonts.poppins(
+              fontSize: 13.5,
+              color: const Color(0xFF111827),
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: Obx(
+        () => ElevatedButton(
+          onPressed: controller.isLoading.value
+              ? null
+              : controller.onLoginPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF111827),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          child: controller.isLoading.value
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              : Text(
+                  'Log in',
                   style: GoogleFonts.poppins(
-                    fontSize: 13.5,
-                    color: const Color(0xFF6B7280),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
                   ),
                 ),
-                InkWell(
-                  onTap: () {},
-                  child: Text(
-                    'Request access',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13.5,
-                      color: const Color(0xFF111827),
-                      fontWeight: FontWeight.w600,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-              ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRequestAccessRow() {
+    return Center(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            "Don't have an account? ",
+            style: GoogleFonts.poppins(
+              fontSize: 13.5,
+              color: const Color(0xFF6B7280),
+            ),
+          ),
+          InkWell(
+            onTap: () {},
+            child: Text(
+              'Request access',
+              style: GoogleFonts.poppins(
+                fontSize: 13.5,
+                color: const Color(0xFF111827),
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+              ),
             ),
           ),
         ],
@@ -401,14 +332,55 @@ class LoginScreen extends GetView<LoginController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Right Showcase Component (Headline, Progress Card, and Tag Cloud)
+  // Right Showcase Helper Methods
   // ---------------------------------------------------------------------------
+  Widget _buildShowcaseCard(BuildContext context, {required bool isDesktop}) {
+    final cardDecoration = BoxDecoration(
+      color: const Color(0xFFF4F5F7),
+      borderRadius: BorderRadius.circular(isDesktop ? 32 : 24),
+    );
+
+    if (isDesktop) {
+      return Container(
+        margin: const EdgeInsets.only(top: 16, bottom: 16, right: 16, left: 8),
+        decoration: cardDecoration,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 40),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 540),
+              child: _buildShowcaseContent(context),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      decoration: cardDecoration,
+      child: _buildShowcaseContent(context),
+    );
+  }
+
   Widget _buildShowcaseContent(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Headline
+        _buildShowcaseHeadline(),
+        Spacing.s32.h,
+        _buildPerformanceCard(),
+        Spacing.s24.h,
+        _buildTagCloud(),
+      ],
+    );
+  }
+
+  Widget _buildShowcaseHeadline() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           'Subscriptions, plans and\nrecurring billing in one place.',
           style: GoogleFonts.poppins(
@@ -420,8 +392,6 @@ class LoginScreen extends GetView<LoginController> {
           ),
         ),
         Spacing.s12.h,
-
-        // Subtitle
         Text(
           "See what's active, what's renewing and recurring revenue, without leaving your dashboard.",
           style: GoogleFonts.poppins(
@@ -431,128 +401,89 @@ class LoginScreen extends GetView<LoginController> {
             height: 1.45,
           ),
         ),
-        Spacing.s32.h,
+      ],
+    );
+  }
 
-        // White "Subscription Performance" Card
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 20,
-                offset: const Offset(0, 4),
-              ),
-            ],
+  Widget _buildPerformanceCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Card Header: Subscription Performance + Last 30 Days Badge
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Text(
-                      'Subscription Performance',
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF111827),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF3F4F6),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'Last 30 Days',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF6B7280),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Spacing.s28.h,
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildPerformanceHeader(),
+          Spacing.s28.h,
+          _buildPerformanceMetricsRow(),
+        ],
+      ),
+    );
+  }
 
-              // 4 Metric Columns (Active ~85%, Renewals ~55%, Paid ~75%, Churn ~12%)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: _buildProgressBarColumn(
-                      label: 'Active',
-                      fillPercent: 0.85,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildProgressBarColumn(
-                      label: 'Renewals',
-                      fillPercent: 0.55,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildProgressBarColumn(
-                      label: 'Paid',
-                      fillPercent: 0.75,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildProgressBarColumn(
-                      label: 'Churn',
-                      fillPercent: 0.12,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+  Widget _buildPerformanceHeader() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: Text(
+            'Subscription Performance',
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF111827),
+            ),
           ),
         ),
-        Spacing.s24.h,
-
-        // Pill Tag Cloud
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            _buildPillTag('Subscriptions'),
-            _buildPillTag('Plans & Pricing'),
-            _buildPillTag('Invoicing'),
-            _buildPillTag('Revenue Analytics'),
-          ],
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF3F4F6),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            'Last 30 Days',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: const Color(0xFF6B7280),
+            ),
+          ),
         ),
       ],
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Metric Bar Column
-  // ---------------------------------------------------------------------------
-  Widget _buildProgressBarColumn({
-    required String label,
-    required double fillPercent,
-  }) {
+  Widget _buildPerformanceMetricsRow() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: LoginController.showcaseMetrics.map((item) {
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: _buildProgressBarColumn(item),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildProgressBarColumn(ShowcaseMetricItem item) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Track & Orange Fill
         Container(
           height: 140,
           constraints: const BoxConstraints(maxWidth: 70),
@@ -562,7 +493,7 @@ class LoginScreen extends GetView<LoginController> {
           ),
           alignment: Alignment.bottomCenter,
           child: FractionallySizedBox(
-            heightFactor: fillPercent,
+            heightFactor: item.fillPercent,
             widthFactor: 1.0,
             child: Container(
               decoration: BoxDecoration(
@@ -573,10 +504,8 @@ class LoginScreen extends GetView<LoginController> {
           ),
         ),
         Spacing.s12.h,
-
-        // Label below bar
         Text(
-          label,
+          item.label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.poppins(
@@ -589,9 +518,14 @@ class LoginScreen extends GetView<LoginController> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Pill Tag Widget
-  // ---------------------------------------------------------------------------
+  Widget _buildTagCloud() {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: LoginController.pillTags.map(_buildPillTag).toList(),
+    );
+  }
+
   Widget _buildPillTag(String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -617,16 +551,27 @@ class LoginScreen extends GetView<LoginController> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Helper Widgets
-  // ---------------------------------------------------------------------------
+  Widget _buildCopyrightFooter() {
+    return Text(
+      '© 2026 Subsyra. All rights reserved.',
+      style: GoogleFonts.poppins(
+        fontSize: 12,
+        color: const Color(0xFF9CA3AF),
+        fontWeight: FontWeight.w400,
+      ),
+    );
+  }
+
   Widget _buildBrandLogo({required double height}) {
-    return SvgPicture.asset(
-      svgLogoAsset,
+    return Image.asset(
+      LoginController.pngLogoAsset,
       height: height,
       fit: BoxFit.contain,
-      placeholderBuilder: (context) =>
-          Image.asset(pngLogoAsset, height: height, fit: BoxFit.contain),
+      errorBuilder: (context, error, stackTrace) => SvgPicture.asset(
+        LoginController.svgLogoAsset,
+        height: height,
+        fit: BoxFit.contain,
+      ),
     );
   }
 }

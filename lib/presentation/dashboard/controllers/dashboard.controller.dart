@@ -1,14 +1,187 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
-/// Controller managing dashboard portal state.
+/// Data model representing a row in the Subscription Summary table.
+class SubscriptionRow {
+  final String name;
+  final String date;
+  final String status;
+  final Color bg;
+  final Color fg;
+
+  const SubscriptionRow({
+    required this.name,
+    required this.date,
+    required this.status,
+    required this.bg,
+    required this.fg,
+  });
+}
+
+/// Data model representing a column bar in the Subscription Status chart.
+class StatusBarItem {
+  final double heightFactor;
+  final String percentage;
+  final String label;
+
+  const StatusBarItem({
+    required this.heightFactor,
+    required this.percentage,
+    required this.label,
+  });
+}
+
+/// Data model representing an overview KPI metric card.
+class KpiMetricItem {
+  final IconData icon;
+  final String badgeText;
+  final Color badgeBg;
+  final Color badgeFg;
+  final String title;
+  final String mainValue;
+  final String? subValue;
+
+  const KpiMetricItem({
+    required this.icon,
+    required this.badgeText,
+    required this.badgeBg,
+    required this.badgeFg,
+    required this.title,
+    required this.mainValue,
+    this.subValue,
+  });
+}
+
+/// Controller managing business logic, state, and datasets for [DashboardScreen].
 class DashboardController extends GetxController {
   final Logger logger = Logger();
 
+  // ---------------------------------------------------------------------------
+  // KPI Datasets
+  // ---------------------------------------------------------------------------
+  static const List<KpiMetricItem> kpiMetrics = [
+    KpiMetricItem(
+      icon: LucideIcons.barChart2,
+      badgeText: '↗ 12%',
+      badgeBg: Color(0xFFE8F8EE),
+      badgeFg: Color(0xFF15803D),
+      title: 'Monthly Recurring Revenue',
+      mainValue: '\$ 50,000',
+    ),
+    KpiMetricItem(
+      icon: LucideIcons.refreshCw,
+      badgeText: '↗ 9%',
+      badgeBg: Color(0xFFE8F8EE),
+      badgeFg: Color(0xFF15803D),
+      title: 'Active Subscriptions',
+      mainValue: '1,240',
+      subValue: ' / 1,500',
+    ),
+    KpiMetricItem(
+      icon: LucideIcons.trendingUp,
+      badgeText: '↗ 5%',
+      badgeBg: Color(0xFFFDE8E8),
+      badgeFg: Color(0xFFB91C1C),
+      title: 'Churn Rate',
+      mainValue: '2.4',
+      subValue: ' %',
+    ),
+    KpiMetricItem(
+      icon: LucideIcons.fileText,
+      badgeText: '↘ 15%',
+      badgeBg: Color(0xFFE8F8EE),
+      badgeFg: Color(0xFF15803D),
+      title: 'Overdue Invoices',
+      mainValue: '18',
+      subValue: ' / 240',
+    ),
+  ];
+
+  // ---------------------------------------------------------------------------
+  // Subscription Table Datasets
+  // ---------------------------------------------------------------------------
+  static const List<SubscriptionRow> subscriptionRows = [
+    SubscriptionRow(
+      name: 'Northwind Labs',
+      date: '25.12.26',
+      status: 'Active',
+      bg: Color(0xFFE8F8EE),
+      fg: Color(0xFF15803D),
+    ),
+    SubscriptionRow(
+      name: 'Acme Studio',
+      date: '24.11.26',
+      status: 'Active',
+      bg: Color(0xFFE8F8EE),
+      fg: Color(0xFF15803D),
+    ),
+    SubscriptionRow(
+      name: 'Brightloop Co.',
+      date: '01.11.26',
+      status: 'Renewing',
+      bg: Color(0xFFEFF6FF),
+      fg: Color(0xFF1D4ED8),
+    ),
+    SubscriptionRow(
+      name: 'Kestrel Analytics',
+      date: '07.12.26',
+      status: 'Active',
+      bg: Color(0xFFE8F8EE),
+      fg: Color(0xFF15803D),
+    ),
+    SubscriptionRow(
+      name: 'Orbit Health',
+      date: '19.11.26',
+      status: 'Paused',
+      bg: Color(0xFFFFF0E6),
+      fg: Color(0xFFC2410C),
+    ),
+    SubscriptionRow(
+      name: 'Pinecrest Retail',
+      date: '26.12.26',
+      status: 'Active',
+      bg: Color(0xFFE8F8EE),
+      fg: Color(0xFF15803D),
+    ),
+    SubscriptionRow(
+      name: 'Lumen Media',
+      date: '12.11.26',
+      status: 'Cancelled',
+      bg: Color(0xFFFDE8E8),
+      fg: Color(0xFFB91C1C),
+    ),
+    SubscriptionRow(
+      name: 'Vantage Cloud',
+      date: '30.11.26',
+      status: 'Renewing',
+      bg: Color(0xFFEFF6FF),
+      fg: Color(0xFF1D4ED8),
+    ),
+  ];
+
+  // ---------------------------------------------------------------------------
+  // Chart Status Bar Datasets
+  // ---------------------------------------------------------------------------
+  static const List<StatusBarItem> statusBars = [
+    StatusBarItem(heightFactor: 0.72, percentage: '72%', label: 'Active'),
+    StatusBarItem(heightFactor: 0.14, percentage: '14%', label: 'Renewing'),
+    StatusBarItem(heightFactor: 0.08, percentage: '8%', label: 'Paused'),
+    StatusBarItem(heightFactor: 0.06, percentage: '6%', label: 'Cancelled'),
+  ];
+
+  static const List<String> chartYAxisLabels = ['100', '80', '60', '40', '20', '0'];
+
+  // ---------------------------------------------------------------------------
+  // Reactive Observables
+  // ---------------------------------------------------------------------------
   final RxBool isLoading = false.obs;
   final RxBool isSidebarCollapsed = false.obs;
   final RxString currentRoute = '/dashboard'.obs;
   final RxString selectedPeriod = 'Last 30 Days'.obs;
+  final RxString selectedPlanFilter = 'Plan'.obs;
+  final RxString selectedStatusFilter = 'All'.obs;
   final RxInt selectedNavIndex = 0.obs;
 
   @override
@@ -24,5 +197,17 @@ class DashboardController extends GetxController {
   void onNavigate(String route) {
     currentRoute.value = route;
     logger.i('Navigating to: $route');
+  }
+
+  void onPeriodFilterChanged(String period) {
+    selectedPeriod.value = period;
+  }
+
+  void onPlanFilterChanged(String plan) {
+    selectedPlanFilter.value = plan;
+  }
+
+  void onStatusFilterChanged(String status) {
+    selectedStatusFilter.value = status;
   }
 }
