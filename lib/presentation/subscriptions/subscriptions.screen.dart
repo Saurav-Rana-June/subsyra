@@ -65,7 +65,20 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
       description: SubscriptionsController.dunningDescription,
       action: CustomPrimaryButton(
         text: 'Pay Now',
-        onPressed: controller.onPayNow,
+        onPressed: () async {
+          final confirmed = await CustomConfirmationModal.show(
+            context: context,
+            title: 'Proceed to Payment',
+            message:
+                'You will be redirected to the secure payment portal to settle the overdue invoice for Orbit Health.',
+            confirmText: 'Pay Now',
+            cancelText: 'Cancel',
+            iconData: LucideIcons.creditCard,
+          );
+          if (confirmed == true) {
+            controller.onPayNow();
+          }
+        },
         backgroundColor: AppColors.primaryDark,
         foregroundColor: Colors.white,
         height: 44,
@@ -81,7 +94,20 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
       description: SubscriptionsController.downgradeDescription,
       action: CustomOutlinedButton(
         text: 'Keep Current Plan',
-        onPressed: controller.onKeepCurrentPlan,
+        onPressed: () async {
+          final confirmed = await CustomConfirmationModal.show(
+            context: context,
+            title: 'Keep Current Plan',
+            message:
+                'Are you sure you want to cancel the scheduled downgrade and remain on the Enterprise Plan?',
+            confirmText: 'Keep Plan',
+            cancelText: 'Dismiss',
+            iconData: LucideIcons.shieldCheck,
+          );
+          if (confirmed == true) {
+            controller.onKeepCurrentPlan();
+          }
+        },
         borderColor: const Color(0xFFC9D8F5),
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -287,7 +313,20 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         children: [
           CustomPrimaryButton(
             text: 'Change Plan',
-            onPressed: controller.onChangePlan,
+            onPressed: () async {
+              final confirmed = await CustomConfirmationModal.show(
+                context: context,
+                title: 'Change Subscription Plan',
+                message:
+                    'Are you sure you want to change your current plan? You will be able to review prorated pricing before finalizing.',
+                confirmText: 'Continue',
+                cancelText: 'Cancel',
+                iconData: LucideIcons.layers,
+              );
+              if (confirmed == true) {
+                controller.onChangePlan();
+              }
+            },
             backgroundColor: AppColors.primaryDark,
             foregroundColor: Colors.white,
             height: 44,
@@ -305,7 +344,21 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           const Spacer(),
           CustomTextButton(
             text: 'Cancel Subscription',
-            onPressed: controller.onCancelSubscription,
+            onPressed: () async {
+              final confirmed = await CustomConfirmationModal.show(
+                context: context,
+                title: 'Cancel Subscription',
+                message:
+                    'Are you sure you want to cancel your Enterprise Plan? Your access will remain active until the end of your billing cycle on 10.11.2026.',
+                confirmText: 'Yes, Cancel',
+                cancelText: 'Keep Subscription',
+                isDestructive: true,
+                iconData: LucideIcons.alertTriangle,
+              );
+              if (confirmed == true) {
+                controller.onCancelSubscription();
+              }
+            },
             foregroundColor: AppColors.dangerText,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             underline: true,
@@ -616,50 +669,117 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Flexible(
-                  child: OutlinedButton(
+                  child: CustomOutlinedButton(
+                    text: item.action,
                     onPressed: () => controller.onRowAction(item),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: theme.colorScheme.surface,
-                      foregroundColor: theme.colorScheme.onSurface,
-                      elevation: 0,
-                      minimumSize: const Size(0, 36),
-                      visualDensity: VisualDensity.compact,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      side: BorderSide(
-                        color: theme.colorScheme.outline,
-                        width: 1,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.input),
-                      ),
-                      textStyle: AppTypography.r12.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    child: Text(
-                      item.action,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(width: 4),
-                IconButton(
-                  onPressed: () {},
-                  icon: const Icon(LucideIcons.moreVertical, size: 18),
-                  color: AppColors.textSecondaryLight,
-                  constraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 36,
-                  ),
-                  padding: EdgeInsets.zero,
-                ),
+                _buildRowActionsMenu(context, item),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildRowActionsMenu(BuildContext context, SubscriptionItem item) {
+    final isPaused = item.status == 'Paused';
+
+    return CustomMoreActionButton<String>(
+      onSelected: (action) async {
+        switch (action) {
+          case 'details':
+            controller.onViewDetails(item);
+            break;
+          case 'invoices':
+            controller.onViewInvoicesForItem(item);
+            break;
+          case 'payment_method':
+            final confirmed = await CustomConfirmationModal.show(
+              context: context,
+              title: 'Update Payment Method',
+              message:
+                  'Update the default credit card or payment credentials for ${item.customer} (${item.id})?',
+              confirmText: 'Proceed to Update',
+              cancelText: 'Cancel',
+              iconData: LucideIcons.creditCard,
+            );
+            if (confirmed == true) {
+              controller.onUpdatePaymentMethod(item);
+            }
+            break;
+          case 'pause_resume':
+            final isPausing = item.status != 'Paused';
+            final confirmed = await CustomConfirmationModal.show(
+              context: context,
+              title: isPausing ? 'Pause Subscription' : 'Resume Subscription',
+              message: isPausing
+                  ? 'Are you sure you want to pause recurring billing for ${item.customer} (${item.id})? Automatic renewals will be suspended.'
+                  : 'Resume recurring billing and automated renewals for ${item.customer} (${item.id})?',
+              confirmText: isPausing
+                  ? 'Pause Subscription'
+                  : 'Resume Subscription',
+              cancelText: 'Cancel',
+              iconData: isPausing
+                  ? LucideIcons.pauseCircle
+                  : LucideIcons.playCircle,
+            );
+            if (confirmed == true) {
+              controller.onTogglePauseSubscription(item);
+            }
+            break;
+          case 'cancel':
+            final confirmed = await CustomConfirmationModal.show(
+              context: context,
+              title: 'Cancel Subscription',
+              message:
+                  'Are you sure you want to cancel the ${item.plan} plan for ${item.customer} (${item.id})? Access will remain active until the period ends.',
+              confirmText: 'Yes, Cancel',
+              cancelText: 'Keep Subscription',
+              isDestructive: true,
+              iconData: LucideIcons.trash2,
+            );
+            if (confirmed == true) {
+              controller.onCancelSubscriptionForItem(item);
+            }
+            break;
+        }
+      },
+      items: [
+        const CustomMoreActionItem(
+          value: 'details',
+          iconData: LucideIcons.fileText,
+          label: 'View Details',
+        ),
+        const CustomMoreActionItem(
+          value: 'invoices',
+          iconData: LucideIcons.receipt,
+          label: 'View Invoices',
+        ),
+        const CustomMoreActionItem(
+          value: 'payment_method',
+          iconData: LucideIcons.creditCard,
+          label: 'Update Payment Method',
+        ),
+        const CustomMoreActionItem.divider(),
+        CustomMoreActionItem(
+          value: 'pause_resume',
+          iconData: isPaused ? LucideIcons.playCircle : LucideIcons.pauseCircle,
+          label: isPaused ? 'Resume Subscription' : 'Pause Subscription',
+        ),
+        const CustomMoreActionItem(
+          value: 'cancel',
+          iconData: LucideIcons.trash2,
+          label: 'Cancel Subscription',
+          isDestructive: true,
+        ),
+      ],
     );
   }
 

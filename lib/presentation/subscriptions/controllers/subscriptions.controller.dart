@@ -368,4 +368,69 @@ class SubscriptionsController extends GetxController {
       borderRadius: AppRadius.input,
     );
   }
+
+  void onViewDetails(SubscriptionItem item) {
+    logger.i('View Details clicked for ${item.id}');
+    Get.snackbar(
+      'Subscription Details',
+      'Viewing customer profile, usage, and logs for ${item.customer} (${item.id})...',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.primaryDark,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      borderRadius: AppRadius.input,
+    );
+  }
+
+  void onViewInvoicesForItem(SubscriptionItem item) {
+    logger.i('View Invoices clicked for ${item.id}');
+    Get.snackbar(
+      'Invoices · ${item.id}',
+      'Fetching billing receipts and invoices for ${item.customer}...',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.primaryDark,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      borderRadius: AppRadius.input,
+    );
+  }
+
+  void onUpdatePaymentMethod(SubscriptionItem item) {
+    logger.i('Update Payment Method clicked for ${item.id}');
+    Get.snackbar(
+      'Payment Method',
+      'Opening payment method update sheet for ${item.customer}...',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.primaryDark,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      borderRadius: AppRadius.input,
+    );
+  }
+
+  void onTogglePauseSubscription(SubscriptionItem item) {
+    logger.i('Toggle Pause clicked for ${item.id}');
+    Get.snackbar(
+      'Pause Subscription',
+      'Subscription paused. Next billing cycle suspended for ${item.customer} (${item.id}).',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.warningText,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      borderRadius: AppRadius.input,
+    );
+  }
+
+  void onCancelSubscriptionForItem(SubscriptionItem item) {
+    logger.i('Cancel Subscription clicked for ${item.id}');
+    Get.snackbar(
+      'Cancel Subscription',
+      'Initiating cancellation for ${item.customer} (${item.id}). Access remains until period ends.',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.danger,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      borderRadius: AppRadius.input,
+    );
+  }
 }
