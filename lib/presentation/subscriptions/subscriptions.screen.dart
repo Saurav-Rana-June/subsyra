@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
+import 'package:subsyra/presentation/subscriptions/views/subscription_details.view.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Subsyra Subscriptions Management Screen.
@@ -27,13 +28,23 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
 
     return Container(
       color: theme.scaffoldBackgroundColor,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: isDesktop ? 32 : 16,
-          vertical: isDesktop ? 24 : 16,
-        ),
-        child: _buildBody(context, isDesktop: isDesktop),
-      ),
+      child: Obx(() {
+        final selected = controller.selectedSubscription.value;
+        if (selected != null) {
+          return SubscriptionDetailsView(
+            item: selected,
+            onBack: controller.clearSelectedSubscription,
+          );
+        }
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 32 : 16,
+            vertical: isDesktop ? 24 : 16,
+          ),
+          child: _buildBody(context, isDesktop: isDesktop),
+        );
+      }),
     );
   }
 

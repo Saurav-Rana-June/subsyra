@@ -119,19 +119,81 @@ class LandingScreen extends GetView<LandingController> {
   Widget _buildTopbarTitle(BuildContext context, {required bool isDesktop}) {
     final theme = Theme.of(context);
     return Expanded(
-      child: Row(
-        children: [
-          if (!isDesktop) ...[
-            IconButton(
-              icon: Icon(Icons.menu, color: theme.colorScheme.onSurface),
-              onPressed: () => Scaffold.of(context).openDrawer(),
-            ),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Obx(() {
-              final subtitle = controller.currentSubtitle;
-              return Column(
+      child: Obx(() {
+        final isSubscriptions =
+            controller.currentRoute.value == Routes.subscriptions;
+        final hasSelectedSub = isSubscriptions &&
+            Get.isRegistered<SubscriptionsController>() &&
+            Get.find<SubscriptionsController>().selectedSubscription.value !=
+                null;
+
+        if (hasSelectedSub) {
+          final subController = Get.find<SubscriptionsController>();
+          final selected = subController.selectedSubscription.value!;
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                onTap: subController.clearSelectedSubscription,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: AppColors.lightBorder),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    LucideIcons.chevronLeft,
+                    size: 18,
+                    color: AppColors.textPrimaryLight,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Subscription Details',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.h2.copyWith(
+                        fontSize: AppScale.font(isDesktop ? 26 : 22),
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.3,
+                        color: AppColors.textPrimaryLight,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Subscriptions / ${selected.id}',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.r12.copyWith(
+                        color: AppColors.textSecondaryLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            if (!isDesktop) ...[
+              IconButton(
+                icon: Icon(Icons.menu, color: theme.colorScheme.onSurface),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -143,10 +205,10 @@ class LandingScreen extends GetView<LandingController> {
                       color: theme.colorScheme.onSurface,
                     ),
                   ),
-                  if (subtitle != null && isDesktop) ...[
+                  if (controller.currentSubtitle != null && isDesktop) ...[
                     const SizedBox(height: 2),
                     Text(
-                      subtitle,
+                      controller.currentSubtitle!,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.r12.copyWith(
                         color: AppColors.textSecondaryLight,
@@ -154,11 +216,11 @@ class LandingScreen extends GetView<LandingController> {
                     ),
                   ],
                 ],
-              );
-            }),
-          ),
-        ],
-      ),
+              ),
+            ),
+          ],
+        );
+      }),
     );
   }
 
@@ -166,13 +228,17 @@ class LandingScreen extends GetView<LandingController> {
     return Obx(() {
       final isSubscriptions =
           controller.currentRoute.value == Routes.subscriptions;
+      final isDetailView = isSubscriptions &&
+          Get.isRegistered<SubscriptionsController>() &&
+          Get.find<SubscriptionsController>().selectedSubscription.value != null;
+
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (isSubscriptions) ...[
+          if (isSubscriptions && !isDetailView) ...[
             _buildNewSubscriptionButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
-          ] else if (isDesktop) ...[
+          ] else if (!isSubscriptions && isDesktop) ...[
             _buildSearchInput(context),
             const SizedBox(width: 12),
           ],

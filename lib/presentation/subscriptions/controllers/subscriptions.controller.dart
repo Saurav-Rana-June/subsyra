@@ -35,10 +35,7 @@ class SubscriptionTabItem {
   final String label;
   final int count;
 
-  const SubscriptionTabItem({
-    required this.label,
-    required this.count,
-  });
+  const SubscriptionTabItem({required this.label, required this.count});
 }
 
 /// Controller managing business logic, reactive filtering, search,
@@ -54,7 +51,8 @@ class SubscriptionsController extends GetxController {
   static const String heroPlanName = 'Enterprise Plan';
   static const String heroPlanStatus = 'Active';
   static const String heroSubscriptionId = '#SUB-1042';
-  static const String heroCadenceNotice = '#SUB-1042 · Billed monthly · Auto-renew on';
+  static const String heroCadenceNotice =
+      '#SUB-1042 · Billed monthly · Auto-renew on';
   static const String heroPriceFormatted = '₹4,999';
   static const String heroPriceInterval = ' / month';
   static const String heroPeriodStats = '15 days elapsed · 16 days remaining';
@@ -63,12 +61,15 @@ class SubscriptionsController extends GetxController {
   static const String heroPeriodNext = '10.11.2026';
 
   /// Dunning banner content
-  static const String dunningTitle = 'Payment failed. Orbit Health is in its grace period (3 days remaining)';
-  static const String dunningDescription = 'We were unable to renew this subscription. Please update the payment method to avoid service interruption.';
+  static const String dunningTitle =
+      'Payment failed. Orbit Health is in its grace period (3 days remaining)';
+  static const String dunningDescription =
+      'We were unable to renew this subscription. Please update the payment method to avoid service interruption.';
 
   /// Scheduled downgrade banner content
   static const String downgradeTitle = 'Downgrade scheduled';
-  static const String downgradeDescription = 'Your plan will automatically change to Growth on 10.11.2026.';
+  static const String downgradeDescription =
+      'Your plan will automatically change to Growth on 10.11.2026.';
 
   /// Master Subscriptions dataset matching the specification
   static const List<SubscriptionItem> defaultSubscriptions = [
@@ -184,6 +185,11 @@ class SubscriptionsController extends GetxController {
   final RxInt rowsPerPage = 5.obs;
   static const List<int> rowsPerPageOptions = [5, 10, 20];
 
+  /// Currently selected subscription for inspection in [SubscriptionDetailsView].
+  final Rx<SubscriptionItem?> selectedSubscription = Rx<SubscriptionItem?>(
+    null,
+  );
+
   @override
   void onInit() {
     super.onInit();
@@ -219,7 +225,8 @@ class SubscriptionsController extends GetxController {
 
     return defaultSubscriptions.where((sub) {
       final matchesFilter = (filter == 'All' || sub.status == filter);
-      final matchesQuery = query.isEmpty ||
+      final matchesQuery =
+          query.isEmpty ||
           sub.plan.toLowerCase().contains(query) ||
           sub.id.toLowerCase().contains(query) ||
           sub.customer.toLowerCase().contains(query);
@@ -273,7 +280,6 @@ class SubscriptionsController extends GetxController {
     rowsPerPage.value = count;
     currentPage.value = 1;
   }
-
 
   // ---------------------------------------------------------------------------
   // Action Handlers
@@ -371,15 +377,11 @@ class SubscriptionsController extends GetxController {
 
   void onViewDetails(SubscriptionItem item) {
     logger.i('View Details clicked for ${item.id}');
-    Get.snackbar(
-      'Subscription Details',
-      'Viewing customer profile, usage, and logs for ${item.customer} (${item.id})...',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
-    );
+    selectedSubscription.value = item;
+  }
+
+  void clearSelectedSubscription() {
+    selectedSubscription.value = null;
   }
 
   void onViewInvoicesForItem(SubscriptionItem item) {
