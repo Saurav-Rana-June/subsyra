@@ -85,15 +85,14 @@ class LoginController extends GetxController {
     return null;
   }
 
-  /// UI-only demo submit handler (No API calls per instructions)
+  /// UI-only demo submit handler (No API calls per instructions, validation bypassed for prototype)
   void onLoginPressed() {
-    if (formKey.currentState?.validate() ?? false) {
-      isLoading.value = true;
-      Future.delayed(const Duration(milliseconds: 600), () {
-        isLoading.value = false;
-        AppMethod.setUserToken('demo_token');
-        Get.offAllNamed(Routes.dashboard);
-      });
-    }
+    isLoading.value = true;
+    Future.delayed(const Duration(milliseconds: 600), () {
+      isLoading.value = false;
+      AppMethod.setUserToken('demo_token');
+      Get.offAllNamed(Routes.dashboard);
+    });
   }
+
 }

@@ -1,14 +1,10 @@
-import 'package:subsyra/data/methods/app_method.dart';
-
 /// Centralized route paths for Subsyra Web Portal.
 abstract final class Routes {
+
   static Future<String> get initialRoute async {
-    // Determine initial route based on session token
-    if (AppMethod.hasToken()) {
-      return dashboard;
-    }
-    return dashboard; // Default to dashboard for development/portal preview
+    return splash;
   }
+
 
   // Canonical paths
   static const String splash = '/splash';

@@ -455,18 +455,15 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             child: const Text('View Invoices'),
           ),
           const Spacer(),
-          TextButton(
+          CustomTextButton(
+            text: 'Cancel Subscription',
             onPressed: controller.onCancelSubscription,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.dangerText,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              textStyle: AppTypography.r13.copyWith(
-                fontWeight: FontWeight.w500,
-                decoration: TextDecoration.underline,
-              ),
-            ),
-            child: const Text('Cancel Subscription'),
+            foregroundColor: AppColors.dangerText,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            underline: true,
+            fontWeight: FontWeight.w500,
           ),
+
         ],
       ),
     );

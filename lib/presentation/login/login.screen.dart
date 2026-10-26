@@ -71,10 +71,7 @@ class LoginScreen extends GetView<LoginController> {
         ),
 
         // Right Column: Showcase Card
-        Expanded(
-          flex: 6,
-          child: _buildShowcaseCard(context, isDesktop: true),
-        ),
+        Expanded(flex: 6, child: _buildShowcaseCard(context, isDesktop: true)),
       ],
     );
   }
@@ -159,7 +156,6 @@ class LoginScreen extends GetView<LoginController> {
       keyboardType: TextInputType.emailAddress,
       hintText: 'name@company.com',
       prefixIconData: AppIcons.email,
-      validator: controller.validateEmail,
     );
   }
 
@@ -181,10 +177,10 @@ class LoginScreen extends GetView<LoginController> {
             color: AppColors.textMutedLight,
           ),
         ),
-        validator: controller.validatePassword,
       ),
     );
   }
+
 
   Widget _buildRememberAndForgotRow(BuildContext context) {
     final theme = Theme.of(context);
@@ -244,65 +240,29 @@ class LoginScreen extends GetView<LoginController> {
         const SizedBox(width: 8),
 
         // Forgot Password Action
-        InkWell(
-          onTap: () {},
-          child: Text(
-            'Forgot password?',
-            style: AppTypography.r13.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w600,
-              decoration: TextDecoration.underline,
-            ),
-          ),
+        CustomTextButton(
+          text: 'Forgot password?',
+          onPressed: () {},
+          underline: true,
+          fontWeight: FontWeight.w600,
         ),
       ],
     );
   }
 
   Widget _buildSubmitButton(BuildContext context) {
-    final theme = Theme.of(context);
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
-      child: Obx(
-        () => ElevatedButton(
-          onPressed: controller.isLoading.value
-              ? null
-              : controller.onLoginPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: theme.colorScheme.primary,
-            foregroundColor: theme.colorScheme.onPrimary,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.input),
-            ),
-          ),
-          child: controller.isLoading.value
-              ? SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      theme.colorScheme.onPrimary,
-                    ),
-                  ),
-                )
-              : Text(
-                  'Log in',
-                  style: AppTypography.r14.copyWith(
-                    fontSize: AppScale.font(15),
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onPrimary,
-                  ),
-                ),
-        ),
+    return Obx(
+      () => CustomElevatedButton(
+        text: 'Log in',
+        isLoading: controller.isLoading.value,
+        onPressed: controller.onLoginPressed,
+        isFullWidth: true,
+        height: 48,
       ),
     );
   }
 
   Widget _buildRequestAccessRow(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
       child: Wrap(
         alignment: WrapAlignment.center,
@@ -315,16 +275,11 @@ class LoginScreen extends GetView<LoginController> {
               fontWeight: FontWeight.w400,
             ),
           ),
-          InkWell(
-            onTap: () {},
-            child: Text(
-              'Request access',
-              style: AppTypography.r13.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w600,
-                decoration: TextDecoration.underline,
-              ),
-            ),
+          CustomTextButton(
+            text: 'Request access',
+            onPressed: () {},
+            underline: true,
+            fontWeight: FontWeight.w600,
           ),
         ],
       ),

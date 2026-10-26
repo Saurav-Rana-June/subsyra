@@ -56,8 +56,9 @@ class SplashController extends GetxController
 
   /// Resolves and performs route transition
   void navigateToDestination() {
-    Get.offAllNamed(Routes.dashboard);
+    Get.offAllNamed(Routes.login);
   }
+
 
   /// Calculates responsive logo width based on viewport breakpoint
   double getLogoWidth({required bool isMobile}) {

@@ -43,8 +43,9 @@ class SubsyraApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
 
             // Navigation & Routing
-            initialRoute: Routes.dashboard,
+            initialRoute: Routes.splash,
             getPages: Nav.routes,
+
 
             // Theme Configuration
             theme: AppTheme.lightTheme,
