@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/widgets/buttons/custom.primary.button.dart';
 
 /// Model representing an individual sidebar destination.
 class SidebarItem {
@@ -193,26 +194,14 @@ class CustomSidebar extends StatelessWidget {
       ),
       child: isCollapsed
           ? Center(
-              child: Tooltip(
-                message: 'Expand Sidebar',
-                child: InkWell(
-                  onTap: onToggleCollapse,
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(AppRadius.input),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      LucideIcons.chevronRight,
-                      size: 16,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                ),
+              child: CustomPrimaryButton(
+                width: 36,
+                height: 36,
+                iconData: LucideIcons.chevronRight,
+                tooltip: 'Expand Sidebar',
+                onPressed: onToggleCollapse,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                foregroundColor: theme.colorScheme.onSurface,
               ),
             )
           : Row(
@@ -234,29 +223,18 @@ class CustomSidebar extends StatelessWidget {
                 ),
 
                 // Collapse Button
-                Tooltip(
-                  message: 'Collapse Sidebar',
-                  child: InkWell(
-                    onTap: onToggleCollapse,
-                    borderRadius: BorderRadius.circular(AppRadius.input),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(AppRadius.input),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        LucideIcons.chevronLeft,
-                        size: 16,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
+                CustomPrimaryButton(
+                  width: 36,
+                  height: 36,
+                  iconData: LucideIcons.chevronLeft,
+                  tooltip: 'Collapse Sidebar',
+                  onPressed: onToggleCollapse,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  foregroundColor: theme.colorScheme.onSurface,
                 ),
               ],
             ),
+
     );
   }
 
@@ -346,9 +324,7 @@ class CustomSidebar extends StatelessWidget {
         color: AppColors.primaryCharcoal,
         borderRadius: BorderRadius.circular(AppRadius.chip - 2),
       ),
-      textStyle: AppTypography.r12.copyWith(
-        color: Colors.white,
-      ),
+      textStyle: AppTypography.r12.copyWith(color: Colors.white),
       child: content,
     );
   }
@@ -356,62 +332,19 @@ class CustomSidebar extends StatelessWidget {
   Widget _buildFooter(BuildContext context) {
     if (footer != null) return footer!;
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(16),
-      child: isCollapsed
-          ? Tooltip(
-              message: 'Support',
-              child: InkWell(
-                onTap: onSupportPressed,
-                borderRadius: BorderRadius.circular(AppRadius.input),
-                child: Container(
-                  width: double.infinity,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(AppRadius.input),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    LucideIcons.lifeBuoy,
-                    size: 16,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-            )
-          : InkWell(
-              onTap: onSupportPressed,
-              borderRadius: BorderRadius.circular(AppRadius.input),
-              hoverColor: isDark ? AppColors.hoverDark : AppColors.hoverLight,
-              child: Container(
-                width: double.infinity,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      LucideIcons.lifeBuoy,
-                      size: 16,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Support',
-                      style: AppTypography.r13.copyWith(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      child: CustomPrimaryButton(
+        text: isCollapsed ? null : 'Support',
+        iconData: LucideIcons.lifeBuoy,
+        tooltip: isCollapsed ? 'Support' : null,
+        onPressed: onSupportPressed,
+        backgroundColor: theme.colorScheme.surfaceContainerHighest,
+        foregroundColor: theme.colorScheme.onSurface,
+        height: 44,
+        isFullWidth: true,
+      ),
     );
   }
 }

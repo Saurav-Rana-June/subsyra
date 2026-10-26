@@ -60,144 +60,31 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
 
   /// High-priority Dunning alert banner rendered when an account is in PAST_DUE status.
   Widget _buildDunningBanner(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.dangerContainer,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(AppRadius.input),
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              LucideIcons.alertTriangle,
-              size: 20,
-              color: AppColors.dangerText,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  SubscriptionsController.dunningTitle,
-                  style: AppTypography.r14.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dangerText,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  SubscriptionsController.dunningDescription,
-                  style: AppTypography.r13.copyWith(
-                    color: AppColors.textSecondaryLight,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          ElevatedButton(
-            onPressed: controller.onPayNow,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryDark,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.input),
-              ),
-              textStyle: AppTypography.r13.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            child: const Text('Pay Now'),
-          ),
-        ],
+    return CustomInfoBanner.danger(
+      title: SubscriptionsController.dunningTitle,
+      description: SubscriptionsController.dunningDescription,
+      action: CustomPrimaryButton(
+        text: 'Pay Now',
+        onPressed: controller.onPayNow,
+        backgroundColor: AppColors.primaryDark,
+        foregroundColor: Colors.white,
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
       ),
     );
   }
 
   /// Informational banner notifying subscriber of a scheduled plan downgrade.
   Widget _buildDowngradeBanner(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.infoContainer,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(AppRadius.input),
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              LucideIcons.calendar,
-              size: 20,
-              color: AppColors.infoText,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  SubscriptionsController.downgradeTitle,
-                  style: AppTypography.r14.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.infoText,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  SubscriptionsController.downgradeDescription,
-                  style: AppTypography.r13.copyWith(
-                    color: AppColors.textSecondaryLight,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          OutlinedButton(
-            onPressed: controller.onKeepCurrentPlan,
-            style: OutlinedButton.styleFrom(
-              backgroundColor: theme.colorScheme.surface,
-              foregroundColor: theme.colorScheme.onSurface,
-              elevation: 0,
-              minimumSize: const Size(0, 44),
-              side: const BorderSide(color: Color(0xFFC9D8F5), width: 1),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.input),
-              ),
-              textStyle: AppTypography.r13.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            child: const Text('Keep Current Plan'),
-          ),
-        ],
+    return CustomInfoBanner.info(
+      title: SubscriptionsController.downgradeTitle,
+      description: SubscriptionsController.downgradeDescription,
+      action: CustomOutlinedButton(
+        text: 'Keep Current Plan',
+        onPressed: controller.onKeepCurrentPlan,
+        borderColor: const Color(0xFFC9D8F5),
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
       ),
     );
   }
@@ -207,14 +94,8 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
   // ---------------------------------------------------------------------------
 
   Widget _buildHeroCard(BuildContext context, {required bool isDesktop}) {
-    final theme = Theme.of(context);
-    return Container(
+    return CustomPrimaryCard(
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: theme.colorScheme.outline, width: 1.0),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -343,23 +224,9 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         const SizedBox(height: 10),
 
         // Progress Track
-        Container(
+        const CustomProgressBar(
+          value: SubscriptionsController.heroProgressFactor,
           height: 10,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppColors.lightProgressTrack,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: SubscriptionsController.heroProgressFactor,
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.accentOrange,
-                borderRadius: BorderRadius.circular(6),
-              ),
-            ),
-          ),
         ),
         const SizedBox(height: 10),
 
@@ -418,42 +285,23 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
       ),
       child: Row(
         children: [
-          ElevatedButton(
+          CustomPrimaryButton(
+            text: 'Change Plan',
             onPressed: controller.onChangePlan,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryDark,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.input),
-              ),
-              textStyle: AppTypography.r13.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            child: const Text('Change Plan'),
+            backgroundColor: AppColors.primaryDark,
+            foregroundColor: Colors.white,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
           ),
+
           const SizedBox(width: 12),
-          OutlinedButton(
+          CustomOutlinedButton(
+            text: 'View Invoices',
             onPressed: controller.onViewInvoices,
-            style: OutlinedButton.styleFrom(
-              backgroundColor: theme.colorScheme.surface,
-              foregroundColor: theme.colorScheme.onSurface,
-              elevation: 0,
-              minimumSize: const Size(0, 44),
-              side: BorderSide(color: theme.colorScheme.outline, width: 1),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.input),
-              ),
-              textStyle: AppTypography.r13.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            child: const Text('View Invoices'),
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
           ),
+
           const Spacer(),
           CustomTextButton(
             text: 'Cancel Subscription',
@@ -463,7 +311,6 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             underline: true,
             fontWeight: FontWeight.w500,
           ),
-
         ],
       ),
     );
@@ -580,17 +427,11 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     BuildContext context, {
     required bool isDesktop,
   }) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: theme.colorScheme.outline, width: 1.0),
-      ),
+    return CustomPrimaryCard(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: Obx(() {
-        final rows = controller.filteredSubscriptions;
-        final totalCount = SubscriptionsController.defaultSubscriptions.length;
+        final rows = controller.paginatedSubscriptions;
+        final totalCount = controller.filteredSubscriptions.length;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -911,11 +752,119 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
   }
 
   Widget _buildTableFooter(BuildContext context, int shown, int total) {
+    final theme = Theme.of(context);
+    final currentPage = controller.currentPage.value;
+    final totalPages = controller.totalPages;
+    final rowsPerPage = controller.rowsPerPage.value;
+
+    final start = total == 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
+    final end = (currentPage * rowsPerPage).clamp(0, total);
+
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Text(
-        'Showing $shown of $total subscriptions',
-        style: AppTypography.r12.copyWith(color: AppColors.textSecondaryLight),
+      padding: const EdgeInsets.only(top: 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 600;
+
+          final paginationControls = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Previous Page Button
+              CustomOutlinedButton(
+                width: 32,
+                height: 32,
+                iconData: LucideIcons.chevronLeft,
+                iconSize: 14,
+                tooltip: 'Previous Page',
+                enabled: currentPage > 1,
+                onPressed: currentPage > 1 ? controller.previousPage : null,
+                padding: EdgeInsets.zero,
+                borderRadius: BorderRadius.circular(AppRadius.chip),
+              ),
+              const SizedBox(width: 6),
+
+              // Page Number Buttons
+              for (int i = 1; i <= totalPages; i++) ...[
+                if (i == currentPage)
+                  CustomPrimaryButton(
+                    text: '$i',
+                    width: 32,
+                    height: 32,
+                    padding: EdgeInsets.zero,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    borderRadius: BorderRadius.circular(AppRadius.chip),
+                    backgroundColor: theme.colorScheme.primary,
+                    foregroundColor: theme.colorScheme.onPrimary,
+                  )
+                else
+                  CustomOutlinedButton(
+                    text: '$i',
+                    width: 32,
+                    height: 32,
+                    padding: EdgeInsets.zero,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    borderRadius: BorderRadius.circular(AppRadius.chip),
+                    foregroundColor: theme.colorScheme.onSurface,
+                    onPressed: () => controller.setPage(i),
+                  ),
+                const SizedBox(width: 6),
+              ],
+
+              // Next Page Button
+              CustomOutlinedButton(
+                width: 32,
+                height: 32,
+                iconData: LucideIcons.chevronRight,
+                iconSize: 14,
+                tooltip: 'Next Page',
+                enabled: currentPage < totalPages,
+                onPressed: currentPage < totalPages
+                    ? controller.nextPage
+                    : null,
+                padding: EdgeInsets.zero,
+                borderRadius: BorderRadius.circular(AppRadius.chip),
+              ),
+            ],
+          );
+
+          if (isCompact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  total == 0
+                      ? 'No subscriptions'
+                      : 'Showing $start–$end of $total subscriptions',
+                  style: AppTypography.r12.copyWith(
+                    color: AppColors.textSecondaryLight,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: paginationControls,
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                total == 0
+                    ? 'No subscriptions'
+                    : 'Showing $start–$end of $total subscriptions',
+                style: AppTypography.r12.copyWith(
+                  color: AppColors.textSecondaryLight,
+                ),
+              ),
+              paginationControls,
+            ],
+          );
+        },
       ),
     );
   }

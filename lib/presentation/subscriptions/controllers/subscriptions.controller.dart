@@ -180,11 +180,16 @@ class SubscriptionsController extends GetxController {
     'Expired',
   ];
 
+  final RxInt currentPage = 1.obs;
+  final RxInt rowsPerPage = 5.obs;
+  static const List<int> rowsPerPageOptions = [5, 10, 20];
+
   @override
   void onInit() {
     super.onInit();
     searchController.addListener(() {
       searchQuery.value = searchController.text;
+      currentPage.value = 1;
     });
     logger.i('SubscriptionsController initialized');
   }
@@ -198,6 +203,7 @@ class SubscriptionsController extends GetxController {
   /// Sets the active lifecycle status filter tab.
   void setFilter(String filter) {
     selectedFilter.value = filter;
+    currentPage.value = 1;
   }
 
   /// Computes the number of items for a given filter tab label.
@@ -220,6 +226,54 @@ class SubscriptionsController extends GetxController {
       return matchesFilter && matchesQuery;
     }).toList();
   }
+
+  /// Total number of pages for current filtered result set.
+  int get totalPages {
+    final count = filteredSubscriptions.length;
+    if (count == 0) return 1;
+    return (count / rowsPerPage.value).ceil();
+  }
+
+  /// Paginated slice of the filtered subscriptions for the current page.
+  List<SubscriptionItem> get paginatedSubscriptions {
+    final list = filteredSubscriptions;
+    final total = list.length;
+    if (total == 0) return [];
+    final start = (currentPage.value - 1) * rowsPerPage.value;
+    if (start >= total) {
+      currentPage.value = 1;
+      return list.take(rowsPerPage.value).toList();
+    }
+    return list.skip(start).take(rowsPerPage.value).toList();
+  }
+
+  /// Navigates to next page.
+  void nextPage() {
+    if (currentPage.value < totalPages) {
+      currentPage.value++;
+    }
+  }
+
+  /// Navigates to previous page.
+  void previousPage() {
+    if (currentPage.value > 1) {
+      currentPage.value--;
+    }
+  }
+
+  /// Sets specific page number.
+  void setPage(int page) {
+    if (page >= 1 && page <= totalPages) {
+      currentPage.value = page;
+    }
+  }
+
+  /// Changes rows per page.
+  void setRowsPerPage(int count) {
+    rowsPerPage.value = count;
+    currentPage.value = 1;
+  }
+
 
   // ---------------------------------------------------------------------------
   // Action Handlers

@@ -156,14 +156,7 @@ class DashboardScreen extends GetView<DashboardController> {
   }
 
   Widget _buildKpiCard(BuildContext context, KpiMetricItem item) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline),
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      padding: const EdgeInsets.all(16),
+    return CustomPrimaryCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -272,13 +265,7 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline),
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
+    return CustomPrimaryCard(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,14 +441,7 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline),
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      padding: const EdgeInsets.all(16),
+    return CustomPrimaryCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -504,116 +484,17 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
   }
 
   Widget _buildChartBody(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildYAxis(context),
-        const SizedBox(width: 12),
-        Expanded(child: _buildBarsAndLabels(context)),
-      ],
-    );
-  }
-
-  Widget _buildYAxis(BuildContext context) {
-    return SizedBox(
-      height: 288,
-      width: 28,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: DashboardController.chartYAxisLabels
-            .map((label) => _YAxisLabel(label))
-            .toList(),
-      ),
-    );
-  }
-
-  Widget _buildBarsAndLabels(BuildContext context) {
-    return Column(
-      children: [
-        _buildBarColumns(context),
-        const SizedBox(height: 12),
-        _buildBarLabels(context),
-      ],
-    );
-  }
-
-  Widget _buildBarColumns(BuildContext context) {
-    return SizedBox(
-      height: 288,
-      child: Row(
-        children: DashboardController.statusBars
-            .map((bar) => Expanded(child: _buildBarTrack(context, bar)))
-            .toList(),
-      ),
-    );
-  }
-
-  Widget _buildBarTrack(BuildContext context, StatusBarItem bar) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.lightProgressTrack,
-          borderRadius: BorderRadius.circular(AppRadius.input),
-        ),
-        alignment: Alignment.bottomCenter,
-        child: FractionallySizedBox(
-          heightFactor: bar.heightFactor,
-          widthFactor: 1.0,
-          child: Container(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.secondary,
-              borderRadius: BorderRadius.circular(AppRadius.input),
+    return CustomBarChart(
+      items: DashboardController.statusBars
+          .map(
+            (bar) => CustomBarChartItem(
+              heightFactor: bar.heightFactor,
+              label: bar.label,
+              valueLabel: bar.percentage,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBarLabels(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: DashboardController.statusBars.map((bar) {
-        return Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                bar.percentage,
-                style: AppTypography.r13.copyWith(
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-              Text(
-                bar.label,
-                style: AppTypography.r12.copyWith(
-                  fontWeight: FontWeight.w400,
-                  color: AppColors.textSecondaryLight,
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-}
-
-class _YAxisLabel extends StatelessWidget {
-  final String text;
-  const _YAxisLabel(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: AppTypography.r12.copyWith(
-        fontWeight: FontWeight.w400,
-        color: AppColors.textSecondaryLight,
-      ),
+          )
+          .toList(),
+      yAxisLabels: DashboardController.chartYAxisLabels,
     );
   }
 }

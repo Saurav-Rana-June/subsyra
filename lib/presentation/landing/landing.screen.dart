@@ -188,37 +188,22 @@ class LandingScreen extends GetView<LandingController> {
     BuildContext context, {
     required bool isDesktop,
   }) {
-    return ElevatedButton(
+    return CustomPrimaryButton(
+      text: isDesktop ? 'New Subscription' : null,
+      iconData: LucideIcons.plus,
+      tooltip: isDesktop ? null : 'New Subscription',
       onPressed: () {
         if (Get.isRegistered<SubscriptionsController>()) {
           Get.find<SubscriptionsController>().onNewSubscription();
         }
       },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primaryDark,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        minimumSize: const Size(0, 44),
-        padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.input),
-        ),
-        textStyle: AppTypography.r13.copyWith(
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(LucideIcons.plus, size: 16),
-          if (isDesktop) ...[
-            const SizedBox(width: 8),
-            const Text('New Subscription'),
-          ],
-        ],
-      ),
+      backgroundColor: AppColors.primaryDark,
+      foregroundColor: Colors.white,
+      height: 44,
+      padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
     );
   }
+
 
   Widget _buildSearchInput(BuildContext context) {
     final theme = Theme.of(context);
@@ -252,28 +237,16 @@ class LandingScreen extends GetView<LandingController> {
   }
 
   Widget _buildNotificationButton(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(AppRadius.input),
-      hoverColor: AppColors.hoverLight,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          border: Border.all(color: theme.colorScheme.outline),
-          borderRadius: BorderRadius.circular(AppRadius.input),
-        ),
-        alignment: Alignment.center,
-        child: Icon(
-          LucideIcons.bell,
-          size: 18,
-          color: theme.colorScheme.onSurface,
-        ),
-      ),
+    return CustomOutlinedButton(
+      width: 44,
+      height: 44,
+      iconData: LucideIcons.bell,
+      iconSize: 18,
+      tooltip: 'Notifications',
+      onPressed: () {},
     );
   }
+
 
   Widget _buildAccountButton(BuildContext context) {
     final theme = Theme.of(context);
@@ -399,14 +372,9 @@ class LandingScreen extends GetView<LandingController> {
               ),
             ),
             const SizedBox(height: 20),
-            Container(
+            CustomPrimaryCard(
               width: double.infinity,
               padding: EdgeInsets.all(isDesktop ? 36 : 24),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                border: Border.all(color: theme.colorScheme.outline),
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
