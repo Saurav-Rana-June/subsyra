@@ -8,10 +8,8 @@ export 'cards/custom.primary.card.dart';
 export 'charts/custom.bar.chart.dart';
 export 'fields/custom.textfield.widget.dart';
 export 'navigation/custom.sidebar.widget.dart';
+export 'others/custom.filter.tabs.dart';
 export 'others/custom.info.banner.dart';
+export 'others/custom.paginated.navigation.widget.dart';
 export 'others/custom.progress.bar.dart';
 export 'others/custom.search.bar.widget.dart';
-
-
-
-

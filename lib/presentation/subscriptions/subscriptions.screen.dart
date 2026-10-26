@@ -333,62 +333,12 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
   }
 
   Widget _buildStatusTabs(BuildContext context) {
-    final theme = Theme.of(context);
     return Obx(() {
-      final activeFilter = controller.selectedFilter.value;
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: SubscriptionsController.statusFilterTabs.map((tab) {
-            final isSelected = tab == activeFilter;
-            final count = controller.getTabCount(tab);
-
-            return Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: InkWell(
-                onTap: () => controller.setFilter(tab),
-                borderRadius: BorderRadius.circular(AppRadius.input),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(AppRadius.input),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        tab,
-                        style: AppTypography.r13.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: isSelected
-                              ? theme.colorScheme.onPrimary
-                              : theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '$count',
-                        style: AppTypography.r11.copyWith(
-                          color: isSelected
-                              ? theme.colorScheme.onPrimary.withValues(
-                                  alpha: 0.8,
-                                )
-                              : theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.8,
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
+      return CustomFilterTabs.fromStrings(
+        tabs: SubscriptionsController.statusFilterTabs,
+        selectedTab: controller.selectedFilter.value,
+        onTabSelected: controller.setFilter,
+        countBuilder: controller.getTabCount,
       );
     });
   }
@@ -752,7 +702,6 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
   }
 
   Widget _buildTableFooter(BuildContext context, int shown, int total) {
-    final theme = Theme.of(context);
     final currentPage = controller.currentPage.value;
     final totalPages = controller.totalPages;
     final rowsPerPage = controller.rowsPerPage.value;
@@ -766,67 +715,12 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         builder: (context, constraints) {
           final isCompact = constraints.maxWidth < 600;
 
-          final paginationControls = Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Previous Page Button
-              CustomOutlinedButton(
-                width: 32,
-                height: 32,
-                iconData: LucideIcons.chevronLeft,
-                iconSize: 14,
-                tooltip: 'Previous Page',
-                enabled: currentPage > 1,
-                onPressed: currentPage > 1 ? controller.previousPage : null,
-                padding: EdgeInsets.zero,
-                borderRadius: BorderRadius.circular(AppRadius.chip),
-              ),
-              const SizedBox(width: 6),
-
-              // Page Number Buttons
-              for (int i = 1; i <= totalPages; i++) ...[
-                if (i == currentPage)
-                  CustomPrimaryButton(
-                    text: '$i',
-                    width: 32,
-                    height: 32,
-                    padding: EdgeInsets.zero,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    borderRadius: BorderRadius.circular(AppRadius.chip),
-                    backgroundColor: theme.colorScheme.primary,
-                    foregroundColor: theme.colorScheme.onPrimary,
-                  )
-                else
-                  CustomOutlinedButton(
-                    text: '$i',
-                    width: 32,
-                    height: 32,
-                    padding: EdgeInsets.zero,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    borderRadius: BorderRadius.circular(AppRadius.chip),
-                    foregroundColor: theme.colorScheme.onSurface,
-                    onPressed: () => controller.setPage(i),
-                  ),
-                const SizedBox(width: 6),
-              ],
-
-              // Next Page Button
-              CustomOutlinedButton(
-                width: 32,
-                height: 32,
-                iconData: LucideIcons.chevronRight,
-                iconSize: 14,
-                tooltip: 'Next Page',
-                enabled: currentPage < totalPages,
-                onPressed: currentPage < totalPages
-                    ? controller.nextPage
-                    : null,
-                padding: EdgeInsets.zero,
-                borderRadius: BorderRadius.circular(AppRadius.chip),
-              ),
-            ],
+          final paginationControls = CustomPaginatedNavigationWidget(
+            currentPage: currentPage,
+            totalPages: totalPages,
+            onPageChanged: controller.setPage,
+            onPreviousPage: currentPage > 1 ? controller.previousPage : null,
+            onNextPage: currentPage < totalPages ? controller.nextPage : null,
           );
 
           if (isCompact) {
