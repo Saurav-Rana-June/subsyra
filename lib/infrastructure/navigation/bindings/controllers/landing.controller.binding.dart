@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
+import 'package:subsyra/presentation/subscriptions/controllers/add_subscription.controller.dart';
+import 'package:subsyra/presentation/subscriptions/controllers/subscription_details.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
 
 /// Controller binding for Landing App Shell route.
@@ -10,6 +12,10 @@ class LandingControllerBinding extends Bindings {
     Get.lazyPut<LandingController>(() => LandingController());
     Get.lazyPut<DashboardController>(() => DashboardController());
     Get.lazyPut<SubscriptionsController>(() => SubscriptionsController());
+    Get.lazyPut<AddSubscriptionController>(() => AddSubscriptionController());
+    Get.lazyPut<SubscriptionDetailsController>(
+      () => SubscriptionDetailsController(),
+    );
   }
 }
 

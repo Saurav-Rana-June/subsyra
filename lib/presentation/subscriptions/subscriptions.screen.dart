@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
+import 'package:subsyra/presentation/subscriptions/views/add_subscription.view.dart';
 import 'package:subsyra/presentation/subscriptions/views/subscription_details.view.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
@@ -29,6 +30,13 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     return Container(
       color: theme.scaffoldBackgroundColor,
       child: Obx(() {
+        if (controller.isCreatingSubscription.value) {
+          return AddSubscriptionView(
+            onBack: controller.cancelCreateSubscription,
+            onCreated: controller.addSubscription,
+          );
+        }
+
         final selected = controller.selectedSubscription.value;
         if (selected != null) {
           return SubscriptionDetailsView(

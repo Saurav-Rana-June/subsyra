@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/subscriptions/controllers/add_subscription.controller.dart';
 
 /// Model representing a single subscription row in the Subscriptions table.
 class SubscriptionItem {
@@ -190,9 +191,16 @@ class SubscriptionsController extends GetxController {
     null,
   );
 
+  /// Whether the user is currently in the Add / Create New Subscription flow.
+  final RxBool isCreatingSubscription = false.obs;
+
+  /// Observable master list of subscriptions allowing runtime creation and mutation.
+  late final RxList<SubscriptionItem> subscriptionsList;
+
   @override
   void onInit() {
     super.onInit();
+    subscriptionsList = RxList<SubscriptionItem>(List.from(defaultSubscriptions));
     searchController.addListener(() {
       searchQuery.value = searchController.text;
       currentPage.value = 1;
@@ -214,8 +222,8 @@ class SubscriptionsController extends GetxController {
 
   /// Computes the number of items for a given filter tab label.
   int getTabCount(String tabLabel) {
-    if (tabLabel == 'All') return defaultSubscriptions.length;
-    return defaultSubscriptions.where((item) => item.status == tabLabel).length;
+    if (tabLabel == 'All') return subscriptionsList.length;
+    return subscriptionsList.where((item) => item.status == tabLabel).length;
   }
 
   /// Filtered list of subscriptions based on active tab and search query.
@@ -223,7 +231,7 @@ class SubscriptionsController extends GetxController {
     final filter = selectedFilter.value;
     final query = searchQuery.value.trim().toLowerCase();
 
-    return defaultSubscriptions.where((sub) {
+    return subscriptionsList.where((sub) {
       final matchesFilter = (filter == 'All' || sub.status == filter);
       final matchesQuery =
           query.isEmpty ||
@@ -363,10 +371,27 @@ class SubscriptionsController extends GetxController {
   }
 
   void onNewSubscription() {
-    logger.i('New Subscription clicked');
+    logger.i('New Subscription clicked - opening add subscription flow');
+    selectedSubscription.value = null;
+    isCreatingSubscription.value = true;
+    if (Get.isRegistered<AddSubscriptionController>()) {
+      Get.find<AddSubscriptionController>().reset();
+    }
+  }
+
+  void cancelCreateSubscription() {
+    logger.i('Add subscription cancelled');
+    isCreatingSubscription.value = false;
+  }
+
+  void addSubscription(SubscriptionItem item) {
+    logger.i('Adding new subscription: ${item.id} for ${item.customer}');
+    subscriptionsList.insert(0, item);
+    isCreatingSubscription.value = false;
+    selectedSubscription.value = item;
     Get.snackbar(
-      'New Subscription',
-      'Opening plan catalog to subscribe...',
+      'Subscription Activated',
+      'Successfully created ${item.plan} Plan for ${item.customer} (${item.id}).',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.primaryDark,
       colorText: Colors.white,

@@ -122,14 +122,72 @@ class LandingScreen extends GetView<LandingController> {
       child: Obx(() {
         final isSubscriptions =
             controller.currentRoute.value == Routes.subscriptions;
-        final hasSelectedSub = isSubscriptions &&
-            Get.isRegistered<SubscriptionsController>() &&
-            Get.find<SubscriptionsController>().selectedSubscription.value !=
-                null;
+        final hasSubController =
+            isSubscriptions && Get.isRegistered<SubscriptionsController>();
+        final subController = hasSubController
+            ? Get.find<SubscriptionsController>()
+            : null;
+        final isCreatingSub =
+            subController?.isCreatingSubscription.value == true;
+        final hasSelectedSub =
+            subController?.selectedSubscription.value != null;
+
+        if (isCreatingSub) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                onTap: subController!.cancelCreateSubscription,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: AppColors.lightBorder),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    LucideIcons.chevronLeft,
+                    size: 18,
+                    color: AppColors.textPrimaryLight,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'New Subscription',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.h2.copyWith(
+                        fontSize: AppScale.font(isDesktop ? 26 : 22),
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.3,
+                        color: AppColors.textPrimaryLight,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Subscriptions / Add New Subscription',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.r12.copyWith(
+                        color: AppColors.textSecondaryLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        }
 
         if (hasSelectedSub) {
-          final subController = Get.find<SubscriptionsController>();
-          final selected = subController.selectedSubscription.value!;
+          final selected = subController!.selectedSubscription.value!;
           return Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -228,14 +286,17 @@ class LandingScreen extends GetView<LandingController> {
     return Obx(() {
       final isSubscriptions =
           controller.currentRoute.value == Routes.subscriptions;
-      final isDetailView = isSubscriptions &&
+      final isDetailOrAdd =
+          isSubscriptions &&
           Get.isRegistered<SubscriptionsController>() &&
-          Get.find<SubscriptionsController>().selectedSubscription.value != null;
+          (Get.find<SubscriptionsController>().selectedSubscription.value !=
+                  null ||
+              Get.find<SubscriptionsController>().isCreatingSubscription.value);
 
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (isSubscriptions && !isDetailView) ...[
+          if (isSubscriptions && !isDetailOrAdd) ...[
             _buildNewSubscriptionButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (!isSubscriptions && isDesktop) ...[
@@ -270,7 +331,6 @@ class LandingScreen extends GetView<LandingController> {
     );
   }
 
-
   Widget _buildSearchInput(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox(
@@ -279,12 +339,8 @@ class LandingScreen extends GetView<LandingController> {
         controller: controller.searchController,
         onChanged: (val) => controller.searchQuery.value = val,
         hintText: 'Search...',
-        hintStyle: AppTypography.r13.copyWith(
-          color: AppColors.textHintLight,
-        ),
-        style: AppTypography.r13.copyWith(
-          color: theme.colorScheme.onSurface,
-        ),
+        hintStyle: AppTypography.r13.copyWith(color: AppColors.textHintLight),
+        style: AppTypography.r13.copyWith(color: theme.colorScheme.onSurface),
         fillColor: AppColors.lightInputBackground,
         borderRadius: BorderRadius.circular(AppRadius.input),
         prefixIconData: LucideIcons.search,
@@ -312,7 +368,6 @@ class LandingScreen extends GetView<LandingController> {
       onPressed: () {},
     );
   }
-
 
   Widget _buildAccountButton(BuildContext context) {
     final theme = Theme.of(context);

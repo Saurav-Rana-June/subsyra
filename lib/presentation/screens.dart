@@ -4,4 +4,7 @@ export 'login/login.screen.dart';
 export 'splash/splash.screen.dart';
 export 'subscriptions/subscriptions.screen.dart';
 export 'subscriptions/views/subscription_details.view.dart';
+export 'subscriptions/views/add_subscription.view.dart';
+export 'subscriptions/controllers/add_subscription.controller.dart';
+export 'subscriptions/controllers/subscription_details.controller.dart';
 
