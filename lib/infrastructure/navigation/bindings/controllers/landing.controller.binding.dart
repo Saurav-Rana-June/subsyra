@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
+import 'package:subsyra/presentation/planPricing/controllers/plan_pricing.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/add_subscription.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscription_details.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
@@ -16,6 +17,7 @@ class LandingControllerBinding extends Bindings {
     Get.lazyPut<SubscriptionDetailsController>(
       () => SubscriptionDetailsController(),
     );
+    Get.lazyPut<PlanPricingController>(() => PlanPricingController());
   }
 }
 

@@ -45,7 +45,7 @@ class LandingController extends GetxController {
       case Routes.subscriptions:
         return 'Subscriptions';
       case Routes.plans:
-        return 'Plans';
+        return 'Plans & Pricing';
       case Routes.customers:
         return 'Customers';
       case Routes.invoices:

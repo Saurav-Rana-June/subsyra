@@ -18,11 +18,7 @@ import 'package:subsyra/presentation/widgets/widgets.dart';
 ///   ready for subsequent extraction into reusable components.
 /// - Top-level theme driven: zero raw hex colors, hardcoded font calls, or arbitrary dimensions.
 class AddSubscriptionView extends GetView<AddSubscriptionController> {
-  const AddSubscriptionView({
-    super.key,
-    this.onBack,
-    this.onCreated,
-  });
+  const AddSubscriptionView({super.key, this.onBack, this.onCreated});
 
   /// Optional back navigation callback.
   final VoidCallback? onBack;
@@ -207,10 +203,7 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                     ),
                     child: Row(
                       children: [
-                        CustomUserAvatar.dark(
-                          initials: c.initial,
-                          size: 32,
-                        ),
+                        CustomUserAvatar.dark(initials: c.initial, size: 32),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -347,71 +340,24 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                 ),
               ),
               // Monthly / Yearly pill switcher
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppColors.lightInputBackground,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    InkWell(
-                      onTap: () => controller.setCadence('month'),
-                      borderRadius: BorderRadius.circular(AppRadius.input),
-                      child: Container(
-                        height: 44,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: isMonthly ? AppColors.primaryDark : Colors.transparent,
-                          borderRadius: BorderRadius.circular(AppRadius.input),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Monthly',
-                          style: AppTypography.r13.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: isMonthly ? Colors.white : theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
+              CustomSegmentTab<String>(
+                selectedValue: controller.cadence.value,
+                onTabSelected: controller.setCadence,
+                items: const [
+                  CustomSegmentTabItem<String>(
+                    value: 'month',
+                    label: 'Monthly',
+                  ),
+                  CustomSegmentTabItem<String>(
+                    value: 'year',
+                    label: 'Yearly',
+                    padding: EdgeInsets.fromLTRB(20, 0, 14, 0),
+                    trailing: CustomStatusBadge.success(
+                      label: 'Save 17%',
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     ),
-                    const SizedBox(width: 4),
-                    InkWell(
-                      onTap: () => controller.setCadence('year'),
-                      borderRadius: BorderRadius.circular(AppRadius.input),
-                      child: Container(
-                        height: 44,
-                        padding: const EdgeInsets.fromLTRB(20, 0, 14, 0),
-                        decoration: BoxDecoration(
-                          color: !isMonthly ? AppColors.primaryDark : Colors.transparent,
-                          borderRadius: BorderRadius.circular(AppRadius.input),
-                        ),
-                        alignment: Alignment.center,
-                        child: Row(
-                          children: [
-                            Text(
-                              'Yearly',
-                              style: AppTypography.r13.copyWith(
-                                fontWeight: FontWeight.w500,
-                                color: !isMonthly
-                                    ? Colors.white
-                                    : theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            const CustomStatusBadge.success(
-                              label: 'Save 17%',
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -427,189 +373,32 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                 final per = isMonthly ? '/ month' : '/ year';
                 final saving = isMonthly ? '' : 'Save 17% vs monthly';
 
-                return InkWell(
+                return CustomPlansCard(
+                  isSelected: isSelected,
                   onTap: () => controller.selectPlan(p.id),
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.primaryDark
-                            : theme.colorScheme.outline,
-                        width: isSelected ? 2 : 1,
-                      ),
-                      borderRadius: BorderRadius.circular(AppRadius.card),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Icon & Radio Checkmark
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surface,
-                                border: Border.all(color: theme.colorScheme.outline),
-                                borderRadius: BorderRadius.circular(AppRadius.input),
-                              ),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                LucideIcons.layers,
-                                size: 18,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            Container(
-                              width: 22,
-                              height: 22,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.primaryDark
-                                    : theme.colorScheme.surface,
-                                shape: BoxShape.circle,
-                                border: isSelected
-                                    ? null
-                                    : Border.all(
-                                        color: const Color(0xFFC9CCD3),
-                                        width: 1.5,
-                                      ),
-                              ),
-                              alignment: Alignment.center,
-                              child: isSelected
-                                  ? const Icon(
-                                      LucideIcons.check,
-                                      size: 13,
-                                      color: Colors.white,
-                                    )
-                                  : null,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        // Plan Name & Trial Pill
-                        Text(
-                          p.name,
-                          style: AppTypography.h3.copyWith(
-                            fontSize: AppScale.font(18),
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        if (p.trialDays > 0) ...[
-                          const SizedBox(height: 8),
-                          CustomStatusBadge.info(
-                            label: '${p.trialDays} Days Free Trial',
-                            icon: LucideIcons.clock,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        // Price
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              controller.formatCurrencyNoDecimals(price),
-                              style: AppTypography.h2.copyWith(
-                                fontSize: AppScale.font(28),
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.3,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              per,
-                              style: AppTypography.r13.copyWith(
-                                color: AppColors.textSecondaryLight,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(
-                          height: 20,
-                          child: saving.isNotEmpty
-                              ? Text(
-                                  saving,
-                                  style: AppTypography.r12.copyWith(
-                                    color: AppColors.successText,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          p.desc,
-                          style: AppTypography.r13.copyWith(
-                            color: AppColors.textSecondaryLight,
-                            height: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.only(top: 14),
-                          decoration: const BoxDecoration(
-                            border: Border(
-                              top: BorderSide(color: AppColors.lightBorderSubtle),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: p.features.map((f) {
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 2),
-                                      child: Icon(
-                                        LucideIcons.check,
-                                        size: 14,
-                                        color: theme.colorScheme.onSurface,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        f,
-                                        style: AppTypography.r13.copyWith(
-                                          color: theme.colorScheme.onSurface,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  title: p.name,
+                  price: controller.formatCurrencyNoDecimals(price),
+                  billingPeriod: per,
+                  savingsText: saving,
+                  description: p.desc,
+                  trialDays: p.trialDays,
+                  features: p.features,
                 );
               }).toList();
 
               if (isWide) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: cards.map((c) {
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: c,
-                      ),
-                    );
-                  }).toList(),
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: cards.map((c) {
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: c,
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 );
               }
 
@@ -729,7 +518,10 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.lightInputBackground,
                   borderRadius: BorderRadius.circular(6),
@@ -976,10 +768,12 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
   // ---------------------------------------------------------------------------
   Widget _buildConfirmationModal(BuildContext context) {
     final theme = Theme.of(context);
-    final confirmTitle =
-        controller.isTrialEligible ? 'Start free trial?' : 'Confirm and pay?';
-    final confirmCta =
-        controller.isTrialEligible ? 'Confirm & Activate' : 'Confirm & Pay';
+    final confirmTitle = controller.isTrialEligible
+        ? 'Start free trial?'
+        : 'Confirm and pay?';
+    final confirmCta = controller.isTrialEligible
+        ? 'Confirm & Activate'
+        : 'Confirm & Pay';
     final trialTerms = controller.isTrialEligible
         ? '${controller.currentPlan.trialDays} days free, ends ${controller.renewalDateString}'
         : 'No trial applied';
@@ -1210,7 +1004,9 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                       height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primaryDark : theme.colorScheme.surface,
+                        color: isSelected
+                            ? AppColors.primaryDark
+                            : theme.colorScheme.surface,
                         border: Border.all(
                           color: isSelected
                               ? AppColors.primaryDark
@@ -1223,7 +1019,9 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                         m['label']!,
                         style: AppTypography.r13.copyWith(
                           fontWeight: FontWeight.w500,
-                          color: isSelected ? Colors.white : theme.colorScheme.onSurface,
+                          color: isSelected
+                              ? Colors.white
+                              : theme.colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -1312,7 +1110,9 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           decoration: BoxDecoration(
                             color: AppColors.lightInputBackground,
-                            borderRadius: BorderRadius.circular(AppRadius.input),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.input,
+                            ),
                           ),
                           alignment: Alignment.centerLeft,
                           child: TextField(
@@ -1348,7 +1148,9 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           decoration: BoxDecoration(
                             color: AppColors.lightInputBackground,
-                            borderRadius: BorderRadius.circular(AppRadius.input),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.input,
+                            ),
                           ),
                           alignment: Alignment.centerLeft,
                           child: TextField(
@@ -1418,7 +1220,8 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
 
             // Pay Button using CustomPrimaryButton
             CustomPrimaryButton(
-              text: 'Pay ${controller.formatCurrency(controller.totalDueToday)}',
+              text:
+                  'Pay ${controller.formatCurrency(controller.totalDueToday)}',
               isFullWidth: true,
               height: 52,
               onPressed: controller.onPaySuccess,
@@ -1624,7 +1427,8 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                   onCreated: onCreated,
                 );
                 if (Get.isRegistered<SubscriptionsController>()) {
-                  Get.find<SubscriptionsController>().clearSelectedSubscription();
+                  Get.find<SubscriptionsController>()
+                      .clearSelectedSubscription();
                 }
               },
             ),

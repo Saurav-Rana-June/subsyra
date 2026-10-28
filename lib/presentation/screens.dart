@@ -7,4 +7,6 @@ export 'subscriptions/views/subscription_details.view.dart';
 export 'subscriptions/views/add_subscription.view.dart';
 export 'subscriptions/controllers/add_subscription.controller.dart';
 export 'subscriptions/controllers/subscription_details.controller.dart';
+export 'planPricing/plan_pricing.screen.dart';
+export 'planPricing/controllers/plan_pricing.controller.dart';
 

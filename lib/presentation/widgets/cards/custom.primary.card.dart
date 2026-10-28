@@ -127,16 +127,18 @@ class _CustomPrimaryCardState extends State<CustomPrimaryCard> {
     final theme = Theme.of(context);
 
     final effectiveBg = widget.backgroundColor ?? theme.colorScheme.surface;
-    final effectiveBorderRadius = widget.borderRadius ??
-        BorderRadius.circular(AppRadius.card);
+    final effectiveBorderRadius =
+        widget.borderRadius ?? BorderRadius.circular(AppRadius.card);
 
-    final effectiveBorder = widget.border ??
+    final effectiveBorder =
+        widget.border ??
         Border.all(
           color: widget.borderColor ?? theme.colorScheme.outline,
           width: widget.borderWidth,
         );
 
-    final hasHeader = widget.title != null ||
+    final hasHeader =
+        widget.title != null ||
         widget.subtitle != null ||
         widget.headerLeading != null ||
         widget.headerTrailing != null;
@@ -166,7 +168,8 @@ class _CustomPrimaryCardState extends State<CustomPrimaryCard> {
                           if (widget.title != null)
                             Text(
                               widget.title!,
-                              style: widget.titleStyle ??
+                              style:
+                                  widget.titleStyle ??
                                   AppTypography.h3.copyWith(
                                     color: theme.colorScheme.onSurface,
                                   ),
@@ -176,7 +179,8 @@ class _CustomPrimaryCardState extends State<CustomPrimaryCard> {
                             const SizedBox(height: 2),
                             Text(
                               widget.subtitle!,
-                              style: widget.subtitleStyle ??
+                              style:
+                                  widget.subtitleStyle ??
                                   AppTypography.r13.copyWith(
                                     color: AppColors.textSecondaryLight,
                                   ),
@@ -215,7 +219,8 @@ class _CustomPrimaryCardState extends State<CustomPrimaryCard> {
         color: effectiveBg,
         border: effectiveBorder,
         borderRadius: effectiveBorderRadius,
-        boxShadow: widget.boxShadow ??
+        boxShadow:
+            widget.boxShadow ??
             ((widget.enableHoverEffect && _isHovered)
                 ? [
                     BoxShadow(

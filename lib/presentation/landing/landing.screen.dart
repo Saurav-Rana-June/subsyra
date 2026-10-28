@@ -5,6 +5,8 @@ import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/dashboard/dashboard.screen.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
+import 'package:subsyra/presentation/planPricing/controllers/plan_pricing.controller.dart';
+import 'package:subsyra/presentation/planPricing/plan_pricing.screen.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
 import 'package:subsyra/presentation/subscriptions/subscriptions.screen.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
@@ -286,6 +288,7 @@ class LandingScreen extends GetView<LandingController> {
     return Obx(() {
       final isSubscriptions =
           controller.currentRoute.value == Routes.subscriptions;
+      final isPlans = controller.currentRoute.value == Routes.plans;
       final isDetailOrAdd =
           isSubscriptions &&
           Get.isRegistered<SubscriptionsController>() &&
@@ -299,6 +302,9 @@ class LandingScreen extends GetView<LandingController> {
           if (isSubscriptions && !isDetailOrAdd) ...[
             _buildNewSubscriptionButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
+          ] else if (isPlans && isDesktop) ...[
+            _buildPlansPreviewAsSwitcher(context),
+            const SizedBox(width: 12),
           ] else if (!isSubscriptions && isDesktop) ...[
             _buildSearchInput(context),
             const SizedBox(width: 12),
@@ -306,6 +312,67 @@ class LandingScreen extends GetView<LandingController> {
           _buildNotificationButton(context),
           const SizedBox(width: 12),
           _buildAccountButton(context),
+        ],
+      );
+    });
+  }
+
+  Widget _buildPlansPreviewAsSwitcher(BuildContext context) {
+    if (!Get.isRegistered<PlanPricingController>()) return const SizedBox.shrink();
+    final planController = Get.find<PlanPricingController>();
+
+    const options = [
+      ('none', 'New visitor'),
+      ('starter-trial', 'Starter trial'),
+      ('growth', 'Growth'),
+      ('enterprise', 'Enterprise'),
+    ];
+
+    return Obx(() {
+      final currentView = planController.viewAs.value;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Preview as',
+            style: AppTypography.r12.copyWith(
+              color: AppColors.textSecondaryLight,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.lightInputBackground,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: options.map((opt) {
+                final isSelected = currentView == opt.$1;
+                return InkWell(
+                  onTap: () => planController.setViewAs(opt.$1),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: isSelected ? AppColors.primaryDark : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      opt.$2,
+                      style: AppTypography.r12.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: isSelected ? Colors.white : AppColors.textPrimaryLight,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
         ],
       );
     });
@@ -404,14 +471,7 @@ class LandingScreen extends GetView<LandingController> {
         case Routes.subscriptions:
           return const SubscriptionsScreen();
         case Routes.plans:
-          return _buildModulePlaceholder(
-            context,
-            title: 'Plans & Pricing',
-            icon: LucideIcons.layers,
-            description:
-                'Configure billing tiers, trial periods, feature flags, and custom enterprise pricing.',
-            isDesktop: isDesktop,
-          );
+          return const PlanPricingScreen();
         case Routes.customers:
           return _buildModulePlaceholder(
             context,
