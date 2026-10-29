@@ -733,6 +733,26 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
               controller.onUpdatePaymentMethod(item);
             }
             break;
+          case 'refund':
+            final parsedAmount = double.tryParse(
+                  item.price.replaceAll(RegExp(r'[^0-9.]'), ''),
+                ) ??
+                4999.00;
+            final result = await IssueRefundModalWidget.show(
+              context: context,
+              paymentId: 'pay_${item.id.toLowerCase()}',
+              paymentMethod: 'Credit Card (ending 4242)',
+              amount: parsedAmount,
+            );
+            if (result != null) {
+              controller.onIssueRefundForItem(
+                item,
+                amount: result.amount,
+                isFull: result.isFull,
+                reason: result.reason,
+              );
+            }
+            break;
           case 'pause_resume':
             final isPausing = item.status != 'Paused';
             final confirmed = await CustomConfirmationModal.show(
@@ -785,6 +805,11 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           value: 'payment_method',
           iconData: LucideIcons.creditCard,
           label: 'Update Payment Method',
+        ),
+        const CustomMoreActionItem(
+          value: 'refund',
+          iconData: LucideIcons.rotateCcw,
+          label: 'Issue Refund',
         ),
         const CustomMoreActionItem.divider(),
         CustomMoreActionItem(

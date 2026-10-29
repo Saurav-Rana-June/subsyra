@@ -460,4 +460,24 @@ class SubscriptionsController extends GetxController {
       borderRadius: AppRadius.input,
     );
   }
+
+  void onIssueRefundForItem(
+    SubscriptionItem item, {
+    required double amount,
+    required bool isFull,
+    required String reason,
+  }) {
+    logger.i(
+      'Refund processed for ${item.id}: ₹$amount (isFull: $isFull, reason: "$reason")',
+    );
+    Get.snackbar(
+      'Refund Issued',
+      '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued for ${item.customer} (${item.id}).',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.success,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      borderRadius: AppRadius.input,
+    );
+  }
 }

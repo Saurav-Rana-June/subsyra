@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:subsyra/presentation/customers/controllers/customer_details.controller.dart';
 import 'package:subsyra/presentation/customers/view/customer_details.view.dart';
+import 'package:subsyra/presentation/widgets/widgets.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -182,6 +183,48 @@ void main() {
 
       expect(controller.isSubActive, isTrue);
       expect(find.text('Subscription reactivated.'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Invoice drawer opens with CustomDrawerWidget and displays invoice details',
+        (tester) async {
+      tester.view.physicalSize = const Size(1440, 1024);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        const GetMaterialApp(
+          home: Scaffold(
+            body: CustomerDetailsView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(controller.selectedInvoice.value, isNull);
+
+      // Open drawer for the first invoice
+      final invoice = controller.invoicesList.first;
+      controller.openInvoiceDrawer(invoice);
+      await tester.pumpAndSettle();
+
+      expect(controller.selectedInvoice.value, isNotNull);
+      expect(find.byType(CustomDrawerWidget), findsOneWidget);
+      expect(find.byType(CustomLedgerWidget), findsOneWidget);
+      expect(find.text(invoice.number), findsWidgets);
+      expect(find.text('Billed to'), findsOneWidget);
+      expect(find.text('Enterprise Plan (monthly)'), findsOneWidget);
+      expect(find.text('GST (18%)'), findsOneWidget);
+      expect(find.text('Print'), findsOneWidget);
+      expect(find.text('Download PDF'), findsWidgets);
+
+      // Close drawer
+      controller.closeInvoiceDrawer();
+      await tester.pumpAndSettle();
+
+      expect(controller.selectedInvoice.value, isNull);
+      expect(find.byType(CustomDrawerWidget), findsNothing);
     });
   });
 }

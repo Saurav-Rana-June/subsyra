@@ -742,6 +742,44 @@ class CustomerDetailsController extends GetxController {
     logger.i('Refund processed: ₹$amt');
   }
 
+  void confirmRefundWithDetails({
+    required double amount,
+    required bool isFull,
+    required String reason,
+  }) {
+    final payment = activeRefundPayment.value;
+    if (payment == null) return;
+
+    final newRefunded = payment.refundedAmount + amount;
+    final newStatus = newRefunded >= payment.amount ? 'REFUNDED' : 'SUCCESS';
+
+    final index = paymentsList.indexWhere((p) => p.paymentId == payment.paymentId);
+    if (index != -1) {
+      paymentsList[index] = payment.copyWith(
+        refundedAmount: newRefunded,
+        status: newStatus,
+      );
+    }
+
+    // Add activity event
+    activityEvents.insert(
+      0,
+      CustomerActivityEvent(
+        type: 'REFUND_ISSUED',
+        dotColor: AppColors.accentOrange,
+        time: 'Just now',
+        ip: '127.0.0.1',
+        text: '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued on ${payment.paymentId}.',
+        jsonMetadata:
+            '{\n  "payment_id": "${payment.paymentId}",\n  "refund_type": "${isFull ? "FULL" : "PARTIAL"}",\n  "amount": ${(amount * 100).toInt()},\n  "reason": "$reason"\n}',
+      ),
+    );
+
+    isRefundModalOpen.value = false;
+    showNotice('${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued.');
+    logger.i('Refund processed: ₹$amount');
+  }
+
   // ---------------------------------------------------------------------------
   // Invoice Drawer Actions
   // ---------------------------------------------------------------------------

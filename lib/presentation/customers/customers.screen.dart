@@ -917,145 +917,70 @@ class CustomersScreen extends GetView<CustomersController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Register Customer Modal Dialog (CustomTextField, CustomOutlinedButton, CustomPrimaryButton)
+  // Register Customer Modal Dialog (CustomModalWidget)
   // ---------------------------------------------------------------------------
   Widget _buildRegisterModal(BuildContext context) {
-    return Positioned.fill(
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.45),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x1A000000),
-                      blurRadius: 24,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Modal Header
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Register customer',
-                                style: AppTypography.h3.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimaryLight,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Create a customer account. They can log in with this email and password.',
-                                style: AppTypography.r13.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        InkWell(
-                          onTap: controller.closeRegisterModal,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: AppColors.lightInputBackground,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              LucideIcons.x,
-                              size: 18,
-                              color: AppColors.textPrimaryLight,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Form Fields (CustomTextField)
-                    _buildModalInput(
-                      label: 'Full name',
-                      placeholder: 'Enter full name',
-                      textController: controller.fullNameController,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildModalInput(
-                      label: 'Email',
-                      placeholder: 'name@company.com',
-                      textController: controller.emailController,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildModalInput(
-                      label: 'Mobile number',
-                      placeholder: '+91 98765 43210',
-                      textController: controller.mobileController,
-                      keyboardType: TextInputType.phone,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildModalInput(
-                      label: 'Initial password',
-                      placeholder: 'Create a password',
-                      textController: controller.passwordController,
-                      obscureText: true,
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Actions Row
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CustomOutlinedButton(
-                            text: 'Cancel',
-                            onPressed: controller.closeRegisterModal,
-                            height: 48,
-                            borderRadius: BorderRadius.circular(12),
-                            borderColor: AppColors.lightBorder,
-                            foregroundColor: AppColors.textPrimaryLight,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: CustomPrimaryButton(
-                            text: 'Register Customer',
-                            onPressed: controller.registerCustomer,
-                            backgroundColor: AppColors.primaryDark,
-                            foregroundColor: Colors.white,
-                            height: 48,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+    return CustomModalWidget(
+      title: 'Register customer',
+      subtitle:
+          'Create a customer account. They can log in with this email and password.',
+      maxWidth: 480,
+      onClose: controller.closeRegisterModal,
+      footer: Row(
+        children: [
+          Expanded(
+            child: CustomOutlinedButton(
+              text: 'Cancel',
+              onPressed: controller.closeRegisterModal,
+              height: 48,
+              borderRadius: BorderRadius.circular(12),
+              borderColor: AppColors.lightBorder,
+              foregroundColor: AppColors.textPrimaryLight,
             ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: CustomPrimaryButton(
+              text: 'Register Customer',
+              onPressed: controller.registerCustomer,
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: Colors.white,
+              height: 48,
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildModalInput(
+            label: 'Full name',
+            placeholder: 'Enter full name',
+            textController: controller.fullNameController,
+          ),
+          const SizedBox(height: 16),
+          _buildModalInput(
+            label: 'Email',
+            placeholder: 'name@company.com',
+            textController: controller.emailController,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 16),
+          _buildModalInput(
+            label: 'Mobile number',
+            placeholder: '+91 98765 43210',
+            textController: controller.mobileController,
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: 16),
+          _buildModalInput(
+            label: 'Initial password',
+            placeholder: 'Create a password',
+            textController: controller.passwordController,
+            obscureText: true,
+          ),
+        ],
       ),
     );
   }

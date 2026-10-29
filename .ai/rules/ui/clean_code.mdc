@@ -17,7 +17,7 @@ Every screen in `lib/presentation/` must adhere to this clean code pattern, esta
 > **Always look in `lib/presentation/widgets/` (`@widgets`) before implementing any UI component.**
 > Before creating any new UI element in any screen, view, dialog, or drawer:
 > 1. **Check the Catalog First**: Verify whether a component already exists in `lib/presentation/widgets/` (`widgets.dart`):
->    - **Cards**: `CustomPrimaryCard`, `CustomPlansCard`
+>    - **Cards & Ledgers**: `CustomPrimaryCard`, `CustomPlansCard`, `CustomLedgerWidget`
 >    - **Filter Tabs & Segmented Controls**: `CustomFilterTabs`, `CustomSegmentTab`
 >    - **Search & Text Inputs**: `CustomSearchBarWidget`, `CustomTextField`
 >    - **Filter Buttons & Dropdowns**: `CustomFilterButton`
@@ -27,7 +27,7 @@ Every screen in `lib/presentation/` must adhere to this clean code pattern, esta
 >    - **Info & Alert Banners**: `CustomInfoBanner`
 >    - **Pagination**: `CustomPaginatedNavigationWidget`
 >    - **Avatars & Progress**: `CustomUserAvatar`, `CustomProgressBar`, `CustomTimelineWidget`
->    - **Modals**: `CustomConfirmationModal`
+>    - **Modals & Drawers**: `CustomConfirmationModal`, `CustomModalWidget`, `CustomDrawerWidget`, `InvoiceViewerWidget`, `IssueRefundModalWidget`
 > 2. **Never Duplicate Existing Widgets**: If a component already exists in `@widgets`, you **must** use it. Never recreate raw `Container` or `Row` implementations of filter tabs, search bars, filter buttons, badges, or primary cards.
 > 3. **Avoid Boilerplate**: Reusing existing components guarantees theme consistency, responsive adaptability, hover states, and accessibility across all screens without duplicating code.
 

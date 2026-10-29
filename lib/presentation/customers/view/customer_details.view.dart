@@ -1740,115 +1740,66 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
   // Modal 1: Edit Profile Dialog
   // ---------------------------------------------------------------------------
   Widget _buildEditProfileModal(BuildContext context) {
-    return Positioned.fill(
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.45),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                padding: const EdgeInsets.all(24),
-                child: Form(
-                  key: controller.editFormKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Edit profile',
-                                  style: AppTypography.h3.copyWith(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimaryLight,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Update the customer\'s name, email, mobile number and address.',
-                                  style: AppTypography.r13.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(LucideIcons.x, size: 18),
-                            onPressed: controller.closeEditModal,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      CustomTextField(
-                        controller: controller.editNameController,
-                        label: 'Full name',
-                        fillColor: AppColors.lightInputBackground,
-                        validator: (v) => v == null || v.trim().isEmpty
-                            ? 'Name is required'
-                            : null,
-                      ),
-                      const SizedBox(height: 16),
-                      CustomTextField(
-                        controller: controller.editEmailController,
-                        label: 'Email',
-                        fillColor: AppColors.lightInputBackground,
-                        validator: (v) => v == null || !v.contains('@')
-                            ? 'Valid email required'
-                            : null,
-                      ),
-                      const SizedBox(height: 16),
-                      CustomTextField(
-                        controller: controller.editMobileController,
-                        label: 'Mobile number',
-                        fillColor: AppColors.lightInputBackground,
-                      ),
-                      const SizedBox(height: 16),
-                      CustomTextField(
-                        controller: controller.editAddressController,
-                        label: 'Address',
-                        fillColor: AppColors.lightInputBackground,
-                      ),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CustomOutlinedButton(
-                              text: 'Cancel',
-                              height: 48,
-                              onPressed: controller.closeEditModal,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: CustomPrimaryButton(
-                              text: 'Save Changes',
-                              height: 48,
-                              backgroundColor: AppColors.primaryDark,
-                              foregroundColor: Colors.white,
-                              onPressed: controller.saveProfile,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+    return CustomModalWidget(
+      title: 'Edit profile',
+      subtitle:
+          'Update the customer\'s name, email, mobile number and address.',
+      maxWidth: 480,
+      onClose: controller.closeEditModal,
+      footer: Row(
+        children: [
+          Expanded(
+            child: CustomOutlinedButton(
+              text: 'Cancel',
+              height: 48,
+              onPressed: controller.closeEditModal,
             ),
           ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: CustomPrimaryButton(
+              text: 'Save Changes',
+              height: 48,
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: Colors.white,
+              onPressed: controller.saveProfile,
+            ),
+          ),
+        ],
+      ),
+      child: Form(
+        key: controller.editFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CustomTextField(
+              controller: controller.editNameController,
+              label: 'Full name',
+              fillColor: AppColors.lightInputBackground,
+              validator: (v) =>
+                  v == null || v.trim().isEmpty ? 'Name is required' : null,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              controller: controller.editEmailController,
+              label: 'Email',
+              fillColor: AppColors.lightInputBackground,
+              validator: (v) =>
+                  v == null || !v.contains('@') ? 'Valid email required' : null,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              controller: controller.editMobileController,
+              label: 'Mobile number',
+              fillColor: AppColors.lightInputBackground,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              controller: controller.editAddressController,
+              label: 'Address',
+              fillColor: AppColors.lightInputBackground,
+            ),
+          ],
         ),
       ),
     );
@@ -1858,117 +1809,75 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
   // Modal 2: Cancel Subscription Dialog
   // ---------------------------------------------------------------------------
   Widget _buildCancelSubscriptionModal(BuildContext context) {
-    return Positioned.fill(
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.45),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: AppColors.dangerContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          LucideIcons.alertTriangle,
-                          size: 20,
-                          color: AppColors.danger,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Cancel subscription?',
-                              style: AppTypography.h3.copyWith(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimaryLight,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Enterprise Plan · #SUB-1042 for ${controller.profile.value.name}.',
-                              style: AppTypography.r13.copyWith(
-                                color: AppColors.textSecondaryLight,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Option 1: End of period
-                  Obx(() {
-                    final sel = controller.cancelWhen.value == 'end';
-                    return _buildCancelOptionTile(
-                      title: 'At the end of the billing period',
-                      description:
-                          'Access continues until 10.11.2026. The customer will not be charged again.',
-                      selected: sel,
-                      onTap: () => controller.setCancelWhen('end'),
-                    );
-                  }),
-                  const SizedBox(height: 10),
-
-                  // Option 2: Immediately
-                  Obx(() {
-                    final sel = controller.cancelWhen.value == 'now';
-                    return _buildCancelOptionTile(
-                      title: 'Immediately',
-                      description:
-                          'Access ends right now. This can’t be undone.',
-                      selected: sel,
-                      onTap: () => controller.setCancelWhen('now'),
-                    );
-                  }),
-                  const SizedBox(height: 24),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomOutlinedButton(
-                          text: 'Keep Subscription',
-                          height: 48,
-                          onPressed: controller.closeCancelModal,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: CustomPrimaryButton(
-                          text: 'Confirm Cancellation',
-                          height: 48,
-                          backgroundColor: AppColors.danger,
-                          foregroundColor: Colors.white,
-                          onPressed: controller.confirmCancelSubscription,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+    return CustomModalWidget(
+      maxWidth: 460,
+      onClose: controller.closeCancelModal,
+      showCloseButton: false,
+      headerLeading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: AppColors.dangerContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        alignment: Alignment.center,
+        child: const Icon(
+          LucideIcons.alertTriangle,
+          size: 20,
+          color: AppColors.danger,
+        ),
+      ),
+      title: 'Cancel subscription?',
+      subtitle:
+          'Enterprise Plan · #SUB-1042 for ${controller.profile.value.name}.',
+      footer: Row(
+        children: [
+          Expanded(
+            child: CustomOutlinedButton(
+              text: 'Keep Subscription',
+              height: 48,
+              onPressed: controller.closeCancelModal,
             ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: CustomPrimaryButton(
+              text: 'Confirm Cancellation',
+              height: 48,
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+              onPressed: controller.confirmCancelSubscription,
+            ),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Option 1: End of period
+          Obx(() {
+            final sel = controller.cancelWhen.value == 'end';
+            return _buildCancelOptionTile(
+              title: 'At the end of the billing period',
+              description:
+                  'Access continues until 10.11.2026. The customer will not be charged again.',
+              selected: sel,
+              onTap: () => controller.setCancelWhen('end'),
+            );
+          }),
+          const SizedBox(height: 10),
+
+          // Option 2: Immediately
+          Obx(() {
+            final sel = controller.cancelWhen.value == 'now';
+            return _buildCancelOptionTile(
+              title: 'Immediately',
+              description: 'Access ends right now. This can’t be undone.',
+              selected: sel,
+              onTap: () => controller.setCancelWhen('now'),
+            );
+          }),
+        ],
       ),
     );
   }
@@ -2050,563 +1959,75 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Modal 3: Issue Refund Dialog
+  // Modal 3: Issue Refund Dialog (IssueRefundModalWidget)
   // ---------------------------------------------------------------------------
   Widget _buildIssueRefundModal(BuildContext context) {
     return Obx(() {
       final payment = controller.activeRefundPayment.value;
       if (payment == null) return const SizedBox.shrink();
 
-      final isFull = controller.refundType.value == 'full';
-
-      return Positioned.fill(
-        child: Material(
-          color: Colors.black.withValues(alpha: 0.45),
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Issue refund',
-                                  style: AppTypography.h3.copyWith(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimaryLight,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${payment.paymentId} · ${payment.method}',
-                                  style: AppTypography.r13.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(LucideIcons.x, size: 18),
-                            onPressed: controller.closeRefundModal,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Balance summary card
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.lightInputBackground,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Amount paid',
-                                  style: AppTypography.r13.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                                Text(
-                                  payment.amountFormatted,
-                                  style: AppTypography.r13.copyWith(
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Already refunded',
-                                  style: AppTypography.r13.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                                Text(
-                                  payment.refundedFormatted,
-                                  style: AppTypography.r13.copyWith(
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const Divider(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Refundable balance',
-                                  style: AppTypography.r13.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  '₹${payment.remainingRefundable.toStringAsFixed(2)}',
-                                  style: AppTypography.r13.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Full vs Partial segment
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: AppColors.lightInputBackground,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: InkWell(
-                                onTap: () => controller.setRefundType('full'),
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: isFull
-                                        ? AppColors.primaryDark
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    'Full refund',
-                                    style: AppTypography.r13.copyWith(
-                                      fontWeight: FontWeight.w500,
-                                      color: isFull
-                                          ? Colors.white
-                                          : AppColors.textPrimaryLight,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: InkWell(
-                                onTap: () =>
-                                    controller.setRefundType('partial'),
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: !isFull
-                                        ? AppColors.primaryDark
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    'Partial refund',
-                                    style: AppTypography.r13.copyWith(
-                                      fontWeight: FontWeight.w500,
-                                      color: !isFull
-                                          ? Colors.white
-                                          : AppColors.textPrimaryLight,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Amount field
-                      CustomTextField(
-                        controller: controller.refundAmountController,
-                        label: 'Refund amount (₹)',
-                        enabled: !isFull,
-                        fillColor: AppColors.lightInputBackground,
-                      ),
-                      if (controller.refundErrorText.value.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          controller.refundErrorText.value,
-                          style: AppTypography.r12.copyWith(
-                            color: AppColors.danger,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-
-                      // Reason textarea
-                      CustomTextField(
-                        controller: controller.refundReasonController,
-                        label: 'Reason',
-                        hintText: 'Why is this refund being issued?',
-                        maxLines: 3,
-                        fillColor: AppColors.lightInputBackground,
-                      ),
-                      const SizedBox(height: 24),
-
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CustomOutlinedButton(
-                              text: 'Cancel',
-                              height: 48,
-                              onPressed: controller.closeRefundModal,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: CustomPrimaryButton(
-                              text: 'Issue Refund',
-                              height: 48,
-                              backgroundColor: AppColors.primaryDark,
-                              foregroundColor: Colors.white,
-                              onPressed: controller.confirmRefund,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+      return IssueRefundModalWidget(
+        payment: RefundPaymentDetails(
+          paymentId: payment.paymentId,
+          method: payment.method,
+          amount: payment.amount,
+          refundedAmount: payment.refundedAmount,
+          orderId: payment.orderId,
         ),
+        onClose: controller.closeRefundModal,
+        onConfirm: (result) {
+          controller.confirmRefundWithDetails(
+            amount: result.amount,
+            isFull: result.isFull,
+            reason: result.reason,
+          );
+        },
       );
     });
   }
 
   // ---------------------------------------------------------------------------
-  // Drawer: Invoice Detail Drawer
+  // Drawer: Invoice Detail Drawer (InvoiceViewerWidget)
   // ---------------------------------------------------------------------------
   Widget _buildInvoiceDrawer(BuildContext context) {
     return Obx(() {
       final inv = controller.selectedInvoice.value;
       if (inv == null) return const SizedBox.shrink();
 
-      return Positioned.fill(
-        child: Material(
-          color: Colors.black.withValues(alpha: 0.45),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: Container(
-              width: 480,
-              height: double.infinity,
-              color: Colors.white,
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              inv.number,
-                              style: AppTypography.h3.copyWith(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimaryLight,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            CustomStatusBadge(
-                              label: inv.status,
-                              backgroundColor: inv.statusBackgroundColor,
-                              textColor: inv.statusForegroundColor,
-                              border: inv.statusBorder != null
-                                  ? Border.fromBorderSide(inv.statusBorder!)
-                                  : null,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 4,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(LucideIcons.x, size: 18),
-                        onPressed: controller.closeInvoiceDrawer,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Billed To, Issued, Due
-                  Wrap(
-                    spacing: 24,
-                    runSpacing: 16,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Billed to',
-                            style: AppTypography.r12.copyWith(
-                              color: AppColors.textSecondaryLight,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            controller.profile.value.name,
-                            style: AppTypography.r13.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          Text(
-                            controller.profile.value.email,
-                            style: AppTypography.r12.copyWith(
-                              color: AppColors.textSecondaryLight,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Issued',
-                            style: AppTypography.r12.copyWith(
-                              color: AppColors.textSecondaryLight,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            inv.issued,
-                            style: AppTypography.r13.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Due',
-                            style: AppTypography.r12.copyWith(
-                              color: AppColors.textSecondaryLight,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            inv.due,
-                            style: AppTypography.r13.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Ledger Card
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.lightBorder),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          color: AppColors.lightInputBackground,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Description',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
-                              Text(
-                                'Amount',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Enterprise Plan (monthly)',
-                                    style: AppTypography.r13.copyWith(
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    inv.period,
-                                    style: AppTypography.r12.copyWith(
-                                      color: AppColors.textSecondaryLight,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                inv.subtotalFormatted,
-                                style: AppTypography.r13.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: const BoxDecoration(
-                            border: Border(
-                              top: BorderSide(
-                                color: AppColors.lightBorderSubtle,
-                              ),
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Subtotal',
-                                    style: AppTypography.r13.copyWith(
-                                      color: AppColors.textSecondaryLight,
-                                    ),
-                                  ),
-                                  Text(
-                                    inv.subtotalFormatted,
-                                    style: AppTypography.r13,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'GST (18%)',
-                                    style: AppTypography.r13.copyWith(
-                                      color: AppColors.textSecondaryLight,
-                                    ),
-                                  ),
-                                  Text(
-                                    inv.taxFormatted,
-                                    style: AppTypography.r13,
-                                  ),
-                                ],
-                              ),
-                              const Divider(height: 20),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Total',
-                                    style: AppTypography.r14.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    inv.totalFormatted,
-                                    style: AppTypography.h3.copyWith(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    inv.paidLabel,
-                    style: AppTypography.r12.copyWith(
-                      color: AppColors.textSecondaryLight,
-                    ),
-                  ),
-
-                  const Spacer(),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomOutlinedButton(
-                          text: 'Print',
-                          height: 48,
-                          onPressed: () => controller.showNotice(
-                            'Printing ${inv.number}...',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: CustomPrimaryButton(
-                          text: 'Download PDF',
-                          height: 48,
-                          backgroundColor: AppColors.primaryDark,
-                          foregroundColor: Colors.white,
-                          onPressed: () => controller.showNotice(
-                            'Downloading ${inv.number} PDF...',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+      return InvoiceViewerWidget(
+        invoiceNumber: inv.number,
+        status: inv.status,
+        statusBackgroundColor: inv.statusBackgroundColor,
+        statusForegroundColor: inv.statusForegroundColor,
+        statusBorder: inv.statusBorder,
+        billedToName: controller.profile.value.name,
+        billedToEmail: controller.profile.value.email,
+        issuedDate: inv.issued,
+        dueDate: inv.due,
+        lineItems: [
+          CustomLedgerLineItem(
+            title: 'Enterprise Plan (monthly)',
+            subtitle: inv.period,
+            amount: inv.subtotalFormatted,
           ),
-        ),
+        ],
+        summaryRows: [
+          CustomLedgerSummaryRow(
+            label: 'Subtotal',
+            value: inv.subtotalFormatted,
+          ),
+          CustomLedgerSummaryRow(label: 'GST (18%)', value: inv.taxFormatted),
+          CustomLedgerSummaryRow(
+            label: 'Total',
+            value: inv.totalFormatted,
+            isTotal: true,
+          ),
+        ],
+        paidLabel: inv.paidLabel,
+        onClose: controller.closeInvoiceDrawer,
+        onPrint: () => controller.showNotice('Printing ${inv.number}...'),
+        onDownloadPdf: () =>
+            controller.showNotice('Downloading ${inv.number} PDF...'),
       );
     });
   }
