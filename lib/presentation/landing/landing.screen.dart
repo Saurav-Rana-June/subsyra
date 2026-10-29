@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/customers/controllers/customer_details.controller.dart';
 import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
 import 'package:subsyra/presentation/customers/customers.screen.dart';
 import 'package:subsyra/presentation/dashboard/dashboard.screen.dart';
@@ -244,6 +245,68 @@ class LandingScreen extends GetView<LandingController> {
           );
         }
 
+        final isCustomers =
+            controller.currentRoute.value == Routes.customers;
+        final hasCustomerController =
+            isCustomers && Get.isRegistered<CustomersController>();
+        final custController =
+            hasCustomerController ? Get.find<CustomersController>() : null;
+        final selectedCustomer = custController?.selectedCustomer.value;
+
+        if (selectedCustomer != null) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                onTap: custController!.clearSelectedCustomer,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: AppColors.lightBorder),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    LucideIcons.chevronLeft,
+                    size: 18,
+                    color: AppColors.textPrimaryLight,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Customer Details',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.h2.copyWith(
+                        fontSize: AppScale.font(isDesktop ? 26 : 22),
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.3,
+                        color: AppColors.textPrimaryLight,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Customers / ${selectedCustomer.name}',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.r12.copyWith(
+                        color: AppColors.textSecondaryLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        }
+
         return Row(
           children: [
             if (!isDesktop) ...[
@@ -296,12 +359,18 @@ class LandingScreen extends GetView<LandingController> {
           (Get.find<SubscriptionsController>().selectedSubscription.value !=
                   null ||
               Get.find<SubscriptionsController>().isCreatingSubscription.value);
+      final isCustomerDetail = isCustomers &&
+          Get.isRegistered<CustomersController>() &&
+          Get.find<CustomersController>().selectedCustomer.value != null;
 
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (isSubscriptions && !isDetailOrAdd) ...[
             _buildNewSubscriptionButton(context, isDesktop: isDesktop),
+            const SizedBox(width: 12),
+          ] else if (isCustomerDetail) ...[
+            _buildEditProfileButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (isCustomers) ...[
             _buildAddCustomerButton(context, isDesktop: isDesktop),
@@ -316,6 +385,25 @@ class LandingScreen extends GetView<LandingController> {
         ],
       );
     });
+  }
+
+  Widget _buildEditProfileButton(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
+    return CustomOutlinedButton(
+      text: isDesktop ? 'Edit Profile' : null,
+      iconData: LucideIcons.edit2,
+      tooltip: isDesktop ? null : 'Edit Profile',
+      iconSize: 16,
+      height: 44,
+      padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
+      onPressed: () {
+        if (Get.isRegistered<CustomerDetailsController>()) {
+          Get.find<CustomerDetailsController>().openEditModal();
+        }
+      },
+    );
   }
 
   Widget _buildAddCustomerButton(

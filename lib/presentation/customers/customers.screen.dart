@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
+import 'package:subsyra/presentation/customers/view/customer_details.view.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Subsyra Customers Directory & Management Screen.
@@ -35,31 +36,41 @@ class CustomersScreen extends GetView<CustomersController> {
 
     return Container(
       color: theme.scaffoldBackgroundColor,
-      child: Stack(
-        children: [
-          // Main Scrollable Canvas
-          SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isDesktop ? 32 : 16,
-              vertical: isDesktop ? 24 : 16,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1440),
-                child: _buildBody(context, isDesktop: isDesktop),
+      child: Obx(() {
+        final selected = controller.selectedCustomer.value;
+        if (selected != null) {
+          return CustomerDetailsView(
+            item: selected,
+            onBack: controller.clearSelectedCustomer,
+          );
+        }
+
+        return Stack(
+          children: [
+            // Main Scrollable Canvas
+            SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: isDesktop ? 32 : 16,
+                vertical: isDesktop ? 24 : 16,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1440),
+                  child: _buildBody(context, isDesktop: isDesktop),
+                ),
               ),
             ),
-          ),
 
-          // Modal Overlay Slot
-          Obx(() {
-            if (controller.isModalOpen.value) {
-              return _buildRegisterModal(context);
-            }
-            return const SizedBox.shrink();
-          }),
-        ],
-      ),
+            // Modal Overlay Slot
+            Obx(() {
+              if (controller.isModalOpen.value) {
+                return _buildRegisterModal(context);
+              }
+              return const SizedBox.shrink();
+            }),
+          ],
+        );
+      }),
     );
   }
 
@@ -335,38 +346,30 @@ class CustomersScreen extends GetView<CustomersController> {
   }) {
     return CustomPrimaryCard(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Customers Data Table
-          Obx(() {
-            final customers = controller.paginatedCustomers;
-            if (customers.isEmpty) {
-              return _buildEmptyState(context);
-            }
-            return _buildCustomerTable(
+      child: Obx(() {
+        final customers = controller.paginatedCustomers;
+        final totalCount = controller.filteredCustomers.length;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildCustomerTable(
               context,
               customers: customers,
               isDesktop: isDesktop,
-            );
-          }),
-
-          const SizedBox(height: 12),
-
-          // Bottom Pagination Bar
-          _buildPaginationBar(context, isDesktop: isDesktop),
-        ],
-      ),
+            ),
+            const SizedBox(height: 12),
+            _buildTableFooter(context, customers.length, totalCount),
+          ],
+        );
+      }),
     );
   }
 
   // ---------------------------------------------------------------------------
   // Directory Filter Bar: Status Tabs + Search Field & Role Dropdown
   // ---------------------------------------------------------------------------
-  Widget _buildFilterBar(
-    BuildContext context, {
-    required bool isDesktop,
-  }) {
+  Widget _buildFilterBar(BuildContext context, {required bool isDesktop}) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isNarrow = constraints.maxWidth < 960;
@@ -485,8 +488,11 @@ class CustomersScreen extends GetView<CustomersController> {
                 // Table Header
                 _buildTableHeader(context),
 
-                // Table Rows
-                ...customers.map((item) => _buildTableRow(context, item)),
+                // Table Rows or Empty State
+                if (customers.isEmpty)
+                  _buildEmptyState(context)
+                else
+                  ...customers.map((item) => _buildTableRow(context, item)),
               ],
             ),
           ),
@@ -517,7 +523,7 @@ class CustomersScreen extends GetView<CustomersController> {
             ),
           ),
           Expanded(
-            flex: 19,
+            flex: 18,
             child: Text(
               'Contact',
               style: AppTypography.r12.copyWith(
@@ -527,7 +533,7 @@ class CustomersScreen extends GetView<CustomersController> {
             ),
           ),
           Expanded(
-            flex: 9,
+            flex: 10,
             child: Text(
               'Role',
               style: AppTypography.r12.copyWith(
@@ -547,9 +553,9 @@ class CustomersScreen extends GetView<CustomersController> {
             ),
           ),
           Expanded(
-            flex: 10,
+            flex: 12,
             child: Padding(
-              padding: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.only(right: 28),
               child: Text(
                 'Total spent',
                 textAlign: TextAlign.right,
@@ -561,14 +567,19 @@ class CustomersScreen extends GetView<CustomersController> {
             ),
           ),
           const SizedBox(
-            width: 52,
-            child: Text(
-              'Actions',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondaryLight,
-                fontWeight: FontWeight.w500,
+            width: 80,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: Text(
+                  'Actions',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondaryLight,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ),
           ),
@@ -596,7 +607,7 @@ class CustomersScreen extends GetView<CustomersController> {
 
           // Contact (Phone & Address)
           Expanded(
-            flex: 19,
+            flex: 18,
             child: Padding(
               padding: const EdgeInsets.only(right: 12),
               child: _buildContactCell(context, item),
@@ -604,16 +615,16 @@ class CustomersScreen extends GetView<CustomersController> {
           ),
 
           // Role Badge (CustomStatusBadge)
-          Expanded(flex: 9, child: _buildRoleCell(context, item)),
+          Expanded(flex: 10, child: _buildRoleCell(context, item)),
 
           // Subscription Status Badge (CustomStatusBadge)
           Expanded(flex: 12, child: _buildSubscriptionCell(context, item)),
 
           // Total Spent
           Expanded(
-            flex: 10,
+            flex: 12,
             child: Padding(
-              padding: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.only(right: 28),
               child: Text(
                 item.spent,
                 textAlign: TextAlign.right,
@@ -627,8 +638,14 @@ class CustomersScreen extends GetView<CustomersController> {
 
           // Actions (CustomMoreActionButton)
           SizedBox(
-            width: 52,
-            child: Center(child: _buildActionsCell(context, item)),
+            width: 80,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: _buildActionsCell(context, item),
+              ),
+            ),
           ),
         ],
       ),
@@ -638,21 +655,16 @@ class CustomersScreen extends GetView<CustomersController> {
   Widget _buildCustomerCell(BuildContext context, CustomerItem item) {
     return Row(
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: AppColors.lightInputBackground,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            item.initial,
-            style: AppTypography.r14.copyWith(
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimaryLight,
-            ),
-          ),
+        CustomUserAvatar(
+          initials: item.initial,
+          size: 40,
+          borderRadius: BorderRadius.circular(12),
+          backgroundColor: AppColors.lightInputBackground,
+          textColor: AppColors.textPrimaryLight,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          onTap: () =>
+              controller.handleCustomerAction('View 360° Details', item),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -751,9 +763,9 @@ class CustomersScreen extends GetView<CustomersController> {
       iconData: LucideIcons.moreVertical,
       iconSize: 18,
       iconColor: AppColors.textSecondaryLight,
-      buttonWidth: 44,
-      buttonHeight: 44,
-      borderRadius: BorderRadius.circular(12),
+      buttonWidth: 36,
+      buttonHeight: 36,
+      borderRadius: BorderRadius.circular(10),
       backgroundColor: Colors.transparent,
       items: const [
         CustomMoreActionItem(
@@ -838,144 +850,68 @@ class CustomersScreen extends GetView<CustomersController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Pagination Footer
+  // Table Footer (CustomPaginatedNavigationWidget)
   // ---------------------------------------------------------------------------
-  Widget _buildPaginationBar(BuildContext context, {required bool isDesktop}) {
+  Widget _buildTableFooter(BuildContext context, int shown, int total) {
     return Obx(() {
-      final range = controller.rangeLabel;
-      final page = controller.effectivePage;
-      final pageCount = controller.totalPages;
+      final currentPage = controller.effectivePage;
+      final totalPages = controller.totalPages;
+      final pageSize = controller.pageSize.value;
 
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Left: Showing range + Rows per page
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 16,
-            children: [
-              Text(
-                range,
-                style: AppTypography.r12.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+      final start = total == 0 ? 0 : (currentPage - 1) * pageSize + 1;
+      final end = (currentPage * pageSize).clamp(0, total);
+
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 600;
+
+            final paginationControls = CustomPaginatedNavigationWidget(
+              currentPage: currentPage,
+              totalPages: totalPages,
+              onPageChanged: controller.setPage,
+              onPreviousPage: currentPage > 1 ? controller.previousPage : null,
+              onNextPage: currentPage < totalPages ? controller.nextPage : null,
+            );
+
+            if (isCompact) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Rows per page',
+                    total == 0
+                        ? 'No customers'
+                        : 'Showing $start–$end of $total customers',
                     style: AppTypography.r12.copyWith(
                       color: AppColors.textSecondaryLight,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.lightInputBackground,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
-                        value: controller.pageSize.value,
-                        icon: const Icon(
-                          LucideIcons.chevronDown,
-                          size: 14,
-                          color: AppColors.textPrimaryLight,
-                        ),
-                        style: AppTypography.r12.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimaryLight,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        dropdownColor: Colors.white,
-                        items: const [
-                          DropdownMenuItem(value: 5, child: Text('5')),
-                          DropdownMenuItem(value: 10, child: Text('10')),
-                          DropdownMenuItem(value: 25, child: Text('25')),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) controller.onPageSizeChanged(val);
-                        },
-                      ),
-                    ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: paginationControls,
                   ),
                 ],
-              ),
-            ],
-          ),
+              );
+            }
 
-          // Right: Page Navigator Buttons
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Prev Button
-              Opacity(
-                opacity: controller.canGoPrev ? 1.0 : 0.4,
-                child: InkWell(
-                  onTap: controller.canGoPrev ? controller.prevPage : null,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: AppColors.lightBorder),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      LucideIcons.chevronLeft,
-                      size: 16,
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Page indicator
-              Container(
-                constraints: const BoxConstraints(minWidth: 80),
-                alignment: Alignment.center,
-                child: Text(
-                  'Page $page of $pageCount',
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  total == 0
+                      ? 'No customers'
+                      : 'Showing $start–$end of $total customers',
                   style: AppTypography.r12.copyWith(
-                    color: AppColors.textPrimaryLight,
+                    color: AppColors.textSecondaryLight,
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-
-              // Next Button
-              Opacity(
-                opacity: controller.canGoNext ? 1.0 : 0.4,
-                child: InkWell(
-                  onTap: controller.canGoNext ? controller.nextPage : null,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: AppColors.lightBorder),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      LucideIcons.chevronRight,
-                      size: 16,
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+                paginationControls,
+              ],
+            );
+          },
+        ),
       );
     });
   }

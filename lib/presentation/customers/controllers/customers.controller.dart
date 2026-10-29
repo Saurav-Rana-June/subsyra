@@ -110,6 +110,8 @@ class CustomersController extends GetxController {
   final RxInt currentPage = 1.obs;
   final RxInt pageSize = 10.obs;
 
+  final Rx<CustomerItem?> selectedCustomer = Rx<CustomerItem?>(null);
+
   final RxBool isModalOpen = false.obs;
   final RxString noticeMessage = 'Customer registered.'.obs;
 
@@ -392,10 +394,17 @@ class CustomersController extends GetxController {
     }
   }
 
+  void previousPage() => prevPage();
+
   void nextPage() {
     if (canGoNext) {
       currentPage.value = effectivePage + 1;
     }
+  }
+
+  void setPage(int page) {
+    currentPage.value = page.clamp(1, totalPages);
+    logger.i('Customer page set to: $page');
   }
 
   void openRegisterModal() {
@@ -448,15 +457,23 @@ class CustomersController extends GetxController {
     noticeMessage.value = '';
   }
 
+  void selectCustomer(CustomerItem? item) {
+    selectedCustomer.value = item;
+    if (item != null) {
+      logger.i('Selected customer for 360° details: ${item.name}');
+    }
+  }
+
+  void clearSelectedCustomer() {
+    selectedCustomer.value = null;
+    logger.i('Cleared selected customer, returned to customer directory');
+  }
+
   void handleCustomerAction(String action, CustomerItem customer) {
     logger.i('Action "$action" triggered for customer ${customer.name}');
     switch (action) {
       case 'View 360° Details':
-        Get.snackbar(
-          'Customer 360°',
-          'Navigating to 360° view for ${customer.name}',
-          snackPosition: SnackPosition.BOTTOM,
-        );
+        selectCustomer(customer);
         break;
       case 'Edit Customer':
         fullNameController.text = customer.name;

@@ -139,6 +139,42 @@ void main() {
       expect(find.text('Customer registered.'), findsOneWidget);
       expect(find.text('John Doe'), findsOneWidget);
     });
+
+    testWidgets('Pagination navigation controls update active customer page',
+        (tester) async {
+      tester.view.physicalSize = const Size(1440, 1024);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        const GetMaterialApp(
+          home: Scaffold(
+            body: CustomersScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Page 1 displays 1–10 of 12 customers
+      expect(find.text('Showing 1–10 of 12 customers'), findsOneWidget);
+      expect(find.text('Aarav Mehta'), findsOneWidget);
+      expect(find.text('Actions'), findsOneWidget);
+
+      // Navigate to Page 2
+      controller.setPage(2);
+      await tester.pumpAndSettle();
+
+      expect(controller.currentPage.value, equals(2));
+      expect(find.text('Showing 11–12 of 12 customers'), findsOneWidget);
+
+      // Navigate back to Page 1
+      controller.previousPage();
+      await tester.pumpAndSettle();
+
+      expect(controller.currentPage.value, equals(1));
+      expect(find.text('Showing 1–10 of 12 customers'), findsOneWidget);
+    });
   });
 }
 

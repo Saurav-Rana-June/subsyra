@@ -11,4 +11,6 @@ export 'planPricing/plan_pricing.screen.dart';
 export 'planPricing/controllers/plan_pricing.controller.dart';
 export 'customers/customers.screen.dart';
 export 'customers/controllers/customers.controller.dart';
+export 'customers/view/customer_details.view.dart';
+export 'customers/controllers/customer_details.controller.dart';
 

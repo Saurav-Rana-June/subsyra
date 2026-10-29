@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:subsyra/presentation/customers/controllers/customer_details.controller.dart';
 import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
@@ -20,6 +21,7 @@ class LandingControllerBinding extends Bindings {
     );
     Get.lazyPut<PlanPricingController>(() => PlanPricingController());
     Get.lazyPut<CustomersController>(() => CustomersController());
+    Get.lazyPut<CustomerDetailsController>(() => CustomerDetailsController());
   }
 }
 
