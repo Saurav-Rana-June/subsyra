@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
+import 'package:subsyra/presentation/customers/customers.screen.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/landing/landing.screen.dart';
@@ -20,6 +22,7 @@ void main() {
     landingController = Get.put<LandingController>(LandingController());
     Get.put<DashboardController>(DashboardController());
     Get.put<SubscriptionsController>(SubscriptionsController());
+    Get.put<CustomersController>(CustomersController());
   });
 
   tearDown(() {
@@ -89,8 +92,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(landingController.currentTitle, 'Customers');
-      expect(find.text('View subscriber profiles, payment histories, active cards, and customer lifecycles.'),
-          findsOneWidget);
+      expect(find.byType(CustomersScreen), findsOneWidget);
+      expect(find.text('Search name, email or mobile'), findsOneWidget);
 
       // 3. Navigate to Invoices
       landingController.onNavigate(Routes.invoices);

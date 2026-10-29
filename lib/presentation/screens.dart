@@ -9,4 +9,6 @@ export 'subscriptions/controllers/add_subscription.controller.dart';
 export 'subscriptions/controllers/subscription_details.controller.dart';
 export 'planPricing/plan_pricing.screen.dart';
 export 'planPricing/controllers/plan_pricing.controller.dart';
+export 'customers/customers.screen.dart';
+export 'customers/controllers/customers.controller.dart';
 

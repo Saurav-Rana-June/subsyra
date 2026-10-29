@@ -1,5 +1,5 @@
 ---
-description: Clean Code UI Pattern — Strict UI & Controller separation with reusable helper methods and zero hardcoded theme configs
+description: Clean Code UI Pattern — Strict UI & Controller separation with reusable helper methods, zero duplicate widgets, and zero hardcoded theme configs
 globs:
   - lib/presentation/**/*.dart
 alwaysApply: true
@@ -7,11 +7,33 @@ alwaysApply: true
 
 # Screen Clean Code & Architecture Rule
 
-Every screen in `lib/presentation/` must adhere to this clean code pattern, establishing strict separation of concerns between UI composition and business/presentation logic, while ensuring the entire visual appearance of the application is driven from the top-level theme system.
+Every screen in `lib/presentation/` must adhere to this clean code pattern, establishing strict separation of concerns between UI composition and business/presentation logic, while ensuring the entire visual appearance of the application is driven from the top-level theme system and centralized reusable widget catalog.
 
 ---
 
-## 1. Strict UI vs. Controller Separation
+## 1. Reusable Component First (Zero Duplication Rule)
+
+> [!IMPORTANT]
+> **Always look in `lib/presentation/widgets/` (`@widgets`) before implementing any UI component.**
+> Before creating any new UI element in any screen, view, dialog, or drawer:
+> 1. **Check the Catalog First**: Verify whether a component already exists in `lib/presentation/widgets/` (`widgets.dart`):
+>    - **Cards**: `CustomPrimaryCard`, `CustomPlansCard`
+>    - **Filter Tabs & Segmented Controls**: `CustomFilterTabs`, `CustomSegmentTab`
+>    - **Search & Text Inputs**: `CustomSearchBarWidget`, `CustomTextField`
+>    - **Filter Buttons & Dropdowns**: `CustomFilterButton`
+>    - **Action & Overflow Menus**: `CustomMoreActionButton`
+>    - **Buttons**: `CustomPrimaryButton`, `CustomOutlinedButton`, `CustomElevatedButton`, `CustomTextButton`
+>    - **Badges & Status Pills**: `CustomStatusBadge`
+>    - **Info & Alert Banners**: `CustomInfoBanner`
+>    - **Pagination**: `CustomPaginatedNavigationWidget`
+>    - **Avatars & Progress**: `CustomUserAvatar`, `CustomProgressBar`, `CustomTimelineWidget`
+>    - **Modals**: `CustomConfirmationModal`
+> 2. **Never Duplicate Existing Widgets**: If a component already exists in `@widgets`, you **must** use it. Never recreate raw `Container` or `Row` implementations of filter tabs, search bars, filter buttons, badges, or primary cards.
+> 3. **Avoid Boilerplate**: Reusing existing components guarantees theme consistency, responsive adaptability, hover states, and accessibility across all screens without duplicating code.
+
+---
+
+## 2. Strict UI vs. Controller Separation
 
 ### UI Screen Files (`*.screen.dart`)
 - **ONLY Declarative UI**: Screen files must contain only widget composition and layout hierarchy.
@@ -27,7 +49,7 @@ Every screen in `lib/presentation/` must adhere to this clean code pattern, esta
 
 ---
 
-## 2. Decomposition into Small, Focused Helper Methods
+## 3. Decomposition into Small, Focused Helper Methods
 
 The root `build(BuildContext context)` method of any screen must be concise, readable, and structured as high-level assembly:
 1. **Identify Breakpoints / Flags**: Resolve responsive flags (e.g., `final isMobile = AppScale.isMobile;`) at the top of `build()`.
@@ -38,7 +60,7 @@ The root `build(BuildContext context)` method of any screen must be concise, rea
 
 ---
 
-## 3. Zero Hardcoded UI & Theme Configuration (Top-Level Theme Driven)
+## 4. Zero Hardcoded UI & Theme Configuration (Top-Level Theme Driven)
 
 **DO NOT hardcode any raw colors, typography, or UI dimensions directly in UI screen files.**
 The entire app must be configured such that altering [theme.dart](file:///c:/work/MyPersonal/Subsyra_FS/Subsyra/lib/infrastructure/theme/theme.dart) instantly and universally transforms the UI across the whole portal (for re-branding, dark mode switching, and theme tuning) without touching UI files.
@@ -64,7 +86,7 @@ The entire app must be configured such that altering [theme.dart](file:///c:/wor
 
 ---
 
-## 4. Canonical Reference Implementation
+## 5. Canonical Reference Implementation
 
 Follow the structure implemented in [SplashScreen](file:///lib/presentation/splash/splash.screen.dart) and [SplashController](file:///lib/presentation/splash/controllers/splash.controller.dart):
 
@@ -146,8 +168,9 @@ class SplashController extends GetxController
 
 ---
 
-## 5. Checklist for New / Refactored Screens
+## 6. Checklist for New / Refactored Screens
 
+- [ ] **Look in `@widgets` first**: Did you check `lib/presentation/widgets/` and reuse existing UI components (`CustomPrimaryCard`, `CustomFilterTabs`, `CustomSearchBarWidget`, `CustomFilterButton`, `CustomInfoBanner`, `CustomStatusBadge`, `CustomMoreActionButton`, `CustomPaginatedNavigationWidget`, etc.) instead of creating duplicate widgets?
 - [ ] Does `build()` delegate immediately to modular `_build...` helper methods?
 - [ ] Are animations, streams, and state variables driven strictly by the controller?
 - [ ] Are all responsive sizing calculations and asset constants managed in the controller?

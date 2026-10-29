@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
+import 'package:subsyra/presentation/customers/customers.screen.dart';
 import 'package:subsyra/presentation/dashboard/dashboard.screen.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/planPricing/plan_pricing.screen.dart';
@@ -287,6 +289,7 @@ class LandingScreen extends GetView<LandingController> {
     return Obx(() {
       final isSubscriptions =
           controller.currentRoute.value == Routes.subscriptions;
+      final isCustomers = controller.currentRoute.value == Routes.customers;
       final isDetailOrAdd =
           isSubscriptions &&
           Get.isRegistered<SubscriptionsController>() &&
@@ -300,6 +303,9 @@ class LandingScreen extends GetView<LandingController> {
           if (isSubscriptions && !isDetailOrAdd) ...[
             _buildNewSubscriptionButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
+          ] else if (isCustomers) ...[
+            _buildAddCustomerButton(context, isDesktop: isDesktop),
+            const SizedBox(width: 12),
           ] else if (!isSubscriptions && isDesktop) ...[
             _buildSearchInput(context),
             const SizedBox(width: 12),
@@ -310,6 +316,26 @@ class LandingScreen extends GetView<LandingController> {
         ],
       );
     });
+  }
+
+  Widget _buildAddCustomerButton(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
+    return CustomPrimaryButton(
+      text: isDesktop ? 'Add Customer' : null,
+      iconData: LucideIcons.plus,
+      tooltip: isDesktop ? null : 'Add Customer',
+      onPressed: () {
+        if (Get.isRegistered<CustomersController>()) {
+          Get.find<CustomersController>().openRegisterModal();
+        }
+      },
+      backgroundColor: AppColors.primaryDark,
+      foregroundColor: Colors.white,
+      height: 44,
+      padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
+    );
   }
 
   Widget _buildNewSubscriptionButton(
@@ -407,14 +433,7 @@ class LandingScreen extends GetView<LandingController> {
         case Routes.plans:
           return const PlanPricingScreen();
         case Routes.customers:
-          return _buildModulePlaceholder(
-            context,
-            title: 'Customers',
-            icon: LucideIcons.users,
-            description:
-                'View subscriber profiles, payment histories, active cards, and customer lifecycles.',
-            isDesktop: isDesktop,
-          );
+          return const CustomersScreen();
         case Routes.invoices:
           return _buildModulePlaceholder(
             context,

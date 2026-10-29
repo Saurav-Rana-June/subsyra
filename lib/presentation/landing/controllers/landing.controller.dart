@@ -70,6 +70,8 @@ class LandingController extends GetxController {
     switch (route) {
       case Routes.subscriptions:
         return 'Manage your recurring plans, billing cycles, and payment methods.';
+      case Routes.customers:
+        return 'Subscriber profiles, payment methods & history';
       default:
         return null;
     }
