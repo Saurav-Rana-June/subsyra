@@ -5,4 +5,5 @@ export 'splash.controller.binding.dart';
 export 'subscriptions.controller.binding.dart';
 export 'plan_pricing.controller.binding.dart';
 export 'customers.controller.binding.dart';
+export 'invoices.controller.binding.dart';
 

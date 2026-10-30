@@ -82,12 +82,15 @@ class InvoiceViewerWidget extends StatelessWidget {
     this.billedToEmail,
     this.issuedDate,
     this.dueDate,
+    this.metadataDetails,
     this.lineItems,
     this.summaryRows,
     this.paidLabel,
     this.onClose,
     this.onPrint,
     this.onDownloadPdf,
+    this.onMarkAsPaid,
+    this.onVoidInvoice,
     this.width = 480.0,
   });
 
@@ -121,6 +124,9 @@ class InvoiceViewerWidget extends StatelessWidget {
   /// Due date string.
   final String? dueDate;
 
+  /// Key-value metadata rows (e.g. Billing reason, Subscription ID, Payment).
+  final Map<String, String>? metadataDetails;
+
   /// Itemized line items list.
   final List<CustomLedgerLineItem>? lineItems;
 
@@ -138,6 +144,12 @@ class InvoiceViewerWidget extends StatelessWidget {
 
   /// Callback when the Download PDF button is pressed.
   final VoidCallback? onDownloadPdf;
+
+  /// Callback when Mark as Paid button is pressed.
+  final VoidCallback? onMarkAsPaid;
+
+  /// Callback when Void Invoice button is pressed.
+  final VoidCallback? onVoidInvoice;
 
   /// Drawer width constraint (defaults to 480.0).
   final double width;
@@ -210,24 +222,57 @@ class InvoiceViewerWidget extends StatelessWidget {
           ),
         ],
       ),
-      footer: Row(
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: CustomOutlinedButton(
-              text: 'Print',
-              height: 48,
-              onPressed: onPrint,
+          if (onMarkAsPaid != null || onVoidInvoice != null) ...[
+            Row(
+              children: [
+                if (onMarkAsPaid != null)
+                  Expanded(
+                    child: CustomOutlinedButton(
+                      text: 'Mark as Paid',
+                      height: 48,
+                      onPressed: onMarkAsPaid,
+                    ),
+                  ),
+                if (onMarkAsPaid != null && onVoidInvoice != null)
+                  const SizedBox(width: 12),
+                if (onVoidInvoice != null)
+                  Expanded(
+                    child: CustomOutlinedButton(
+                      text: 'Void Invoice',
+                      height: 48,
+                      foregroundColor: AppColors.danger,
+                      borderColor: AppColors.lightBorder,
+                      onPressed: onVoidInvoice,
+                    ),
+                  ),
+              ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: CustomPrimaryButton(
-              text: 'Download PDF',
-              height: 48,
-              backgroundColor: AppColors.primaryDark,
-              foregroundColor: Colors.white,
-              onPressed: onDownloadPdf,
-            ),
+            const SizedBox(height: 12),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: CustomOutlinedButton(
+                  text: 'Print',
+                  height: 48,
+                  onPressed: onPrint,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: CustomPrimaryButton(
+                  text: 'Download PDF',
+                  height: 48,
+                  backgroundColor: AppColors.primaryDark,
+                  foregroundColor: Colors.white,
+                  onPressed: onDownloadPdf,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -304,7 +349,48 @@ class InvoiceViewerWidget extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
+
+          // Metadata Details Box
+          if (metadataDetails != null && metadataDetails!.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.lightInputBackground,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: metadataDetails!.entries.map((e) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          e.key,
+                          style: AppTypography.r13.copyWith(
+                            color: AppColors.textSecondaryLight,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            e.value,
+                            textAlign: TextAlign.right,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.r13.copyWith(
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
 
           // Ledger Card
           if (effectiveLines.isNotEmpty || effectiveSummary.isNotEmpty) ...[

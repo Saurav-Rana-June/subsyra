@@ -7,6 +7,8 @@ import 'package:subsyra/presentation/customers/controllers/customer_details.cont
 import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
 import 'package:subsyra/presentation/customers/customers.screen.dart';
 import 'package:subsyra/presentation/dashboard/dashboard.screen.dart';
+import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
+import 'package:subsyra/presentation/invoices/invoices.screen.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/planPricing/plan_pricing.screen.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
@@ -353,6 +355,7 @@ class LandingScreen extends GetView<LandingController> {
       final isSubscriptions =
           controller.currentRoute.value == Routes.subscriptions;
       final isCustomers = controller.currentRoute.value == Routes.customers;
+      final isInvoices = controller.currentRoute.value == Routes.invoices;
       final isDetailOrAdd =
           isSubscriptions &&
           Get.isRegistered<SubscriptionsController>() &&
@@ -375,6 +378,9 @@ class LandingScreen extends GetView<LandingController> {
           ] else if (isCustomers) ...[
             _buildAddCustomerButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
+          ] else if (isInvoices) ...[
+            _buildInvoicesTopbarActions(context, isDesktop: isDesktop),
+            const SizedBox(width: 12),
           ] else if (!isSubscriptions && isDesktop) ...[
             _buildSearchInput(context),
             const SizedBox(width: 12),
@@ -385,6 +391,57 @@ class LandingScreen extends GetView<LandingController> {
         ],
       );
     });
+  }
+
+  Widget _buildInvoicesTopbarActions(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
+    final invController = Get.isRegistered<InvoicesController>()
+        ? Get.find<InvoicesController>()
+        : null;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isDesktop && invController != null) ...[
+          Obx(
+            () => CustomFilterButton<String>(
+              label: invController.selectedDateRange.value,
+              icon: LucideIcons.calendar,
+              height: 44,
+              items: const [
+                'Last 30 Days',
+                'This Month',
+                'Previous Month',
+                'All Time',
+              ],
+              onSelected: invController.onDateRange,
+            ),
+          ),
+          const SizedBox(width: 12),
+        ],
+        CustomOutlinedButton(
+          text: isDesktop ? 'Export CSV' : null,
+          iconData: LucideIcons.download,
+          tooltip: isDesktop ? null : 'Export CSV',
+          height: 44,
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 16 : 12),
+          onPressed: () => invController?.exportCsv(),
+        ),
+        const SizedBox(width: 12),
+        CustomPrimaryButton(
+          text: isDesktop ? 'Create Manual Invoice' : null,
+          iconData: LucideIcons.plus,
+          tooltip: isDesktop ? null : 'Create Manual Invoice',
+          backgroundColor: AppColors.primaryDark,
+          foregroundColor: Colors.white,
+          height: 44,
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
+          onPressed: () => invController?.createManualInvoice(),
+        ),
+      ],
+    );
   }
 
   Widget _buildEditProfileButton(
@@ -523,14 +580,7 @@ class LandingScreen extends GetView<LandingController> {
         case Routes.customers:
           return const CustomersScreen();
         case Routes.invoices:
-          return _buildModulePlaceholder(
-            context,
-            title: 'Invoices',
-            icon: LucideIcons.fileText,
-            description:
-                'Track issued invoices, tax breakdown receipts, overdue notices, and automated reminders.',
-            isDesktop: isDesktop,
-          );
+          return const InvoicesScreen();
         case Routes.payments:
           return _buildModulePlaceholder(
             context,

@@ -13,4 +13,6 @@ export 'customers/customers.screen.dart';
 export 'customers/controllers/customers.controller.dart';
 export 'customers/view/customer_details.view.dart';
 export 'customers/controllers/customer_details.controller.dart';
+export 'invoices/invoices.screen.dart';
+export 'invoices/controllers/invoices.controller.dart';
 

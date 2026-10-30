@@ -72,6 +72,8 @@ class LandingController extends GetxController {
         return 'Manage your recurring plans, billing cycles, and payment methods.';
       case Routes.customers:
         return 'Subscriber profiles, payment methods & history';
+      case Routes.invoices:
+        return 'Issued invoices, tax receipts & overdue items';
       default:
         return null;
     }
