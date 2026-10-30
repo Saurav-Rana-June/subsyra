@@ -616,15 +616,28 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
       backgroundColor: theme.colorScheme.surface,
       borderColor: theme.colorScheme.outline,
       borderRadius: BorderRadius.circular(AppRadius.card),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Invoices Table Header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            decoration: BoxDecoration(
+      child: CustomPaginatedTable(
+        minTableWidth: 580.0,
+        showFooter: false,
+        columns: const [
+          CustomTableColumn(label: 'Invoice', flex: 14),
+          CustomTableColumn(label: 'Date', flex: 10),
+          CustomTableColumn(label: 'Amount', flex: 10),
+          CustomTableColumn(label: 'Status', flex: 10),
+          CustomTableColumn(
+            label: 'Receipt',
+            flex: 6,
+            alignment: Alignment.centerRight,
+            headerAlignment: TextAlign.right,
+          ),
+        ],
+        rows: mockInvoices.map((inv) {
+          return Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: const BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: theme.colorScheme.outline),
+                bottom: BorderSide(color: AppColors.lightBorderSubtle),
               ),
             ),
             child: Row(
@@ -632,36 +645,41 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                 Expanded(
                   flex: 14,
                   child: Text(
-                    'Invoice',
-                    style: AppTypography.r12.copyWith(
-                      color: AppColors.textSecondaryLight,
+                    inv.id,
+                    style: AppTypography.r13.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ),
                 Expanded(
                   flex: 10,
                   child: Text(
-                    'Date',
-                    style: AppTypography.r12.copyWith(
-                      color: AppColors.textSecondaryLight,
+                    inv.date,
+                    style: AppTypography.r13.copyWith(
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ),
                 Expanded(
                   flex: 10,
                   child: Text(
-                    'Amount',
-                    style: AppTypography.r12.copyWith(
-                      color: AppColors.textSecondaryLight,
+                    inv.amount,
+                    style: AppTypography.r13.copyWith(
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ),
                 Expanded(
                   flex: 10,
-                  child: Text(
-                    'Status',
-                    style: AppTypography.r12.copyWith(
-                      color: AppColors.textSecondaryLight,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: CustomStatusBadge.success(
+                      label: inv.status,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
                     ),
                   ),
                 ),
@@ -669,95 +687,27 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                   flex: 6,
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: Text(
-                      'Receipt',
-                      style: AppTypography.r12.copyWith(
-                        color: AppColors.textSecondaryLight,
+                    child: IconButton(
+                      icon: const Icon(LucideIcons.download, size: 18),
+                      color: theme.colorScheme.onSurface,
+                      tooltip: 'Download receipt',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
                       ),
+                      splashRadius: 22,
+                      onPressed: () =>
+                          controller.onViewInvoicesForItem(subscription),
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-
-          // Invoices Table Rows
-          ...mockInvoices.map((inv) {
-            return Container(
-              constraints: const BoxConstraints(minHeight: 56),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: AppColors.lightBorderSubtle),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 14,
-                    child: Text(
-                      inv.id,
-                      style: AppTypography.r13.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 10,
-                    child: Text(
-                      inv.date,
-                      style: AppTypography.r13.copyWith(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 10,
-                    child: Text(
-                      inv.amount,
-                      style: AppTypography.r13.copyWith(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 10,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: CustomStatusBadge.success(
-                        label: inv.status,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 6,
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: IconButton(
-                        icon: const Icon(LucideIcons.download, size: 18),
-                        color: theme.colorScheme.onSurface,
-                        tooltip: 'Download receipt',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
-                        ),
-                        splashRadius: 22,
-                        onPressed: () =>
-                            controller.onViewInvoicesForItem(subscription),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
+          );
+        }).toList(),
+        currentPage: 0,
+        totalPages: 0,
       ),
     );
   }

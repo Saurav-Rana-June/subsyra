@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -820,154 +818,99 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
               ),
             ),
           ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final tableWidth = math.max(constraints.maxWidth, 720.0);
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: tableWidth,
-                  child: Column(
-                    children: [
-                      // Table Header
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: AppColors.lightBorder),
+          CustomPaginatedTable(
+            minTableWidth: 720.0,
+            showFooter: false,
+            columns: const [
+              CustomTableColumn(label: 'Subscription', flex: 14),
+              CustomTableColumn(label: 'Billing', flex: 10),
+              CustomTableColumn(label: 'Period', flex: 15),
+              CustomTableColumn(
+                label: 'Status',
+                flex: 10,
+                alignment: Alignment.centerRight,
+                headerAlignment: TextAlign.right,
+              ),
+            ],
+            rows: history.asMap().entries.map((entry) {
+              final h = entry.value;
+              final isLast = entry.key == history.length - 1;
+              return Container(
+                constraints: const BoxConstraints(minHeight: 60),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  border: isLast
+                      ? null
+                      : const Border(
+                          bottom: BorderSide(
+                            color: AppColors.lightBorderSubtle,
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: 14,
-                              child: Text(
-                                'Subscription',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 14,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            h.plan,
+                            style: AppTypography.r13.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textPrimaryLight,
                             ),
-                            Expanded(
-                              flex: 10,
-                              child: Text(
-                                'Billing',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
+                          ),
+                          Text(
+                            h.id,
+                            style: AppTypography.r12.copyWith(
+                              color: AppColors.textSecondaryLight,
                             ),
-                            Expanded(
-                              flex: 15,
-                              child: Text(
-                                'Period',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 10,
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  'Status',
-                                  style: AppTypography.r12.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      flex: 10,
+                      child: Text(
+                        h.billing,
+                        style: AppTypography.r13.copyWith(
+                          color: AppColors.textPrimaryLight,
                         ),
                       ),
-
-                      // History Rows
-                      ...history.asMap().entries.map((entry) {
-                        final h = entry.value;
-                        final isLast = entry.key == history.length - 1;
-                        return Container(
-                          constraints: const BoxConstraints(minHeight: 60),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            border: isLast
-                                ? null
-                                : const Border(
-                                    bottom: BorderSide(
-                                      color: AppColors.lightBorderSubtle,
-                                    ),
-                                  ),
+                    ),
+                    Expanded(
+                      flex: 15,
+                      child: Text(
+                        h.period,
+                        style: AppTypography.r13.copyWith(
+                          color: AppColors.textPrimaryLight,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 10,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: CustomStatusBadge(
+                          label: h.status,
+                          backgroundColor: h.backgroundColor,
+                          textColor: h.foregroundColor,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 14,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      h.plan,
-                                      style: AppTypography.r13.copyWith(
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.textPrimaryLight,
-                                      ),
-                                    ),
-                                    Text(
-                                      h.id,
-                                      style: AppTypography.r12.copyWith(
-                                        color: AppColors.textSecondaryLight,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Expanded(
-                                flex: 10,
-                                child: Text(
-                                  h.billing,
-                                  style: AppTypography.r13.copyWith(
-                                    color: AppColors.textPrimaryLight,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 15,
-                                child: Text(
-                                  h.period,
-                                  style: AppTypography.r13.copyWith(
-                                    color: AppColors.textPrimaryLight,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 10,
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: CustomStatusBadge(
-                                    label: h.status,
-                                    backgroundColor: h.backgroundColor,
-                                    textColor: h.foregroundColor,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               );
-            },
+            }).toList(),
+            currentPage: 0,
+            totalPages: 0,
           ),
         ],
       ),
@@ -996,298 +939,216 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
               ),
             ),
           ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final tableWidth = math.max(constraints.maxWidth, 980.0);
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: tableWidth,
-                  child: Column(
-                    children: [
-                      // Table Header
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: AppColors.lightBorder),
+          CustomPaginatedTable(
+            minTableWidth: 980.0,
+            showFooter: false,
+            columns: const [
+              CustomTableColumn(label: 'Invoice', flex: 14),
+              CustomTableColumn(label: 'Issued / Due', flex: 12),
+              CustomTableColumn(
+                label: 'Subtotal',
+                flex: 10,
+                headerAlignment: TextAlign.right,
+              ),
+              CustomTableColumn(
+                label: 'Tax (18%)',
+                flex: 10,
+                headerAlignment: TextAlign.right,
+              ),
+              CustomTableColumn(
+                label: 'Total',
+                flex: 10,
+                headerAlignment: TextAlign.right,
+              ),
+              CustomTableColumn(
+                label: 'Status',
+                flex: 11,
+                padding: EdgeInsets.only(left: 12),
+              ),
+              CustomTableColumn(
+                label: 'Actions',
+                fixedWidth: 140,
+                alignment: Alignment.centerRight,
+              ),
+            ],
+            rows: invoices.asMap().entries.map((entry) {
+              final inv = entry.value;
+              final isLast = entry.key == invoices.length - 1;
+              return Container(
+                constraints: const BoxConstraints(minHeight: 68),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  border: isLast
+                      ? null
+                      : const Border(
+                          bottom: BorderSide(
+                            color: AppColors.lightBorderSubtle,
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: 14,
-                              child: Text(
-                                'Invoice',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
+                ),
+                child: Row(
+                  children: [
+                    // Number & Paid Label
+                    Expanded(
+                      flex: 14,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            inv.number,
+                            style: AppTypography.r13.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textPrimaryLight,
                             ),
-                            Expanded(
-                              flex: 12,
-                              child: Text(
-                                'Issued / Due',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
+                          ),
+                          Text(
+                            inv.paidLabel,
+                            style: AppTypography.r12.copyWith(
+                              color: AppColors.textSecondaryLight,
                             ),
-                            Expanded(
-                              flex: 10,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 20),
-                                child: Text(
-                                  'Subtotal',
-                                  textAlign: TextAlign.right,
-                                  style: AppTypography.r12.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Issued / Due
+                    Expanded(
+                      flex: 12,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            inv.issued,
+                            style: AppTypography.r13.copyWith(
+                              color: AppColors.textPrimaryLight,
                             ),
-                            Expanded(
-                              flex: 10,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 20),
-                                child: Text(
-                                  'Tax (18%)',
-                                  textAlign: TextAlign.right,
-                                  style: AppTypography.r12.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ),
+                          ),
+                          Text(
+                            'Due ${inv.due}',
+                            style: AppTypography.r12.copyWith(
+                              color: AppColors.textSecondaryLight,
                             ),
-                            Expanded(
-                              flex: 10,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 24),
-                                child: Text(
-                                  'Total',
-                                  textAlign: TextAlign.right,
-                                  style: AppTypography.r12.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 11,
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 12),
-                                child: Text(
-                                  'Status',
-                                  style: AppTypography.r12.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(
-                              width: 140,
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  'Actions',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondaryLight,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Subtotal
+                    Expanded(
+                      flex: 10,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 20),
+                        child: Text(
+                          inv.subtotalFormatted,
+                          textAlign: TextAlign.right,
+                          style: AppTypography.r13.copyWith(
+                            color: AppColors.textPrimaryLight,
+                          ),
                         ),
                       ),
+                    ),
 
-                      // Invoice Rows
-                      ...invoices.asMap().entries.map((entry) {
-                        final inv = entry.value;
-                        final isLast = entry.key == invoices.length - 1;
-                        return Container(
-                          constraints: const BoxConstraints(minHeight: 68),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            border: isLast
-                                ? null
-                                : const Border(
-                                    bottom: BorderSide(
-                                      color: AppColors.lightBorderSubtle,
-                                    ),
-                                  ),
+                    // Tax
+                    Expanded(
+                      flex: 10,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 20),
+                        child: Text(
+                          inv.taxFormatted,
+                          textAlign: TextAlign.right,
+                          style: AppTypography.r13.copyWith(
+                            color: AppColors.textPrimaryLight,
                           ),
-                          child: Row(
-                            children: [
-                              // Number & Paid Label
-                              Expanded(
-                                flex: 14,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      inv.number,
-                                      style: AppTypography.r13.copyWith(
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.textPrimaryLight,
-                                      ),
-                                    ),
-                                    Text(
-                                      inv.paidLabel,
-                                      style: AppTypography.r12.copyWith(
-                                        color: AppColors.textSecondaryLight,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                        ),
+                      ),
+                    ),
 
-                              // Issued / Due
-                              Expanded(
-                                flex: 12,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      inv.issued,
-                                      style: AppTypography.r13.copyWith(
-                                        color: AppColors.textPrimaryLight,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Due ${inv.due}',
-                                      style: AppTypography.r12.copyWith(
-                                        color: AppColors.textSecondaryLight,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // Subtotal
-                              Expanded(
-                                flex: 10,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 20),
-                                  child: Text(
-                                    inv.subtotalFormatted,
-                                    textAlign: TextAlign.right,
-                                    style: AppTypography.r13.copyWith(
-                                      color: AppColors.textPrimaryLight,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              // Tax
-                              Expanded(
-                                flex: 10,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 20),
-                                  child: Text(
-                                    inv.taxFormatted,
-                                    textAlign: TextAlign.right,
-                                    style: AppTypography.r13.copyWith(
-                                      color: AppColors.textPrimaryLight,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              // Total
-                              Expanded(
-                                flex: 10,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 24),
-                                  child: Text(
-                                    inv.totalFormatted,
-                                    textAlign: TextAlign.right,
-                                    style: AppTypography.r13.copyWith(
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.textPrimaryLight,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              // Status Badge
-                              Expanded(
-                                flex: 11,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 12),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: CustomStatusBadge(
-                                      label: inv.status,
-                                      backgroundColor:
-                                          inv.statusBackgroundColor,
-                                      textColor: inv.statusForegroundColor,
-                                      border: inv.statusBorder != null
-                                          ? Border.fromBorderSide(
-                                              inv.statusBorder!,
-                                            )
-                                          : null,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
-                                      ),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              // Action Buttons: PDF + View
-                              SizedBox(
-                                width: 140,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    IconButton(
-                                      constraints: const BoxConstraints(
-                                        minWidth: 36,
-                                        minHeight: 36,
-                                      ),
-                                      padding: const EdgeInsets.all(6),
-                                      icon: const Icon(
-                                        LucideIcons.download,
-                                        size: 16,
-                                      ),
-                                      color: AppColors.textPrimaryLight,
-                                      tooltip: 'Download PDF',
-                                      onPressed: () => controller.showNotice(
-                                        'Downloading ${inv.number} PDF...',
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    CustomOutlinedButton(
-                                      text: 'View',
-                                      height: 36,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                      ),
-                                      fontSize: 12,
-                                      onPressed: () =>
-                                          controller.openInvoiceDrawer(inv),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                    // Total
+                    Expanded(
+                      flex: 10,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 24),
+                        child: Text(
+                          inv.totalFormatted,
+                          textAlign: TextAlign.right,
+                          style: AppTypography.r13.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimaryLight,
                           ),
-                        );
-                      }),
-                    ],
-                  ),
+                        ),
+                      ),
+                    ),
+
+                    // Status Badge
+                    Expanded(
+                      flex: 11,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: CustomStatusBadge(
+                            label: inv.status,
+                            backgroundColor: inv.statusBackgroundColor,
+                            textColor: inv.statusForegroundColor,
+                            border: inv.statusBorder != null
+                                ? Border.fromBorderSide(
+                                    inv.statusBorder!,
+                                  )
+                                : null,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Action Buttons: PDF + View
+                    SizedBox(
+                      width: 140,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 36,
+                            ),
+                            padding: const EdgeInsets.all(6),
+                            icon: const Icon(
+                              LucideIcons.download,
+                              size: 16,
+                            ),
+                            color: AppColors.textPrimaryLight,
+                            tooltip: 'Download PDF',
+                            onPressed: () => controller.showNotice(
+                              'Downloading ${inv.number} PDF...',
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          CustomOutlinedButton(
+                            text: 'View',
+                            height: 36,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                            ),
+                            fontSize: 12,
+                            onPressed: () =>
+                                controller.openInvoiceDrawer(inv),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               );
-            },
+            }).toList(),
+            currentPage: 0,
+            totalPages: 0,
           ),
         ],
       ),
@@ -1316,256 +1177,175 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
               ),
             ),
           ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final tableWidth = math.max(constraints.maxWidth, 1020.0);
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: tableWidth,
-                  child: Column(
-                    children: [
-                      // Table Header
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: AppColors.lightBorder),
+          CustomPaginatedTable(
+            minTableWidth: 1020.0,
+            showFooter: false,
+            columns: const [
+              CustomTableColumn(label: 'Order / Payment ID', flex: 17),
+              CustomTableColumn(
+                label: 'Amount',
+                flex: 11,
+                headerAlignment: TextAlign.right,
+              ),
+              CustomTableColumn(
+                label: 'Method',
+                flex: 11,
+                padding: EdgeInsets.only(left: 16),
+              ),
+              CustomTableColumn(label: 'Status', flex: 10),
+              CustomTableColumn(label: 'Refund', flex: 13),
+              CustomTableColumn(label: 'Date', flex: 10),
+              CustomTableColumn(
+                label: 'Actions',
+                fixedWidth: 140,
+                alignment: Alignment.centerRight,
+              ),
+            ],
+            rows: payments.asMap().entries.map((entry) {
+              final p = entry.value;
+              final isLast = entry.key == payments.length - 1;
+              return Container(
+                constraints: const BoxConstraints(minHeight: 68),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  border: isLast
+                      ? null
+                      : const Border(
+                          bottom: BorderSide(
+                            color: AppColors.lightBorderSubtle,
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: 17,
-                              child: Text(
-                                'Order / Payment ID',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
+                ),
+                child: Row(
+                  children: [
+                    // Order & Payment ID
+                    Expanded(
+                      flex: 17,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            p.orderId,
+                            style: AppTypography.r12.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textPrimaryLight,
                             ),
-                            Expanded(
-                              flex: 11,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 20),
-                                child: Text(
-                                  'Amount',
-                                  textAlign: TextAlign.right,
-                                  style: AppTypography.r12.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ),
+                          ),
+                          Text(
+                            p.paymentId,
+                            style: AppTypography.r12.copyWith(
+                              color: AppColors.textSecondaryLight,
                             ),
-                            Expanded(
-                              flex: 11,
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 16),
-                                child: Text(
-                                  'Method',
-                                  style: AppTypography.r12.copyWith(
-                                    color: AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 10,
-                              child: Text(
-                                'Status',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 13,
-                              child: Text(
-                                'Refund',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 10,
-                              child: Text(
-                                'Date',
-                                style: AppTypography.r12.copyWith(
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(
-                              width: 140,
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  'Actions',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondaryLight,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Amount
+                    Expanded(
+                      flex: 11,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 20),
+                        child: Text(
+                          p.amountFormatted,
+                          textAlign: TextAlign.right,
+                          style: AppTypography.r13.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimaryLight,
+                          ),
                         ),
                       ),
+                    ),
 
-                      // Payment Rows
-                      ...payments.asMap().entries.map((entry) {
-                        final p = entry.value;
-                        final isLast = entry.key == payments.length - 1;
-                        return Container(
-                          constraints: const BoxConstraints(minHeight: 68),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            border: isLast
-                                ? null
-                                : const Border(
-                                    bottom: BorderSide(
-                                      color: AppColors.lightBorderSubtle,
-                                    ),
-                                  ),
+                    // Method
+                    Expanded(
+                      flex: 11,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 16),
+                        child: Text(
+                          p.method,
+                          style: AppTypography.r13.copyWith(
+                            color: AppColors.textPrimaryLight,
                           ),
-                          child: Row(
-                            children: [
-                              // Order & Payment ID
-                              Expanded(
-                                flex: 17,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      p.orderId,
-                                      style: AppTypography.r12.copyWith(
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.textPrimaryLight,
-                                      ),
-                                    ),
-                                    Text(
-                                      p.paymentId,
-                                      style: AppTypography.r12.copyWith(
-                                        color: AppColors.textSecondaryLight,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                        ),
+                      ),
+                    ),
 
-                              // Amount
-                              Expanded(
-                                flex: 11,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 20),
-                                  child: Text(
-                                    p.amountFormatted,
-                                    textAlign: TextAlign.right,
-                                    style: AppTypography.r13.copyWith(
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.textPrimaryLight,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              // Method
-                              Expanded(
-                                flex: 11,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 16),
-                                  child: Text(
-                                    p.method,
-                                    style: AppTypography.r13.copyWith(
-                                      color: AppColors.textPrimaryLight,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              // Status
-                              Expanded(
-                                flex: 10,
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: CustomStatusBadge(
-                                    label: p.status,
-                                    backgroundColor: p.statusBackgroundColor,
-                                    textColor: p.statusForegroundColor,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                ),
-                              ),
-
-                              // Refund Badge
-                              Expanded(
-                                flex: 13,
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: CustomStatusBadge(
-                                    label: p.refundLabel,
-                                    backgroundColor: p.refundBackgroundColor,
-                                    textColor: p.refundForegroundColor,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                ),
-                              ),
-
-                              // Date
-                              Expanded(
-                                flex: 10,
-                                child: Text(
-                                  p.date,
-                                  style: AppTypography.r12.copyWith(
-                                    color: AppColors.textPrimaryLight,
-                                  ),
-                                ),
-                              ),
-
-                              // Action: Issue Refund
-                              SizedBox(
-                                width: 140,
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: p.canRefund
-                                      ? CustomOutlinedButton(
-                                          text: 'Issue Refund',
-                                          height: 36,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                          ),
-                                          fontSize: 12,
-                                          foregroundColor: AppColors.danger,
-                                          borderColor: AppColors.lightBorder,
-                                          onPressed: () =>
-                                              controller.openRefundModal(p),
-                                        )
-                                      : const SizedBox.shrink(),
-                                ),
-                              ),
-                            ],
+                    // Status
+                    Expanded(
+                      flex: 10,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: CustomStatusBadge(
+                          label: p.status,
+                          backgroundColor: p.statusBackgroundColor,
+                          textColor: p.statusForegroundColor,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
                           ),
-                        );
-                      }),
-                    ],
-                  ),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+
+                    // Refund Badge
+                    Expanded(
+                      flex: 13,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: CustomStatusBadge(
+                          label: p.refundLabel,
+                          backgroundColor: p.refundBackgroundColor,
+                          textColor: p.refundForegroundColor,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+
+                    // Date
+                    Expanded(
+                      flex: 10,
+                      child: Text(
+                        p.date,
+                        style: AppTypography.r12.copyWith(
+                          color: AppColors.textPrimaryLight,
+                        ),
+                      ),
+                    ),
+
+                    // Action: Issue Refund
+                    SizedBox(
+                      width: 140,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: p.canRefund
+                            ? CustomOutlinedButton(
+                                text: 'Issue Refund',
+                                height: 36,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                fontSize: 12,
+                                foregroundColor: AppColors.danger,
+                                borderColor: AppColors.lightBorder,
+                                onPressed: () =>
+                                    controller.openRefundModal(p),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
+                  ],
                 ),
               );
-            },
+            }).toList(),
+            currentPage: 0,
+            totalPages: 0,
           ),
         ],
       ),

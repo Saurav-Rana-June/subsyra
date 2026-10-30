@@ -458,120 +458,31 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                const minTableWidth = 960.0;
-                final tableWidth = constraints.maxWidth > minTableWidth
-                    ? constraints.maxWidth
-                    : minTableWidth;
-
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SizedBox(
-                    width: tableWidth,
-                    child: Column(
-                      children: [
-                        _buildTableHeader(context),
-                        if (rows.isEmpty)
-                          _buildEmptyState(context)
-                        else
-                          ...rows.map((item) => _buildTableRow(context, item)),
-                      ],
-                    ),
-                  ),
-                );
-              },
+            CustomPaginatedTable(
+              minTableWidth: 960.0,
+              columns: const [
+                CustomTableColumn(label: 'Subscription', flex: 15),
+                CustomTableColumn(label: 'Customer', flex: 13),
+                CustomTableColumn(label: 'Billing', flex: 10),
+                CustomTableColumn(label: 'Current cycle', flex: 15),
+                CustomTableColumn(label: 'Status', flex: 12),
+                CustomTableColumn(label: 'Auto-renew', flex: 11),
+                CustomTableColumn(
+                  label: 'Actions',
+                  flex: 16,
+                  headerAlignment: TextAlign.right,
+                ),
+              ],
+              rows: rows.map((item) => _buildTableRow(context, item)).toList(),
+              currentPage: controller.currentPage.value,
+              totalPages: controller.totalPages,
+              emptyState: _buildEmptyState(context),
+              showFooter: false,
             ),
-            const SizedBox(height: 12),
             _buildTableFooter(context, rows.length, totalCount),
           ],
         );
       }),
-    );
-  }
-
-  Widget _buildTableHeader(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: theme.colorScheme.outline, width: 1.0),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 15,
-            child: Text(
-              'Subscription',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 13,
-            child: Text(
-              'Customer',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 10,
-            child: Text(
-              'Billing',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 15,
-            child: Text(
-              'Current cycle',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 12,
-            child: Text(
-              'Status',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 11,
-            child: Text(
-              'Auto-renew',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 16,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Text(
-                  'Actions',
-                  style: AppTypography.r12.copyWith(
-                    color: AppColors.textSecondaryLight,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

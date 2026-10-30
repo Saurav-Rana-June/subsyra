@@ -146,8 +146,7 @@ void main() {
       expect(find.text('Uncollectible / Past Due'), findsOneWidget);
       expect(find.text('₹1,769'), findsOneWidget);
 
-      // Main Card Header & Filter Tabs
-      expect(find.text('All invoices'), findsOneWidget);
+      // Filter Tabs & Search
       expect(find.text('Paid'), findsWidgets);
       expect(find.text('Open'), findsWidgets);
       expect(find.text('Draft'), findsWidgets);

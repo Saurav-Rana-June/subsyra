@@ -253,87 +253,22 @@ class CustomersScreen extends GetView<CustomersController> {
     required String value,
     String? subtext,
   }) {
-    return CustomPrimaryCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row: Icon + Growth Tag (CustomStatusBadge)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.lightBorder, width: 1.0),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  iconData,
-                  size: 18,
-                  color: AppColors.textPrimaryLight,
-                ),
-              ),
-              CustomStatusBadge(
-                label: growthText,
-                backgroundColor: isGrowthPositive
-                    ? AppColors.successContainer
-                    : AppColors.dangerContainer,
-                textColor: isGrowthPositive
-                    ? AppColors.successText
-                    : AppColors.dangerText,
-                borderRadius: BorderRadius.circular(6),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
-
-          // Content: Label + Value
-          Text(
-            title,
-            style: AppTypography.r13.copyWith(
-              color: AppColors.textSecondaryLight,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                value,
-                style: AppTypography.h1.copyWith(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                  color: AppColors.textPrimaryLight,
-                ),
-              ),
-              if (subtext != null) ...[
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    subtext,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.r14.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondaryLight,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
+    return CustomKpiCard(
+      iconData: iconData,
+      badge: CustomStatusBadge(
+        label: growthText,
+        backgroundColor: isGrowthPositive
+            ? AppColors.successContainer
+            : AppColors.dangerContainer,
+        textColor: isGrowthPositive
+            ? AppColors.successText
+            : AppColors.dangerText,
+        borderRadius: BorderRadius.circular(6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       ),
+      title: title,
+      value: value,
+      subValue: subtext,
     );
   }
 
@@ -472,119 +407,33 @@ class CustomersScreen extends GetView<CustomersController> {
     required List<CustomerItem> customers,
     required bool isDesktop,
   }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const minTableWidth = 980.0;
-        final tableWidth = constraints.maxWidth > minTableWidth
-            ? constraints.maxWidth
-            : minTableWidth;
-
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: tableWidth,
-            child: Column(
-              children: [
-                // Table Header
-                _buildTableHeader(context),
-
-                // Table Rows or Empty State
-                if (customers.isEmpty)
-                  _buildEmptyState(context)
-                else
-                  ...customers.map((item) => _buildTableRow(context, item)),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildTableHeader(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.lightBorder)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 22,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Text(
-                'Customer',
-                style: AppTypography.r12.copyWith(
-                  color: AppColors.textSecondaryLight,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 18,
-            child: Text(
-              'Contact',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 10,
-            child: Text(
-              'Role',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 12,
-            child: Text(
-              'Subscription',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 12,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 28),
-              child: Text(
-                'Total spent',
-                textAlign: TextAlign.right,
-                style: AppTypography.r12.copyWith(
-                  color: AppColors.textSecondaryLight,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(
-            width: 80,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: EdgeInsets.only(right: 8),
-                child: Text(
-                  'Actions',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondaryLight,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return CustomPaginatedTable(
+      minTableWidth: 980.0,
+      columns: const [
+        CustomTableColumn(
+          label: 'Customer',
+          flex: 22,
+          padding: EdgeInsets.only(left: 8),
+        ),
+        CustomTableColumn(label: 'Contact', flex: 18),
+        CustomTableColumn(label: 'Role', flex: 10),
+        CustomTableColumn(label: 'Subscription', flex: 12),
+        CustomTableColumn(
+          label: 'Total spent',
+          flex: 12,
+          headerAlignment: TextAlign.right,
+        ),
+        CustomTableColumn(
+          label: 'Actions',
+          fixedWidth: 80,
+          alignment: Alignment.centerRight,
+        ),
+      ],
+      rows: customers.map((item) => _buildTableRow(context, item)).toList(),
+      currentPage: 0,
+      totalPages: 0,
+      emptyState: _buildEmptyState(context),
+      showFooter: false,
     );
   }
 

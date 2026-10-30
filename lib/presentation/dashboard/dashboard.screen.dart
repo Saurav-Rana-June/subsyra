@@ -156,78 +156,15 @@ class DashboardScreen extends GetView<DashboardController> {
   }
 
   Widget _buildKpiCard(BuildContext context, KpiMetricItem item) {
-    return CustomPrimaryCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildKpiCardTop(context, item),
-          const SizedBox(height: 28),
-          Text(
-            item.title,
-            style: AppTypography.r13.copyWith(
-              fontWeight: FontWeight.w400,
-              color: AppColors.textSecondaryLight,
-            ),
-          ),
-          const SizedBox(height: 4),
-          _buildKpiCardValue(context, item),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildKpiCardTop(BuildContext context, KpiMetricItem item) {
     final theme = Theme.of(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outline),
-            borderRadius: BorderRadius.circular(AppRadius.input - 2),
-          ),
-          alignment: Alignment.center,
-          child: Icon(item.icon, size: 18, color: theme.colorScheme.onSurface),
-        ),
-        CustomStatusBadge(
-          label: item.badgeText,
-          backgroundColor: item.badgeBg,
-          textColor: item.badgeFg,
-          fontSize: AppScale.font(11),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildKpiCardValue(BuildContext context, KpiMetricItem item) {
-    final theme = Theme.of(context);
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text(
-            item.mainValue,
-            style: AppTypography.h2.copyWith(
-              fontSize: AppScale.font(28),
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-          if (item.subValue != null)
-            Text(
-              item.subValue!,
-              style: AppTypography.r14.copyWith(
-                fontSize: AppScale.font(15),
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
-        ],
-      ),
+    return CustomKpiCard(
+      icon: Icon(item.icon, size: 18, color: theme.colorScheme.onSurface),
+      badgeText: item.badgeText,
+      badgeBackgroundColor: item.badgeBg,
+      badgeTextColor: item.badgeFg,
+      title: item.title,
+      value: item.mainValue,
+      subValue: item.subValue,
     );
   }
 
