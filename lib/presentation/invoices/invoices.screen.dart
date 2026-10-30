@@ -185,21 +185,6 @@ class InvoicesScreen extends GetView<InvoicesController> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Obx(
-              () => CustomFilterButton<String>(
-                label: controller.selectedDateRange.value,
-                icon: LucideIcons.calendar,
-                height: 44,
-                items: const [
-                  'Last 30 Days',
-                  'This Month',
-                  'Previous Month',
-                  'All Time',
-                ],
-                onSelected: controller.onDateRange,
-              ),
-            ),
-            const SizedBox(width: 12),
             CustomOutlinedButton(
               text: isDesktop ? 'Export CSV' : null,
               iconData: LucideIcons.download,
@@ -324,7 +309,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Filter Bar (Status Tabs + Search Field)
+  // Filter Bar (Status Tabs + Search Field + Date Filter)
   // ---------------------------------------------------------------------------
   Widget _buildFilterBar(BuildContext context, {required bool isDesktop}) {
     return Row(
@@ -334,7 +319,26 @@ class InvoicesScreen extends GetView<InvoicesController> {
         Expanded(child: _buildFilterTabs(context)),
         const SizedBox(width: 16),
         _buildSearchField(context, width: isDesktop ? 280 : 220),
+        const SizedBox(width: 12),
+        _buildDateRangeFilter(context),
       ],
+    );
+  }
+
+  Widget _buildDateRangeFilter(BuildContext context) {
+    return Obx(
+      () => CustomFilterButton<String>(
+        label: controller.selectedDateRange.value,
+        icon: LucideIcons.calendar,
+        height: 44,
+        items: const [
+          'Last 30 Days',
+          'This Month',
+          'Previous Month',
+          'All Time',
+        ],
+        onSelected: controller.onDateRange,
+      ),
     );
   }
 
@@ -353,10 +357,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
       hintText: 'Search INV number, name or email',
       onChanged: controller.onSearch,
       width: width,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 10,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     );
   }
 
@@ -368,63 +369,126 @@ class InvoicesScreen extends GetView<InvoicesController> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: Obx(() {
         final invoices = controller.paginatedInvoices;
+        final totalCount = controller.filteredInvoices.length;
 
-        return CustomPaginatedTable(
-          minTableWidth: 1040.0,
-          columns: const [
-            CustomTableColumn(
-              label: 'Invoice #',
-              flex: 14,
-              padding: EdgeInsets.only(left: 8),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CustomPaginatedTable(
+              minTableWidth: 1040.0,
+              columns: const [
+                CustomTableColumn(
+                  label: 'Invoice #',
+                  flex: 16,
+                  padding: EdgeInsets.only(left: 8),
+                ),
+                CustomTableColumn(label: 'Customer', flex: 26),
+                CustomTableColumn(label: 'Plan', flex: 14),
+                CustomTableColumn(label: 'Date', flex: 14),
+                CustomTableColumn(
+                  label: 'Amount /',
+                  flex: 12,
+                  headerAlignment: TextAlign.right,
+                ),
+                CustomTableColumn(label: ' Status', flex: 13),
+                CustomTableColumn(
+                  label: 'Actions',
+                  fixedWidth: 52,
+                  alignment: Alignment.center,
+                ),
+              ],
+              rows: invoices
+                  .map((inv) => _buildTableRow(context, inv))
+                  .toList(),
+              currentPage: controller.currentPage.value,
+              totalPages: controller.totalPages,
+              emptyState: _buildEmptyState(context),
+              showFooter: false,
             ),
-            CustomTableColumn(label: 'Customer', flex: 20),
-            CustomTableColumn(label: 'Plan', flex: 13),
-            CustomTableColumn(label: 'Reason', flex: 14),
-            CustomTableColumn(label: 'Date', flex: 12),
-            CustomTableColumn(
-              label: 'Amount',
-              flex: 11,
-              headerAlignment: TextAlign.right,
-            ),
-            CustomTableColumn(label: 'Status', flex: 11),
-            CustomTableColumn(
-              label: 'Actions',
-              fixedWidth: 52,
-              alignment: Alignment.center,
-            ),
+            const SizedBox(height: 12),
+            _buildTableFooter(context, invoices.length, totalCount),
           ],
-          rows: invoices.map((inv) => _buildTableRow(context, inv)).toList(),
-          currentPage: controller.currentPage.value,
-          totalPages: controller.totalPages,
-          rangeLabel: controller.rangeLabel,
-          rowsPerPage: controller.rowsPerPage.value,
-          rowsPerPageOptions: const [5, 10, 25],
-          onRowsPerPageChanged: controller.onPageSize,
-          onPageChanged: controller.setPage,
-          onPreviousPage:
-              controller.currentPage.value > 1 ? controller.prevPage : null,
-          onNextPage: controller.currentPage.value < controller.totalPages
-              ? controller.nextPage
-              : null,
-          emptyState: _buildEmptyState(context),
         );
       }),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Table Footer (CustomPaginatedNavigationWidget)
+  // ---------------------------------------------------------------------------
+  Widget _buildTableFooter(BuildContext context, int shown, int total) {
+    final currentPage = controller.currentPage.value;
+    final totalPages = controller.totalPages;
+    final rowsPerPage = controller.rowsPerPage.value;
+
+    final start = total == 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
+    final end = (currentPage * rowsPerPage).clamp(0, total);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 600;
+
+          final paginationControls = CustomPaginatedNavigationWidget(
+            currentPage: currentPage,
+            totalPages: totalPages,
+            onPageChanged: controller.setPage,
+            onPreviousPage: currentPage > 1 ? controller.prevPage : null,
+            onNextPage: currentPage < totalPages ? controller.nextPage : null,
+          );
+
+          if (isCompact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  total == 0
+                      ? 'No invoices'
+                      : 'Showing $start–$end of $total invoices',
+                  style: AppTypography.r12.copyWith(
+                    color: AppColors.textSecondaryLight,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: paginationControls,
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                total == 0
+                    ? 'No invoices'
+                    : 'Showing $start–$end of $total invoices',
+                style: AppTypography.r12.copyWith(
+                  color: AppColors.textSecondaryLight,
+                ),
+              ),
+              paginationControls,
+            ],
+          );
+        },
+      ),
     );
   }
 
   Widget _buildTableRow(BuildContext context, InvoiceItem inv) {
     return Container(
       decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFF0F2F5)),
-        ),
+        border: Border(bottom: BorderSide(color: Color(0xFFF0F2F5))),
       ),
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
           // Invoice # Link
           Expanded(
-            flex: 14,
+            flex: 16,
             child: Padding(
               padding: const EdgeInsets.only(left: 8),
               child: InkWell(
@@ -445,7 +509,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
           // Customer Avatar + Name & Email
           Expanded(
-            flex: 20,
+            flex: 26,
             child: Row(
               children: [
                 CustomUserAvatar(
@@ -487,7 +551,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
           // Plan
           Expanded(
-            flex: 13,
+            flex: 14,
             child: Text(
               inv.plan,
               style: AppTypography.r13.copyWith(
@@ -496,20 +560,9 @@ class InvoicesScreen extends GetView<InvoicesController> {
             ),
           ),
 
-          // Reason
-          Expanded(
-            flex: 14,
-            child: Text(
-              inv.reasonLabel,
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textPrimaryLight,
-              ),
-            ),
-          ),
-
           // Date (Issued + Due)
           Expanded(
-            flex: 12,
+            flex: 14,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -531,7 +584,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
           // Amount
           Expanded(
-            flex: 11,
+            flex: 12,
             child: Align(
               alignment: Alignment.centerRight,
               child: Padding(
@@ -549,7 +602,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
           // Status Badge
           Expanded(
-            flex: 11,
+            flex: 13,
             child: Align(
               alignment: Alignment.centerLeft,
               child: CustomStatusBadge(

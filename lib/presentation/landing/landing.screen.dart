@@ -404,23 +404,6 @@ class LandingScreen extends GetView<LandingController> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (isDesktop && invController != null) ...[
-          Obx(
-            () => CustomFilterButton<String>(
-              label: invController.selectedDateRange.value,
-              icon: LucideIcons.calendar,
-              height: 44,
-              items: const [
-                'Last 30 Days',
-                'This Month',
-                'Previous Month',
-                'All Time',
-              ],
-              onSelected: invController.onDateRange,
-            ),
-          ),
-          const SizedBox(width: 12),
-        ],
         CustomOutlinedButton(
           text: isDesktop ? 'Export CSV' : null,
           iconData: LucideIcons.download,

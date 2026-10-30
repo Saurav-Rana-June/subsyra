@@ -538,6 +538,8 @@ class InvoicesController extends GetxController {
     }
   }
 
+  void previousPage() => prevPage();
+
   void clearFilters() {
     searchQuery.value = '';
     selectedStatusFilter.value = 'All';
