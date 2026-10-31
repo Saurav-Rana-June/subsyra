@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Structured data model representing an invoice for display in [InvoiceViewerWidget].
@@ -324,7 +325,7 @@ class InvoiceViewerWidget extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      effectiveIssued,
+                      AppDateFormat.formatDateFromString(effectiveIssued),
                       style: AppTypography.r13.copyWith(
                         fontWeight: FontWeight.w500,
                       ),
@@ -343,7 +344,7 @@ class InvoiceViewerWidget extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      effectiveDue,
+                      AppDateFormat.formatDateFromString(effectiveDue),
                       style: AppTypography.r13.copyWith(
                         fontWeight: FontWeight.w500,
                       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
 
 /// Customer option model matching the Subsyra backend data model and trial history.
@@ -134,10 +135,12 @@ class AddSubscriptionController extends GetxController {
   // ---------------------------------------------------------------------------
   // Reactive States
   // ---------------------------------------------------------------------------
-  final RxList<CustomerOption> customers =
-      RxList<CustomerOption>(defaultCustomers);
-  final RxList<PlanPricingOption> plans =
-      RxList<PlanPricingOption>(defaultPlans);
+  final RxList<CustomerOption> customers = RxList<CustomerOption>(
+    defaultCustomers,
+  );
+  final RxList<PlanPricingOption> plans = RxList<PlanPricingOption>(
+    defaultPlans,
+  );
 
   final RxInt customerIdx = 0.obs;
   final RxString cadence = 'month'.obs; // 'month' or 'year'
@@ -185,10 +188,8 @@ class AddSubscriptionController extends GetxController {
   // ---------------------------------------------------------------------------
   CustomerOption get currentCustomer => customers[customerIdx.value];
 
-  PlanPricingOption get currentPlan => plans.firstWhere(
-        (p) => p.id == planId.value,
-        orElse: () => plans[1],
-      );
+  PlanPricingOption get currentPlan =>
+      plans.firstWhere((p) => p.id == planId.value, orElse: () => plans[1]);
 
   bool get isMonthly => cadence.value == 'month';
 
@@ -202,7 +203,8 @@ class AddSubscriptionController extends GetxController {
 
   bool get isTrialEligible => hasTrial && !hasRedeemedTrial;
 
-  double get trialDiscount => isTrialEligible ? activeBasePrice.toDouble() : 0.0;
+  double get trialDiscount =>
+      isTrialEligible ? activeBasePrice.toDouble() : 0.0;
 
   double get taxableAmount => activeBasePrice - trialDiscount;
 
@@ -214,23 +216,26 @@ class AddSubscriptionController extends GetxController {
 
   String get renewalDateString {
     // Current date anchor: 27.10.2026
+    final anchor = DateTime(2026, 10, 27);
     if (isTrialEligible) {
-      final day = 27 + currentPlan.trialDays;
-      if (day > 31) {
-        return '${(day - 31).toString().padLeft(2, '0')}.11.2026';
-      }
-      return '${day.toString().padLeft(2, '0')}.11.2026';
+      final renewal = anchor.add(Duration(days: currentPlan.trialDays));
+      return AppDateFormat.formatDate(renewal);
     }
-    return isMonthly ? '27.11.2026' : '27.10.2027';
+    final renewal = isMonthly
+        ? DateTime(anchor.year, anchor.month + 1, anchor.day)
+        : DateTime(anchor.year + 1, anchor.month, anchor.day);
+    return AppDateFormat.formatDate(renewal);
   }
 
   List<CustomerOption> get filteredCustomers {
     final q = customerQuery.value.trim().toLowerCase();
     if (q.isEmpty) return customers;
     return customers
-        .where((c) =>
-            c.name.toLowerCase().contains(q) ||
-            c.company.toLowerCase().contains(q))
+        .where(
+          (c) =>
+              c.name.toLowerCase().contains(q) ||
+              c.company.toLowerCase().contains(q),
+        )
         .toList();
   }
 
@@ -239,10 +244,7 @@ class AddSubscriptionController extends GetxController {
   }
 
   String formatCurrencyNoDecimals(num amount) {
-    return '₹${amount.toInt().toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]},',
-        )}';
+    return '₹${amount.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}';
   }
 
   // ---------------------------------------------------------------------------
@@ -335,9 +337,7 @@ class AddSubscriptionController extends GetxController {
       price: formattedPrice,
       cycle: isTrialEligible
           ? 'Trialing (${currentPlan.trialDays}d)'
-          : (isMonthly
-              ? '27.10.26 → 27.11.26'
-              : '27.10.26 → 27.10.27'),
+          : (isMonthly ? '27.10.26 → 27.11.26' : '27.10.26 → 27.10.27'),
       status: isTrialEligible ? 'Trialing' : 'Active',
       renew: '✓ On',
       renewColor: const Color(0xFF15803D),

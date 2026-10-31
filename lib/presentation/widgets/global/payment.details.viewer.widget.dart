@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Single refund record entry for [PaymentDetailsViewerWidget].
@@ -25,28 +26,7 @@ class PaymentDetailsRefundItem {
 
   String get amountFormatted => '₹${amount.toStringAsFixed(2)}';
 
-  String get dateFormatted {
-    final m = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ][createdAt.month - 1];
-    final day = createdAt.day.toString().padLeft(2, '0');
-    final year = createdAt.year;
-    final hour = createdAt.hour % 12 == 0 ? 12 : createdAt.hour % 12;
-    final minute = createdAt.minute.toString().padLeft(2, '0');
-    final period = createdAt.hour >= 12 ? 'PM' : 'AM';
-    return '$m $day, $year, $hour:$minute $period';
-  }
+  String get dateFormatted => AppDateFormat.formatDateTime(createdAt);
 }
 
 /// Structured data model representing a payment transaction for [PaymentDetailsViewerWidget].
@@ -101,28 +81,7 @@ class PaymentDetailsViewerData {
   String get refundedFormatted => '₹${refundedAmount.toStringAsFixed(2)}';
   String get remainingFormatted => '₹${remainingRefundable.toStringAsFixed(2)}';
 
-  String get dateFormatted {
-    final m = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ][createdAt.month - 1];
-    final day = createdAt.day.toString().padLeft(2, '0');
-    final year = createdAt.year;
-    final hour = createdAt.hour % 12 == 0 ? 12 : createdAt.hour % 12;
-    final minute = createdAt.minute.toString().padLeft(2, '0');
-    final period = createdAt.hour >= 12 ? 'PM' : 'AM';
-    return '$m $day, $year, $hour:$minute $period';
-  }
+  String get dateFormatted => AppDateFormat.formatDateTime(createdAt);
 }
 
 /// Global, reusable payment diagnostic and ledger viewer drawer component.
@@ -277,7 +236,7 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
     final effectiveRefunds = refunds ?? data?.refunds ?? const [];
     final effectiveCurrency = currency ?? data?.currency ?? 'INR';
 
-    final effectiveDateFormatted = _formatDateTime(
+    final effectiveDateFormatted = AppDateFormat.formatDateTime(
       createdAt ?? data?.createdAt,
     );
 
@@ -677,29 +636,5 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
       default:
         return CustomStatusBadge.fromStatus(status);
     }
-  }
-
-  String _formatDateTime(DateTime? dt) {
-    if (dt == null) return '—';
-    final m = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ][dt.month - 1];
-    final day = dt.day.toString().padLeft(2, '0');
-    final year = dt.year;
-    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final minute = dt.minute.toString().padLeft(2, '0');
-    final period = dt.hour >= 12 ? 'PM' : 'AM';
-    return '$m $day, $year, $hour:$minute $period';
   }
 }

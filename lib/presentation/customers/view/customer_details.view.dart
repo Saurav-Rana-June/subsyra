@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/customers/controllers/customer_details.controller.dart';
 import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
@@ -1093,9 +1094,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                             backgroundColor: inv.statusBackgroundColor,
                             textColor: inv.statusForegroundColor,
                             border: inv.statusBorder != null
-                                ? Border.fromBorderSide(
-                                    inv.statusBorder!,
-                                  )
+                                ? Border.fromBorderSide(inv.statusBorder!)
                                 : null,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -1119,10 +1118,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                               minHeight: 36,
                             ),
                             padding: const EdgeInsets.all(6),
-                            icon: const Icon(
-                              LucideIcons.download,
-                              size: 16,
-                            ),
+                            icon: const Icon(LucideIcons.download, size: 16),
                             color: AppColors.textPrimaryLight,
                             tooltip: 'Download PDF',
                             onPressed: () => controller.showNotice(
@@ -1133,12 +1129,9 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                           CustomOutlinedButton(
                             text: 'View',
                             height: 36,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
                             fontSize: 12,
-                            onPressed: () =>
-                                controller.openInvoiceDrawer(inv),
+                            onPressed: () => controller.openInvoiceDrawer(inv),
                           ),
                         ],
                       ),
@@ -1312,7 +1305,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                     Expanded(
                       flex: 10,
                       child: Text(
-                        p.date,
+                        AppDateFormat.formatDateFromString(p.date),
                         style: AppTypography.r12.copyWith(
                           color: AppColors.textPrimaryLight,
                         ),
@@ -1334,8 +1327,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                                 fontSize: 12,
                                 foregroundColor: AppColors.danger,
                                 borderColor: AppColors.lightBorder,
-                                onPressed: () =>
-                                    controller.openRefundModal(p),
+                                onPressed: () => controller.openRefundModal(p),
                               )
                             : const SizedBox.shrink(),
                       ),
@@ -1440,7 +1432,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                         ),
                       ),
                       Text(
-                        '${event.time} · IP ${event.ip}',
+                        '${AppDateFormat.formatDateTimeFromString(event.time)} · IP ${event.ip}',
                         style: AppTypography.r12.copyWith(
                           color: AppColors.textSecondaryLight,
                         ),

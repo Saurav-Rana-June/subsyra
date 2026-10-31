@@ -223,10 +223,7 @@ class CustomerPaymentItem {
     return AppColors.textSecondaryLight;
   }
 
-  CustomerPaymentItem copyWith({
-    double? refundedAmount,
-    String? status,
-  }) {
+  CustomerPaymentItem copyWith({double? refundedAmount, String? status}) {
     return CustomerPaymentItem(
       orderId: orderId,
       paymentId: paymentId,
@@ -386,7 +383,9 @@ class CustomerDetailsController extends GetxController {
     ),
   ].obs;
 
-  final Rx<CustomerInvoiceItem?> selectedInvoice = Rx<CustomerInvoiceItem?>(null);
+  final Rx<CustomerInvoiceItem?> selectedInvoice = Rx<CustomerInvoiceItem?>(
+    null,
+  );
 
   final RxList<CustomerPaymentItem> paymentsList = <CustomerPaymentItem>[
     const CustomerPaymentItem(
@@ -431,29 +430,29 @@ class CustomerDetailsController extends GetxController {
   // Subscription History State
   // ---------------------------------------------------------------------------
   List<CustomerSubscriptionHistoryItem> get subscriptionHistory => [
-        CustomerSubscriptionHistoryItem(
-          plan: 'Enterprise Plan',
-          id: '#SUB-1042',
-          billing: 'Monthly · ₹4,999',
-          period: '10.10.2026 → 10.11.2026',
-          status: subStatus.value,
-          backgroundColor: isSubActive
-              ? AppColors.successContainer
-              : AppColors.lightInputBackground,
-          foregroundColor: isSubActive
-              ? AppColors.successText
-              : AppColors.textSecondaryLight,
-        ),
-        const CustomerSubscriptionHistoryItem(
-          plan: 'Growth Plan',
-          id: '#SUB-0871',
-          billing: 'Monthly · ₹1,499',
-          period: '12.01.2025 → 10.10.2026',
-          status: 'Cancelled',
-          backgroundColor: AppColors.lightInputBackground,
-          foregroundColor: AppColors.textSecondaryLight,
-        ),
-      ];
+    CustomerSubscriptionHistoryItem(
+      plan: 'Enterprise Plan',
+      id: '#SUB-1042',
+      billing: 'Monthly · ₹4,999',
+      period: '10.10.2026 → 10.11.2026',
+      status: subStatus.value,
+      backgroundColor: isSubActive
+          ? AppColors.successContainer
+          : AppColors.lightInputBackground,
+      foregroundColor: isSubActive
+          ? AppColors.successText
+          : AppColors.textSecondaryLight,
+    ),
+    const CustomerSubscriptionHistoryItem(
+      plan: 'Growth Plan',
+      id: '#SUB-0871',
+      billing: 'Monthly · ₹1,499',
+      period: '12.01.2025 → 10.10.2026',
+      status: 'Cancelled',
+      backgroundColor: AppColors.lightInputBackground,
+      foregroundColor: AppColors.textSecondaryLight,
+    ),
+  ];
 
   // ---------------------------------------------------------------------------
   // Activity Events State
@@ -462,7 +461,7 @@ class CustomerDetailsController extends GetxController {
     const CustomerActivityEvent(
       type: 'REFUND_ISSUED',
       dotColor: AppColors.accentOrange,
-      time: '15.10.2026, 11:42',
+      time: '15.10.2026, 11:42 AM',
       ip: '203.0.113.24',
       text: 'Partial refund of ₹1,000.00 issued on pay_Ojm9uE.',
       jsonMetadata:
@@ -471,7 +470,7 @@ class CustomerDetailsController extends GetxController {
     const CustomerActivityEvent(
       type: 'PAYMENT_SUCCESS',
       dotColor: AppColors.successText,
-      time: '10.10.2026, 09:15',
+      time: '10.10.2026, 9:15 AM',
       ip: '203.0.113.7',
       text: 'Payment of ₹5,898.82 received via UPI.',
       jsonMetadata:
@@ -480,7 +479,7 @@ class CustomerDetailsController extends GetxController {
     const CustomerActivityEvent(
       type: 'SUBSCRIPTION_CREATED',
       dotColor: AppColors.infoText,
-      time: '10.10.2026, 09:12',
+      time: '10.10.2026, 9:12 AM',
       ip: '203.0.113.7',
       text: 'Subscribed to Enterprise Plan (monthly).',
       jsonMetadata:
@@ -489,20 +488,18 @@ class CustomerDetailsController extends GetxController {
     const CustomerActivityEvent(
       type: 'PROFILE_UPDATED',
       dotColor: AppColors.primaryDark,
-      time: '02.06.2026, 17:03',
+      time: '02.06.2026, 5:03 PM',
       ip: '203.0.113.7',
       text: 'Address and mobile number were updated.',
-      jsonMetadata:
-          '{\n  "fields": ["address", "mobile_number"]\n}',
+      jsonMetadata: '{\n  "fields": ["address", "mobile_number"]\n}',
     ),
     const CustomerActivityEvent(
       type: 'USER_REGISTERED',
       dotColor: AppColors.textSecondaryLight,
-      time: '12.01.2025, 10:21',
+      time: '12.01.2025, 10:21 AM',
       ip: '198.51.100.12',
       text: 'Customer account created.',
-      jsonMetadata:
-          '{\n  "role": "CUSTOMER",\n  "source": "web"\n}',
+      jsonMetadata: '{\n  "role": "CUSTOMER",\n  "source": "web"\n}',
     ),
   ].obs;
 
@@ -519,7 +516,9 @@ class CustomerDetailsController extends GetxController {
   final RxBool isCancelModalOpen = false.obs;
 
   final RxBool isRefundModalOpen = false.obs;
-  final Rx<CustomerPaymentItem?> activeRefundPayment = Rx<CustomerPaymentItem?>(null);
+  final Rx<CustomerPaymentItem?> activeRefundPayment = Rx<CustomerPaymentItem?>(
+    null,
+  );
   final RxString refundType = 'full'.obs; // 'full' or 'partial'
   final TextEditingController refundAmountController = TextEditingController();
   final TextEditingController refundReasonController = TextEditingController();
@@ -667,7 +666,9 @@ class CustomerDetailsController extends GetxController {
   void openRefundModal(CustomerPaymentItem payment) {
     activeRefundPayment.value = payment;
     refundType.value = 'full';
-    refundAmountController.text = payment.remainingRefundable.toStringAsFixed(2);
+    refundAmountController.text = payment.remainingRefundable.toStringAsFixed(
+      2,
+    );
     refundReasonController.clear();
     refundErrorText.value = '';
     isRefundModalOpen.value = true;
@@ -684,7 +685,9 @@ class CustomerDetailsController extends GetxController {
     if (payment == null) return;
 
     if (type == 'full') {
-      refundAmountController.text = payment.remainingRefundable.toStringAsFixed(2);
+      refundAmountController.text = payment.remainingRefundable.toStringAsFixed(
+        2,
+      );
       refundErrorText.value = '';
     } else {
       refundAmountController.text = '';
@@ -715,7 +718,9 @@ class CustomerDetailsController extends GetxController {
     final newRefunded = payment.refundedAmount + amt;
     final newStatus = newRefunded >= payment.amount ? 'REFUNDED' : 'SUCCESS';
 
-    final index = paymentsList.indexWhere((p) => p.paymentId == payment.paymentId);
+    final index = paymentsList.indexWhere(
+      (p) => p.paymentId == payment.paymentId,
+    );
     if (index != -1) {
       paymentsList[index] = payment.copyWith(
         refundedAmount: newRefunded,
@@ -731,14 +736,17 @@ class CustomerDetailsController extends GetxController {
         dotColor: AppColors.accentOrange,
         time: 'Just now',
         ip: '127.0.0.1',
-        text: '${isFull ? "Full" : "Partial"} refund of ₹${amt.toStringAsFixed(2)} issued on ${payment.paymentId}.',
+        text:
+            '${isFull ? "Full" : "Partial"} refund of ₹${amt.toStringAsFixed(2)} issued on ${payment.paymentId}.',
         jsonMetadata:
             '{\n  "payment_id": "${payment.paymentId}",\n  "refund_type": "${isFull ? "FULL" : "PARTIAL"}",\n  "amount": ${(amt * 100).toInt()},\n  "reason": "${refundReasonController.text.trim()}"\n}',
       ),
     );
 
     isRefundModalOpen.value = false;
-    showNotice('Refund of ₹${amt.toStringAsFixed(2)} issued for ${payment.paymentId}.');
+    showNotice(
+      'Refund of ₹${amt.toStringAsFixed(2)} issued for ${payment.paymentId}.',
+    );
     logger.i('Refund processed: ₹$amt');
   }
 
@@ -753,7 +761,9 @@ class CustomerDetailsController extends GetxController {
     final newRefunded = payment.refundedAmount + amount;
     final newStatus = newRefunded >= payment.amount ? 'REFUNDED' : 'SUCCESS';
 
-    final index = paymentsList.indexWhere((p) => p.paymentId == payment.paymentId);
+    final index = paymentsList.indexWhere(
+      (p) => p.paymentId == payment.paymentId,
+    );
     if (index != -1) {
       paymentsList[index] = payment.copyWith(
         refundedAmount: newRefunded,
@@ -769,14 +779,17 @@ class CustomerDetailsController extends GetxController {
         dotColor: AppColors.accentOrange,
         time: 'Just now',
         ip: '127.0.0.1',
-        text: '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued on ${payment.paymentId}.',
+        text:
+            '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued on ${payment.paymentId}.',
         jsonMetadata:
             '{\n  "payment_id": "${payment.paymentId}",\n  "refund_type": "${isFull ? "FULL" : "PARTIAL"}",\n  "amount": ${(amount * 100).toInt()},\n  "reason": "$reason"\n}',
       ),
     );
 
     isRefundModalOpen.value = false;
-    showNotice('${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued.');
+    showNotice(
+      '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued.',
+    );
     logger.i('Refund processed: ₹$amount');
   }
 
@@ -798,4 +811,3 @@ class CustomerDetailsController extends GetxController {
     }
   }
 }
-

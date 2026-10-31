@@ -80,7 +80,7 @@ class SubscriptionsController extends GetxController {
       customer: 'Northwind Labs',
       cadence: 'Monthly',
       price: '₹4,999 / mo',
-      cycle: '10.10.26 → 10.11.26',
+      cycle: '10.10.2026 → 10.11.2026',
       status: 'Active',
       renew: '✓ On',
       renewColor: AppColors.successText,
@@ -92,7 +92,7 @@ class SubscriptionsController extends GetxController {
       customer: 'Acme Studio',
       cadence: 'Annual',
       price: '₹14,990 / yr',
-      cycle: '24.11.25 → 24.11.26',
+      cycle: '24.11.2025 → 24.11.2026',
       status: 'Active',
       renew: '✓ On',
       renewColor: AppColors.successText,
@@ -104,7 +104,7 @@ class SubscriptionsController extends GetxController {
       customer: 'Brightloop Co.',
       cadence: 'Monthly',
       price: '₹499 / mo',
-      cycle: '22.10.26 → 05.11.26',
+      cycle: '22.10.2026 → 05.11.2026',
       status: 'Trialing',
       renew: '✓ On',
       renewColor: AppColors.successText,
@@ -116,7 +116,7 @@ class SubscriptionsController extends GetxController {
       customer: 'Orbit Health',
       cadence: 'Monthly',
       price: '₹1,499 / mo',
-      cycle: '19.09.26 → 19.10.26',
+      cycle: '19.09.2026 → 19.10.2026',
       status: 'Past Due',
       renew: '✓ On',
       renewColor: AppColors.successText,
@@ -140,9 +140,9 @@ class SubscriptionsController extends GetxController {
       customer: 'Lumen Media',
       cadence: 'Annual',
       price: '₹49,990 / yr',
-      cycle: '12.11.25 → 12.11.26',
+      cycle: '12.11.2025 → 12.11.2026',
       status: 'Cancelled',
-      renew: 'Cancels on 12.11.26',
+      renew: 'Cancels on 12.11.2026',
       renewColor: AppColors.textSecondaryLight,
       action: 'Reactivate',
     ),
@@ -152,7 +152,7 @@ class SubscriptionsController extends GetxController {
       customer: 'Vantage Cloud',
       cadence: 'Monthly',
       price: '₹1,499 / mo',
-      cycle: '30.07.26 → 30.08.26',
+      cycle: '30.07.2026 → 30.08.2026',
       status: 'Expired',
       renew: '—',
       renewColor: AppColors.textSecondaryLight,
@@ -164,7 +164,7 @@ class SubscriptionsController extends GetxController {
       customer: 'Kestrel Analytics',
       cadence: 'Monthly',
       price: '₹499 / mo',
-      cycle: '07.10.26 → 07.11.26',
+      cycle: '07.10.2026 → 07.11.2026',
       status: 'Active',
       renew: '✓ On',
       renewColor: AppColors.successText,
@@ -200,7 +200,9 @@ class SubscriptionsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    subscriptionsList = RxList<SubscriptionItem>(List.from(defaultSubscriptions));
+    subscriptionsList = RxList<SubscriptionItem>(
+      List.from(defaultSubscriptions),
+    );
     searchController.addListener(() {
       searchQuery.value = searchController.text;
       currentPage.value = 1;

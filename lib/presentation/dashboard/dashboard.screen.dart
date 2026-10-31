@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
@@ -338,7 +339,7 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
             Expanded(
               flex: 5,
               child: Text(
-                row.date,
+                AppDateFormat.formatDateFromString(row.date),
                 textAlign: TextAlign.center,
                 style: AppTypography.r12.copyWith(
                   fontWeight: FontWeight.w400,

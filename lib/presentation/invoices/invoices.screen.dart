@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
@@ -567,13 +568,13 @@ class InvoicesScreen extends GetView<InvoicesController> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  inv.issuedDate,
+                  AppDateFormat.formatDateFromString(inv.issuedDate),
                   style: AppTypography.r12.copyWith(
                     color: AppColors.textPrimaryLight,
                   ),
                 ),
                 Text(
-                  'Due ${inv.dueDate}',
+                  'Due ${AppDateFormat.formatDateFromString(inv.dueDate)}',
                   style: AppTypography.r12.copyWith(
                     color: AppColors.textSecondaryLight,
                   ),

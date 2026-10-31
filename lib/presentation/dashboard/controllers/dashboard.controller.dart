@@ -105,56 +105,56 @@ class DashboardController extends GetxController {
   static const List<SubscriptionRow> subscriptionRows = [
     SubscriptionRow(
       name: 'Northwind Labs',
-      date: '25.12.26',
+      date: '25.12.2026',
       status: 'Active',
       bg: Color(0xFFE8F8EE),
       fg: Color(0xFF15803D),
     ),
     SubscriptionRow(
       name: 'Acme Studio',
-      date: '24.11.26',
+      date: '24.11.2026',
       status: 'Active',
       bg: Color(0xFFE8F8EE),
       fg: Color(0xFF15803D),
     ),
     SubscriptionRow(
       name: 'Brightloop Co.',
-      date: '01.11.26',
+      date: '01.11.2026',
       status: 'Renewing',
       bg: Color(0xFFEFF6FF),
       fg: Color(0xFF1D4ED8),
     ),
     SubscriptionRow(
       name: 'Kestrel Analytics',
-      date: '07.12.26',
+      date: '07.12.2026',
       status: 'Active',
       bg: Color(0xFFE8F8EE),
       fg: Color(0xFF15803D),
     ),
     SubscriptionRow(
       name: 'Orbit Health',
-      date: '19.11.26',
+      date: '19.11.2026',
       status: 'Paused',
       bg: Color(0xFFFFF0E6),
       fg: Color(0xFFC2410C),
     ),
     SubscriptionRow(
       name: 'Pinecrest Retail',
-      date: '26.12.26',
+      date: '26.12.2026',
       status: 'Active',
       bg: Color(0xFFE8F8EE),
       fg: Color(0xFF15803D),
     ),
     SubscriptionRow(
       name: 'Lumen Media',
-      date: '12.11.26',
+      date: '12.11.2026',
       status: 'Cancelled',
       bg: Color(0xFFFDE8E8),
       fg: Color(0xFFB91C1C),
     ),
     SubscriptionRow(
       name: 'Vantage Cloud',
-      date: '30.11.26',
+      date: '30.11.2026',
       status: 'Renewing',
       bg: Color(0xFFEFF6FF),
       fg: Color(0xFF1D4ED8),
@@ -171,7 +171,14 @@ class DashboardController extends GetxController {
     StatusBarItem(heightFactor: 0.06, percentage: '6%', label: 'Cancelled'),
   ];
 
-  static const List<String> chartYAxisLabels = ['100', '80', '60', '40', '20', '0'];
+  static const List<String> chartYAxisLabels = [
+    '100',
+    '80',
+    '60',
+    '40',
+    '20',
+    '0',
+  ];
 
   // ---------------------------------------------------------------------------
   // Filter Options Datasets

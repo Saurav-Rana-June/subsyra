@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Single refund entry associated with a payment transaction.
@@ -28,6 +29,8 @@ class PaymentRefundItem {
   final DateTime createdAt;
 
   String get amountFormatted => '₹${amount.toStringAsFixed(2)}';
+
+  String get dateFormatted => AppDateFormat.formatDateTime(createdAt);
 
   String get statusLabel {
     switch (status.toUpperCase()) {
@@ -126,31 +129,9 @@ class PaymentItem {
       remainingRefundable > 0.01;
 
   String get amountFormatted => '₹${amount.toStringAsFixed(2)}';
+  String get dateFormatted => AppDateFormat.formatDateTime(createdAt);
   String get refundedFormatted => '₹${refundedAmount.toStringAsFixed(2)}';
   String get remainingFormatted => '₹${remainingRefundable.toStringAsFixed(2)}';
-
-  String get dateFormatted {
-    final m = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ][createdAt.month - 1];
-    final day = createdAt.day.toString().padLeft(2, '0');
-    final year = createdAt.year;
-    final hour = createdAt.hour % 12 == 0 ? 12 : createdAt.hour % 12;
-    final minute = createdAt.minute.toString().padLeft(2, '0');
-    final period = createdAt.hour >= 12 ? 'PM' : 'AM';
-    return '$m $day, $year, $hour:$minute $period';
-  }
 
   String get statusLabel {
     switch (status.toUpperCase()) {
