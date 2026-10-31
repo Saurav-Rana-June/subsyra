@@ -177,15 +177,18 @@ class InvoiceViewerWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveNumber = invoiceNumber ?? data?.number ?? 'INV-0000-0000';
     final effectiveStatus = status ?? data?.status ?? 'PAID';
-    final effectiveStatusBg = statusBackgroundColor ??
+    final effectiveStatusBg =
+        statusBackgroundColor ??
         data?.statusBackgroundColor ??
         AppColors.successContainer;
-    final effectiveStatusFg = statusForegroundColor ??
+    final effectiveStatusFg =
+        statusForegroundColor ??
         data?.statusForegroundColor ??
         AppColors.successText;
     final effectiveStatusBorder = statusBorder ?? data?.statusBorder;
 
-    final effectiveBilledName = billedToName ?? data?.billedToName ?? 'Customer';
+    final effectiveBilledName =
+        billedToName ?? data?.billedToName ?? 'Customer';
     final effectiveBilledEmail = billedToEmail ?? data?.billedToEmail;
     final effectiveIssued = issuedDate ?? data?.issuedDate;
     final effectiveDue = dueDate ?? data?.dueDate;

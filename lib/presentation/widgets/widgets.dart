@@ -14,6 +14,7 @@ export 'modals/custom.confirmation.modal.dart';
 export 'modals/custom.modal.widget.dart';
 export 'global/invoice.viewer.widget.dart';
 export 'global/issue.refund.modal.widget.dart';
+export 'global/payment.details.viewer.widget.dart';
 export 'navigation/custom.sidebar.widget.dart';
 export 'others/custom.filter.tabs.dart';
 export 'others/custom.info.banner.dart';

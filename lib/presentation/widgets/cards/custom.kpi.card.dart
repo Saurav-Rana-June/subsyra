@@ -146,8 +146,7 @@ class CustomKpiCard extends StatelessWidget {
     final effectiveBorderColor =
         iconBoxBorderColor ?? theme.colorScheme.outline;
     final effectiveBorderRadius =
-        iconBoxBorderRadius ??
-        BorderRadius.circular(AppRadius.input - 2);
+        iconBoxBorderRadius ?? BorderRadius.circular(AppRadius.input - 2);
 
     final child =
         icon ??
@@ -196,9 +195,7 @@ class CustomKpiCard extends StatelessWidget {
 
     final effectiveSubValueStyle =
         subValueStyle ??
-        AppTypography.r14.copyWith(
-          color: AppColors.textSecondaryLight,
-        );
+        AppTypography.r14.copyWith(color: AppColors.textSecondaryLight);
 
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -219,14 +216,12 @@ class CustomKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasIconOrBadge = icon != null || iconData != null ||
-        badge != null || badgeText != null;
+    final hasIconOrBadge =
+        icon != null || iconData != null || badge != null || badgeText != null;
 
     final effectiveTitleStyle =
         titleStyle ??
-        AppTypography.r13.copyWith(
-          color: AppColors.textSecondaryLight,
-        );
+        AppTypography.r13.copyWith(color: AppColors.textSecondaryLight);
 
     return CustomPrimaryCard(
       width: width,

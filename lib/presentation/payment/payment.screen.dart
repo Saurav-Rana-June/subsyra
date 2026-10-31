@@ -689,220 +689,45 @@ class PaymentScreen extends GetView<PaymentController> {
   // Slide-over Diagnostic Drawer
   // ---------------------------------------------------------------------------
   Widget _buildPaymentDetailsDrawer(BuildContext context, PaymentItem p) {
-    return CustomDrawerWidget(
-      width: 500.0,
+    return PaymentDetailsViewerWidget(
+      paymentId: p.id,
+      providerPaymentId: p.providerPaymentId,
+      providerOrderId: p.providerOrderId,
+      subscriptionId: p.subscriptionId,
+      customerName: p.customerName,
+      customerEmail: p.customerEmail,
+      amount: p.amount,
+      currency: p.currency,
+      method: p.method,
+      methodIcon: p.methodIcon,
+      status: p.status,
+      createdAt: p.createdAt,
+      failureReason: p.failureReason,
+      refundedAmount: p.refundedAmount,
+      refunds: p.refunds
+          .map(
+            (r) => PaymentDetailsRefundItem(
+              id: r.id,
+              providerRefundId: r.providerRefundId,
+              amount: r.amount,
+              currency: r.currency,
+              reason: r.reason,
+              status: r.status,
+              createdAt: r.createdAt,
+            ),
+          )
+          .toList(),
       onClose: controller.closePayment,
-      title: p.id,
-      subtitle: 'Transaction Diagnostic & Ledger Details',
-      headerTrailing: _buildStatusBadge(p.status),
-      isScrollable: true,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Amount & Settlement Banner Card
-          CustomPrimaryCard(
-            padding: const EdgeInsets.all(16),
-            backgroundColor: AppColors.lightInputBackground,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'TOTAL PAID AMOUNT',
-                      style: AppTypography.r12.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondaryLight,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      p.amountFormatted,
-                      style: AppTypography.h2.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimaryLight,
-                      ),
-                    ),
-                  ],
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'GATEWAY',
-                      style: AppTypography.r12.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondaryLight,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          LucideIcons.shieldCheck,
-                          size: 14,
-                          color: AppColors.info,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'RAZORPAY',
-                          style: AppTypography.r13.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.info,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Failure Alert Banner (if failed)
-          if (p.failureReason != null) ...[
-            CustomInfoBanner.danger(
-              title: 'Transaction Declined by Gateway',
-              description: p.failureReason,
-            ),
-            const SizedBox(height: 20),
-          ],
-
-          // Gateway References Section
-          _buildDrawerSectionHeader('GATEWAY IDENTIFIERS'),
-          const SizedBox(height: 10),
-          _buildDrawerKeyVal('Provider Payment ID', p.providerPaymentId),
-          _buildDrawerKeyVal('Provider Order ID', p.providerOrderId),
-          _buildDrawerKeyVal('Subscription Reference', p.subscriptionId),
-          _buildDrawerKeyVal('Payment Method', p.method),
-          _buildDrawerKeyVal('Timestamp', p.dateFormatted),
-          const SizedBox(height: 20),
-
-          // Customer Profile Section
-          _buildDrawerSectionHeader('CUSTOMER DETAILS'),
-          const SizedBox(height: 10),
-          _buildDrawerKeyVal('Customer Name', p.customerName),
-          _buildDrawerKeyVal('Customer Email', p.customerEmail),
-          _buildDrawerKeyVal('Billing Currency', p.currency),
-          const SizedBox(height: 20),
-
-          // Refund Ledger (if any)
-          if (p.refunds.isNotEmpty) ...[
-            _buildDrawerSectionHeader('REFUND AUDIT HISTORY'),
-            const SizedBox(height: 10),
-            for (final rfnd in p.refunds)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: CustomPrimaryCard(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            rfnd.providerRefundId,
-                            style: AppTypography.r13.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimaryLight,
-                            ),
-                          ),
-                          CustomStatusBadge.info(
-                            label: '-${rfnd.amountFormatted}',
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        rfnd.reason,
-                        style: AppTypography.r12.copyWith(
-                          color: AppColors.textSecondaryLight,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            const SizedBox(height: 12),
-          ],
-        ],
-      ),
-      footer: Row(
-        children: [
-          if (p.canRefund) ...[
-            Expanded(
-              child: CustomPrimaryButton(
-                text: 'Issue Refund',
-                iconData: LucideIcons.rotateCcw,
-                backgroundColor: AppColors.primaryDark,
-                foregroundColor: Colors.white,
-                onPressed: () {
-                  controller.closePayment();
-                  controller.startRefund(p);
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: CustomOutlinedButton(
-              text: 'Download Receipt',
-              iconData: LucideIcons.download,
-              onPressed: () => controller.downloadReceipt(p),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDrawerSectionHeader(String title) {
-    return Text(
-      title,
-      style: AppTypography.r12.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.6,
-        color: AppColors.textSecondaryLight,
-      ),
-    );
-  }
-
-  Widget _buildDrawerKeyVal(String key, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            key,
-            style: AppTypography.r13.copyWith(
-              color: AppColors.textSecondaryLight,
-            ),
-          ),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.r13.copyWith(
-                fontWeight: FontWeight.w500,
-                color: AppColors.textPrimaryLight,
-              ),
-            ),
-          ),
-        ],
-      ),
+      onIssueRefund: p.canRefund
+          ? () {
+              controller.closePayment();
+              controller.startRefund(p);
+            }
+          : null,
+      onDownloadReceipt: () => controller.downloadReceipt(p),
+      onRetryPayment: p.status == 'FAILED'
+          ? () => controller.retryPayment(p)
+          : null,
     );
   }
 }

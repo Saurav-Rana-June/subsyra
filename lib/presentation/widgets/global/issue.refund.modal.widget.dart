@@ -28,7 +28,8 @@ class RefundPaymentDetails {
   final String? orderId;
 
   /// Remaining balance eligible for a refund.
-  double get remainingRefundable => (amount - refundedAmount).clamp(0.0, double.infinity);
+  double get remainingRefundable =>
+      (amount - refundedAmount).clamp(0.0, double.infinity);
 
   /// Whether any refundable balance remains.
   bool get canRefund => remainingRefundable > 0.001;
@@ -202,7 +203,9 @@ class _IssueRefundModalWidgetState extends State<IssueRefundModalWidget> {
       _isFull = isFull;
       _errorText = '';
       if (isFull) {
-        _amountController.text = _details.remainingRefundable.toStringAsFixed(2);
+        _amountController.text = _details.remainingRefundable.toStringAsFixed(
+          2,
+        );
       } else {
         _amountController.clear();
       }
@@ -420,9 +423,7 @@ class _IssueRefundModalWidgetState extends State<IssueRefundModalWidget> {
             const SizedBox(height: 6),
             Text(
               _errorText,
-              style: AppTypography.r12.copyWith(
-                color: AppColors.danger,
-              ),
+              style: AppTypography.r12.copyWith(color: AppColors.danger),
             ),
           ],
           const SizedBox(height: 16),
@@ -440,4 +441,3 @@ class _IssueRefundModalWidgetState extends State<IssueRefundModalWidget> {
     );
   }
 }
-
