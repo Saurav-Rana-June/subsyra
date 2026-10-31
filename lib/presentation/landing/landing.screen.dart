@@ -9,6 +9,8 @@ import 'package:subsyra/presentation/customers/customers.screen.dart';
 import 'package:subsyra/presentation/dashboard/dashboard.screen.dart';
 import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
 import 'package:subsyra/presentation/invoices/invoices.screen.dart';
+import 'package:subsyra/presentation/payment/controllers/payment.controller.dart';
+import 'package:subsyra/presentation/payment/payment.screen.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/planPricing/plan_pricing.screen.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
@@ -356,6 +358,7 @@ class LandingScreen extends GetView<LandingController> {
           controller.currentRoute.value == Routes.subscriptions;
       final isCustomers = controller.currentRoute.value == Routes.customers;
       final isInvoices = controller.currentRoute.value == Routes.invoices;
+      final isPayments = controller.currentRoute.value == Routes.payments;
       final isDetailOrAdd =
           isSubscriptions &&
           Get.isRegistered<SubscriptionsController>() &&
@@ -380,6 +383,9 @@ class LandingScreen extends GetView<LandingController> {
             const SizedBox(width: 12),
           ] else if (isInvoices) ...[
             _buildInvoicesTopbarActions(context, isDesktop: isDesktop),
+            const SizedBox(width: 12),
+          ] else if (isPayments) ...[
+            _buildPaymentsTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (!isSubscriptions && isDesktop) ...[
             _buildSearchInput(context),
@@ -422,6 +428,29 @@ class LandingScreen extends GetView<LandingController> {
           height: 44,
           padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
           onPressed: () => invController?.createManualInvoice(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPaymentsTopbarActions(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
+    final paymentController = Get.isRegistered<PaymentController>()
+        ? Get.find<PaymentController>()
+        : null;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CustomOutlinedButton(
+          text: isDesktop ? 'Export CSV' : null,
+          iconData: LucideIcons.download,
+          tooltip: isDesktop ? null : 'Export CSV',
+          height: 44,
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 16 : 12),
+          onPressed: () => paymentController?.exportCsv(),
         ),
       ],
     );
@@ -565,14 +594,7 @@ class LandingScreen extends GetView<LandingController> {
         case Routes.invoices:
           return const InvoicesScreen();
         case Routes.payments:
-          return _buildModulePlaceholder(
-            context,
-            title: 'Payments',
-            icon: LucideIcons.creditCard,
-            description:
-                'Audit payment gateway transactions, settlements, chargebacks, and refund records.',
-            isDesktop: isDesktop,
-          );
+          return const PaymentScreen();
         case Routes.analytics:
           return _buildModulePlaceholder(
             context,

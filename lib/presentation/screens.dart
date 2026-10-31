@@ -15,4 +15,6 @@ export 'customers/view/customer_details.view.dart';
 export 'customers/controllers/customer_details.controller.dart';
 export 'invoices/invoices.screen.dart';
 export 'invoices/controllers/invoices.controller.dart';
+export 'payment/payment.screen.dart';
+export 'payment/controllers/payment.controller.dart';
 
