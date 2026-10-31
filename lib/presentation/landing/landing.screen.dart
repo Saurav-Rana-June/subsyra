@@ -11,6 +11,8 @@ import 'package:subsyra/presentation/invoices/controllers/invoices.controller.da
 import 'package:subsyra/presentation/invoices/invoices.screen.dart';
 import 'package:subsyra/presentation/payment/controllers/payment.controller.dart';
 import 'package:subsyra/presentation/payment/payment.screen.dart';
+import 'package:subsyra/presentation/analytics/controllers/analytics.controller.dart';
+import 'package:subsyra/presentation/analytics/analytics.screen.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/planPricing/plan_pricing.screen.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
@@ -249,12 +251,12 @@ class LandingScreen extends GetView<LandingController> {
           );
         }
 
-        final isCustomers =
-            controller.currentRoute.value == Routes.customers;
+        final isCustomers = controller.currentRoute.value == Routes.customers;
         final hasCustomerController =
             isCustomers && Get.isRegistered<CustomersController>();
-        final custController =
-            hasCustomerController ? Get.find<CustomersController>() : null;
+        final custController = hasCustomerController
+            ? Get.find<CustomersController>()
+            : null;
         final selectedCustomer = custController?.selectedCustomer.value;
 
         if (selectedCustomer != null) {
@@ -359,13 +361,15 @@ class LandingScreen extends GetView<LandingController> {
       final isCustomers = controller.currentRoute.value == Routes.customers;
       final isInvoices = controller.currentRoute.value == Routes.invoices;
       final isPayments = controller.currentRoute.value == Routes.payments;
+      final isAnalytics = controller.currentRoute.value == Routes.analytics;
       final isDetailOrAdd =
           isSubscriptions &&
           Get.isRegistered<SubscriptionsController>() &&
           (Get.find<SubscriptionsController>().selectedSubscription.value !=
                   null ||
               Get.find<SubscriptionsController>().isCreatingSubscription.value);
-      final isCustomerDetail = isCustomers &&
+      final isCustomerDetail =
+          isCustomers &&
           Get.isRegistered<CustomersController>() &&
           Get.find<CustomersController>().selectedCustomer.value != null;
 
@@ -386,6 +390,9 @@ class LandingScreen extends GetView<LandingController> {
             const SizedBox(width: 12),
           ] else if (isPayments) ...[
             _buildPaymentsTopbarActions(context, isDesktop: isDesktop),
+            const SizedBox(width: 12),
+          ] else if (isAnalytics) ...[
+            _buildAnalyticsTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (!isSubscriptions && isDesktop) ...[
             _buildSearchInput(context),
@@ -451,6 +458,98 @@ class LandingScreen extends GetView<LandingController> {
           height: 44,
           padding: EdgeInsets.symmetric(horizontal: isDesktop ? 16 : 12),
           onPressed: () => paymentController?.exportCsv(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnalyticsTopbarActions(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
+    final analyticsController = Get.isRegistered<AnalyticsController>()
+        ? Get.find<AnalyticsController>()
+        : null;
+
+    if (analyticsController == null) return const SizedBox.shrink();
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Obx(
+          () => CustomFilterButton<String>(
+            label: analyticsController.selectedRange.value,
+            icon: LucideIcons.calendar,
+            height: 44,
+            items: analyticsController.dateRangeOptions,
+            onSelected: analyticsController.onDateRange,
+          ),
+        ),
+        const SizedBox(width: 12),
+        PopupMenuButton<String>(
+          tooltip: 'Export Report',
+          offset: const Offset(0, 50),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppColors.lightBorder),
+          ),
+          color: Colors.white,
+          elevation: 4,
+          onSelected: (val) {
+            if (val == 'csv') analyticsController.exportCsv();
+            if (val == 'pdf') analyticsController.exportPdf();
+          },
+          itemBuilder: (context) => [
+            const PopupMenuItem<String>(
+              value: 'csv',
+              height: 44,
+              child: Text(
+                'Export as CSV',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF111827),
+                ),
+              ),
+            ),
+            const PopupMenuItem<String>(
+              value: 'pdf',
+              height: 44,
+              child: Text(
+                'Export as PDF',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF111827),
+                ),
+              ),
+            ),
+          ],
+          child: Container(
+            height: 44,
+            padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0A0A0A),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(LucideIcons.download, size: 16, color: Colors.white),
+                if (isDesktop) ...[
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Export Report',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -596,14 +695,7 @@ class LandingScreen extends GetView<LandingController> {
         case Routes.payments:
           return const PaymentScreen();
         case Routes.analytics:
-          return _buildModulePlaceholder(
-            context,
-            title: 'Analytics',
-            icon: LucideIcons.trendingUp,
-            description:
-                'Monitor MRR / ARR growth, cohort retention curves, churn analytics, and forecasts.',
-            isDesktop: isDesktop,
-          );
+          return const AnalyticsScreen();
         case Routes.settings:
           return _buildModulePlaceholder(
             context,

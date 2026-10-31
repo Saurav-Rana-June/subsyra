@@ -1,5 +1,5 @@
----
 description: Clean Code UI Pattern — Strict UI & Controller separation with reusable helper methods, zero duplicate widgets, and zero hardcoded theme configs
+---
 globs:
   - lib/presentation/**/*.dart
 alwaysApply: true

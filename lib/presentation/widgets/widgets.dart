@@ -21,6 +21,7 @@ export 'others/custom.info.banner.dart';
 export 'others/custom.paginated.navigation.widget.dart';
 export 'others/custom.paginated.table.dart';
 export 'others/custom.progress.bar.dart';
+export 'others/custom.stacked.progress.bar.widget.dart';
 export 'others/custom.search.bar.widget.dart';
 export 'others/custom.user.avatar.dart';
 export 'others/custom.timeline.widget.dart';

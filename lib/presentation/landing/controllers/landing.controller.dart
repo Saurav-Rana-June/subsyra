@@ -74,6 +74,8 @@ class LandingController extends GetxController {
         return 'Subscriber profiles, payment methods & history';
       case Routes.invoices:
         return 'Issued invoices, tax receipts & overdue items';
+      case Routes.analytics:
+        return 'Financial & SaaS intelligence overview';
       default:
         return null;
     }
@@ -81,7 +83,6 @@ class LandingController extends GetxController {
 
   /// Current subtitle based on active route
   String? get currentSubtitle => getPageSubtitle(currentRoute.value);
-
 
   /// Callback for support action button
   void onSupportPressed() {

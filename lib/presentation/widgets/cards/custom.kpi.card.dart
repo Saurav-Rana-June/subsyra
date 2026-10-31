@@ -20,6 +20,7 @@ class CustomKpiCard extends StatelessWidget {
     required this.title,
     required this.value,
     this.subValue,
+    this.subtitle,
     this.icon,
     this.iconData,
     this.iconSize,
@@ -38,6 +39,7 @@ class CustomKpiCard extends StatelessWidget {
     this.titleStyle,
     this.valueStyle,
     this.subValueStyle,
+    this.subtitleStyle,
     this.crossAxisAlignment,
     this.backgroundColor,
     this.borderColor,
@@ -55,6 +57,10 @@ class CustomKpiCard extends StatelessWidget {
 
   /// Optional suffix appended to [value] (e.g. " / month").
   final String? subValue;
+
+  /// Optional secondary subtitle displayed underneath the value row
+  /// (e.g. "ARR ₹1,69,44,816", "₹25,800 refunded", "Paying active subscriptions").
+  final String? subtitle;
 
   // ── Icon ─────────────────────────────────────────────────────────────────
 
@@ -119,6 +125,9 @@ class CustomKpiCard extends StatelessWidget {
 
   /// Override text style for [subValue].
   final TextStyle? subValueStyle;
+
+  /// Override text style for [subtitle].
+  final TextStyle? subtitleStyle;
 
   /// Cross-axis alignment of the card column (default: [CrossAxisAlignment.start]).
   final CrossAxisAlignment? crossAxisAlignment;
@@ -254,6 +263,19 @@ class CustomKpiCard extends StatelessWidget {
 
           // Value row
           _buildValueRow(context),
+
+          // Subtitle (below value row)
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle!,
+              style:
+                  subtitleStyle ??
+                  AppTypography.r12.copyWith(
+                    color: AppColors.textSecondaryLight,
+                  ),
+            ),
+          ],
         ],
       ),
     );
