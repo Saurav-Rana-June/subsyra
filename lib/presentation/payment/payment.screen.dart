@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/payment/controllers/payment.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
@@ -17,8 +18,8 @@ import 'package:subsyra/presentation/widgets/widgets.dart';
 /// - [CustomFilterButton] for date range filter.
 /// - [CustomUserAvatar] for customer initials avatar.
 /// - [CustomMoreActionButton] for action popup menus.
-/// - [CustomPaginatedTable] with [CustomPaginatedNavigationWidget] footer.
-/// - [CustomDrawerWidget] for the slide-over transaction diagnostic drawer.
+/// - [CustomPaginatedTable] with pagination navigation footer.
+/// - [PaymentDetailsViewerWidget] for the slide-over transaction diagnostic drawer.
 /// - [IssueRefundModalWidget] for partial & full refund operations.
 /// - [CustomInfoBanner] for notification feedback alerts.
 ///
@@ -150,7 +151,7 @@ class PaymentScreen extends GetView<PaymentController> {
             ),
             const SizedBox(height: 2),
             Text(
-              'Audit payment gateway transactions, settlements & refunds',
+              'Gateway transactions, settlements & refunds',
               style: AppTypography.r12.copyWith(
                 color: AppColors.textSecondaryLight,
               ),
@@ -183,7 +184,14 @@ class PaymentScreen extends GetView<PaymentController> {
       final successfulCount = controller.successfulCount;
       final failedCount = controller.failedCount;
       final refundedVolume = controller.totalRefundedFormatted;
-      final successRate = controller.successPercentage.toStringAsFixed(1);
+      final successRate = controller.successPercentage.toStringAsFixed(0);
+      final failedAtRisk = controller.payments
+          .where((p) => p.status == 'FAILED')
+          .fold(0.0, (sum, p) => sum + p.amount)
+          .round();
+      final refundCount = controller.payments
+          .where((p) => p.status == 'REFUNDED' || p.refundedAmount > 0)
+          .length;
 
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -198,11 +206,13 @@ class PaymentScreen extends GetView<PaymentController> {
             children: [
               CustomKpiCard(
                 width: cardWidth,
-                title: 'Total Volume',
+                title: 'Total Payment Volume',
                 value: volume,
                 iconData: LucideIcons.creditCard,
-                badge: CustomStatusBadge.success(
-                  label: '$successfulCount settled',
+                badge: CustomStatusBadge(
+                  label: '${controller.payments.length} transactions',
+                  backgroundColor: AppColors.lightInputBackground,
+                  textColor: AppColors.textSecondaryLight,
                 ),
               ),
               CustomKpiCard(
@@ -210,30 +220,34 @@ class PaymentScreen extends GetView<PaymentController> {
                 title: 'Successful Payments',
                 value: '$successfulCount',
                 iconData: LucideIcons.checkCircle2,
-                badge: CustomStatusBadge.success(label: '$successRate% rate'),
+                badge: CustomStatusBadge(
+                  label: '$successRate% success rate',
+                  backgroundColor: const Color(0xFFDEF7EC),
+                  textColor: const Color(0xFF03543F),
+                ),
               ),
               CustomKpiCard(
                 width: cardWidth,
                 title: 'Failed Transactions',
                 value: '$failedCount',
-                iconData: LucideIcons.alertTriangle,
-                badge: failedCount > 0
-                    ? CustomStatusBadge.danger(label: '$failedCount failed')
-                    : const CustomStatusBadge(
-                        label: 'All clear',
-                        backgroundColor: AppColors.lightInputBackground,
-                        textColor: AppColors.textSecondaryLight,
-                      ),
+                iconData: LucideIcons.xCircle,
+                badge: CustomStatusBadge(
+                  label: failedCount > 0
+                      ? '₹$failedAtRisk at risk'
+                      : 'All clear',
+                  backgroundColor: const Color(0xFFFDE8E8),
+                  textColor: const Color(0xFFB91C1C),
+                ),
               ),
               CustomKpiCard(
                 width: cardWidth,
                 title: 'Total Refunded',
                 value: refundedVolume,
                 iconData: LucideIcons.rotateCcw,
-                badge: CustomStatusBadge.info(
-                  label: controller.totalRefunded > 0
-                      ? 'Audited'
-                      : 'No refunds',
+                badge: CustomStatusBadge(
+                  label: '$refundCount refunds',
+                  backgroundColor: const Color(0xFFEFF6FF),
+                  textColor: const Color(0xFF1D4ED8),
                 ),
               ),
             ],
@@ -244,7 +258,7 @@ class PaymentScreen extends GetView<PaymentController> {
   }
 
   // ---------------------------------------------------------------------------
-  // Filter Bar (Status Tabs + Search Field + Date Filter)
+  // Filter Bar (Status Tabs + Search Field + Date Filter in Row)
   // ---------------------------------------------------------------------------
   Widget _buildFilterBar(BuildContext context, {required bool isDesktop}) {
     return Row(
@@ -260,6 +274,9 @@ class PaymentScreen extends GetView<PaymentController> {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Date Range Dropdown
+  // ---------------------------------------------------------------------------
   Widget _buildDateRangeFilter(BuildContext context) {
     return Obx(
       () => CustomFilterButton<String>(
@@ -277,6 +294,9 @@ class PaymentScreen extends GetView<PaymentController> {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Filter Tabs
+  // ---------------------------------------------------------------------------
   Widget _buildFilterTabs(BuildContext context) {
     return Obx(
       () => CustomFilterTabs<String>(
@@ -287,9 +307,12 @@ class PaymentScreen extends GetView<PaymentController> {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Search Field
+  // ---------------------------------------------------------------------------
   Widget _buildSearchField(BuildContext context, {required double width}) {
     return CustomSearchBarWidget(
-      hintText: 'Search payment ID, order or customer',
+      hintText: 'Search pay_ ID, order ID or email',
       onChanged: controller.onSearch,
       width: width,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -309,28 +332,21 @@ class PaymentScreen extends GetView<PaymentController> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Paginated Transactions Table
             CustomPaginatedTable(
-              minTableWidth: 1040.0,
+              minTableWidth: 1120.0,
               columns: const [
                 CustomTableColumn(
                   label: 'Payment #',
-                  flex: 16,
+                  flex: 17,
                   padding: EdgeInsets.only(left: 8),
                 ),
-                CustomTableColumn(label: 'Customer', flex: 26),
-                CustomTableColumn(
-                  label: 'Method',
-                  flex: 15,
-                  padding: EdgeInsets.only(right: 16),
-                ),
-                CustomTableColumn(
-                  label: 'Date',
-                  flex: 15,
-                  padding: EdgeInsets.only(left: 8),
-                ),
+                CustomTableColumn(label: 'Customer', flex: 20),
+                CustomTableColumn(label: 'Subscription', flex: 14),
+                CustomTableColumn(label: 'Date', flex: 10),
                 CustomTableColumn(
                   label: 'Amount /',
-                  flex: 12,
+                  flex: 10,
                   headerAlignment: TextAlign.right,
                 ),
                 CustomTableColumn(label: ' Status', flex: 14),
@@ -419,7 +435,15 @@ class PaymentScreen extends GetView<PaymentController> {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Table Row Builder
+  // ---------------------------------------------------------------------------
   Widget _buildTableRow(BuildContext context, PaymentItem p) {
+    final payRef = p.providerPaymentId.isNotEmpty
+        ? p.providerPaymentId
+        : 'Awaiting payment';
+    final hasPayRef = p.providerPaymentId.isNotEmpty;
+
     return Container(
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.lightBorderSubtle)),
@@ -427,101 +451,133 @@ class PaymentScreen extends GetView<PaymentController> {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
-          // Payment # Link
+          // Payment # & Order #
           Expanded(
-            flex: 16,
+            flex: 17,
             child: Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: InkWell(
-                onTap: () => controller.openPayment(p),
-                borderRadius: BorderRadius.circular(4),
-                child: Text(
-                  p.id,
-                  style: AppTypography.r13.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textPrimaryLight,
-                    decoration: TextDecoration.underline,
-                    decorationColor: AppColors.textPrimaryLight,
+              padding: const EdgeInsets.only(left: 8, right: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: () => controller.openPayment(p),
+                    borderRadius: BorderRadius.circular(4),
+                    child: Text(
+                      payRef,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.r12.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: hasPayRef
+                            ? AppColors.textPrimaryLight
+                            : AppColors.textSecondaryLight,
+                        decoration: hasPayRef ? TextDecoration.underline : null,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    p.providerOrderId,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.r12.copyWith(
+                      color: AppColors.textSecondaryLight,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
 
           // Customer Avatar + Name & Email
           Expanded(
-            flex: 26,
-            child: Row(
-              children: [
-                CustomUserAvatar(
-                  name: p.customerName,
-                  size: 36,
-                  borderRadius: BorderRadius.circular(10),
-                  backgroundColor: AppColors.lightInputBackground,
-                  textStyle: AppTypography.r13.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimaryLight,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        p.customerName,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.r13.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimaryLight,
-                        ),
-                      ),
-                      Text(
-                        p.customerEmail,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.r12.copyWith(
-                          color: AppColors.textSecondaryLight,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Payment Method (Name Only, No Icon, with right spacing)
-          Expanded(
-            flex: 15,
+            flex: 20,
             child: Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Text(
-                p.methodName,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.r13.copyWith(
-                  color: AppColors.textPrimaryLight,
-                ),
+              padding: const EdgeInsets.only(right: 8),
+              child: Row(
+                children: [
+                  CustomUserAvatar(
+                    name: p.customerName,
+                    size: 36,
+                    borderRadius: BorderRadius.circular(10),
+                    backgroundColor: AppColors.lightInputBackground,
+                    textStyle: AppTypography.r13.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimaryLight,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          p.customerName,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.r13.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimaryLight,
+                          ),
+                        ),
+                        Text(
+                          p.customerEmail,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.r12.copyWith(
+                            color: AppColors.textSecondaryLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
 
-          // Date (with left spacing)
+          // Subscription ID & Plan Name
           Expanded(
-            flex: 15,
+            flex: 14,
             child: Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Text(
-                p.dateFormatted,
-                style: AppTypography.r12.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
+              padding: const EdgeInsets.only(right: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    p.subscriptionId,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.r12.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimaryLight,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _resolvePlanName(p),
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.r12.copyWith(
+                      color: AppColors.textSecondaryLight,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
 
-          // Amount
+          // Date
           Expanded(
-            flex: 12,
+            flex: 10,
+            child: Text(
+              AppDateFormat.formatDate(p.createdAt),
+              style: AppTypography.r12.copyWith(
+                color: AppColors.textPrimaryLight,
+              ),
+            ),
+          ),
+
+          // Amount & Refunded deduction
+          Expanded(
+            flex: 10,
             child: Align(
               alignment: Alignment.centerRight,
               child: Padding(
@@ -533,17 +589,16 @@ class PaymentScreen extends GetView<PaymentController> {
                     Text(
                       p.amountFormatted,
                       style: AppTypography.r13.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.textPrimaryLight,
                       ),
                     ),
                     if (p.refundedAmount > 0)
                       Text(
-                        'Ref: ${p.refundedFormatted}',
+                        '−₹${p.refundedAmount.toStringAsFixed(2)} refunded',
                         style: AppTypography.r12.copyWith(
                           fontSize: 11,
-                          color: AppColors.infoText,
-                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondaryLight,
                         ),
                       ),
                   ],
@@ -575,9 +630,6 @@ class PaymentScreen extends GetView<PaymentController> {
                     case 'refund':
                       controller.startRefund(p);
                       break;
-                    case 'retry':
-                      controller.retryPayment(p);
-                      break;
                     case 'download':
                       controller.downloadReceipt(p);
                       break;
@@ -595,12 +647,6 @@ class PaymentScreen extends GetView<PaymentController> {
                       iconData: LucideIcons.rotateCcw,
                       label: 'Issue refund',
                     ),
-                  if (p.status == 'FAILED')
-                    const CustomMoreActionItem(
-                      value: 'retry',
-                      iconData: LucideIcons.refreshCw,
-                      label: 'Retry payment',
-                    ),
                   const CustomMoreActionItem(
                     value: 'download',
                     iconData: LucideIcons.download,
@@ -613,6 +659,12 @@ class PaymentScreen extends GetView<PaymentController> {
         ],
       ),
     );
+  }
+
+  String _resolvePlanName(PaymentItem p) {
+    if (p.amount >= 5000) return 'Enterprise Plan';
+    if (p.amount >= 1400) return 'Growth Plan';
+    return 'Starter Plan';
   }
 
   Widget _buildEmptyState(BuildContext context) {
@@ -667,23 +719,73 @@ class PaymentScreen extends GetView<PaymentController> {
   // Status Badge Builder
   // ---------------------------------------------------------------------------
   Widget _buildStatusBadge(String status) {
-    switch (status.toUpperCase()) {
+    final s = status.toUpperCase();
+    switch (s) {
       case 'SUCCESS':
-        return const CustomStatusBadge.success(label: 'Success');
+        return CustomStatusBadge(
+          label: 'SUCCESS',
+          backgroundColor: const Color(0xFFDEF7EC),
+          textColor: const Color(0xFF03543F),
+          fontSize: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          borderRadius: BorderRadius.circular(6),
+        );
       case 'PENDING':
-        return const CustomStatusBadge.warning(label: 'Pending');
+        return CustomStatusBadge(
+          label: 'PENDING',
+          backgroundColor: const Color(0xFFFEECDC),
+          textColor: const Color(0xFF92400E),
+          fontSize: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          borderRadius: BorderRadius.circular(6),
+        );
+      case 'CREATED':
+        return CustomStatusBadge(
+          label: 'CREATED',
+          backgroundColor: Colors.white,
+          textColor: const Color(0xFF111827),
+          border: Border.all(color: const Color(0xFFE9EAEE)),
+          fontSize: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          borderRadius: BorderRadius.circular(6),
+        );
       case 'FAILED':
-        return const CustomStatusBadge.danger(label: 'Failed');
-      case 'REFUNDED':
-        return const CustomStatusBadge.info(label: 'Refunded');
+        return CustomStatusBadge(
+          label: 'FAILED',
+          backgroundColor: const Color(0xFFFDE8E8),
+          textColor: const Color(0xFF9B1C1C),
+          fontSize: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          borderRadius: BorderRadius.circular(6),
+        );
       case 'PARTIALLY_REFUNDED':
-        return const CustomStatusBadge(
-          label: 'Partially Refunded',
-          backgroundColor: AppColors.infoContainer,
-          textColor: AppColors.infoText,
+      case 'PARTIALLY REFUNDED':
+        return CustomStatusBadge(
+          label: 'PARTIALLY REFUNDED',
+          backgroundColor: const Color(0xFFE1EFFE),
+          textColor: const Color(0xFF1E429F),
+          fontSize: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          borderRadius: BorderRadius.circular(6),
+        );
+      case 'REFUNDED':
+        return CustomStatusBadge(
+          label: 'REFUNDED',
+          backgroundColor: const Color(0xFF1F2937),
+          textColor: Colors.white,
+          fontSize: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          borderRadius: BorderRadius.circular(6),
         );
       default:
-        return CustomStatusBadge.fromStatus(status);
+        return CustomStatusBadge(
+          label: s,
+          backgroundColor: AppColors.lightInputBackground,
+          textColor: AppColors.textPrimaryLight,
+          fontSize: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          borderRadius: BorderRadius.circular(6),
+        );
     }
   }
 
@@ -704,6 +806,8 @@ class PaymentScreen extends GetView<PaymentController> {
       methodIcon: p.methodIcon,
       status: p.status,
       createdAt: p.createdAt,
+      plan: _resolvePlanName(p),
+      invoice: 'INV-${p.id.replaceAll('PAY-', '202610-')}',
       failureReason: p.failureReason,
       refundedAmount: p.refundedAmount,
       refunds: p.refunds
