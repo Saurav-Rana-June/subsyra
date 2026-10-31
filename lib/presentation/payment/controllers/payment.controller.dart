@@ -105,6 +105,19 @@ class PaymentItem {
   String get customerInitial =>
       customerName.isNotEmpty ? customerName[0].toUpperCase() : 'C';
 
+  String get methodName {
+    if (method.contains('·')) {
+      return method.split('·').first.trim();
+    }
+    if (method.contains('-')) {
+      return method.split('-').first.trim();
+    }
+    if (method.contains('(')) {
+      return method.split('(').first.trim();
+    }
+    return method;
+  }
+
   double get remainingRefundable =>
       (amount - refundedAmount).clamp(0.0, double.infinity);
 
@@ -129,7 +142,7 @@ class PaymentItem {
       'Sep',
       'Oct',
       'Nov',
-      'Dec'
+      'Dec',
     ][createdAt.month - 1];
     final day = createdAt.day.toString().padLeft(2, '0');
     final year = createdAt.year;
@@ -253,9 +266,7 @@ class PaymentController extends GetxController {
         label: 'Refunded',
         count: all
             .where(
-              (p) =>
-                  p.status == 'REFUNDED' ||
-                  p.status == 'PARTIALLY_REFUNDED',
+              (p) => p.status == 'REFUNDED' || p.status == 'PARTIALLY_REFUNDED',
             )
             .length,
       ),
@@ -483,9 +494,7 @@ class PaymentController extends GetxController {
   // ---------------------------------------------------------------------------
   double get totalVolume {
     return payments
-        .where(
-          (p) => p.status == 'SUCCESS' || p.status == 'PARTIALLY_REFUNDED',
-        )
+        .where((p) => p.status == 'SUCCESS' || p.status == 'PARTIALLY_REFUNDED')
         .fold(0.0, (sum, p) => sum + p.amount);
   }
 
@@ -493,9 +502,7 @@ class PaymentController extends GetxController {
 
   int get successfulCount {
     return payments
-        .where(
-          (p) => p.status == 'SUCCESS' || p.status == 'PARTIALLY_REFUNDED',
-        )
+        .where((p) => p.status == 'SUCCESS' || p.status == 'PARTIALLY_REFUNDED')
         .length;
   }
 
@@ -544,36 +551,29 @@ class PaymentController extends GetxController {
     final status = selectedStatusFilter.value;
     if (status != 'All') {
       if (status == 'Refunded') {
-        list =
-            list
-                .where(
-                  (p) =>
-                      p.status == 'REFUNDED' ||
-                      p.status == 'PARTIALLY_REFUNDED',
-                )
-                .toList();
+        list = list
+            .where(
+              (p) => p.status == 'REFUNDED' || p.status == 'PARTIALLY_REFUNDED',
+            )
+            .toList();
       } else {
-        list =
-            list
-                .where(
-                  (p) => p.status.toUpperCase() == status.toUpperCase(),
-                )
-                .toList();
+        list = list
+            .where((p) => p.status.toUpperCase() == status.toUpperCase())
+            .toList();
       }
     }
 
     // 2. Search Query (Payment #, Order ID, Customer Name, Email)
     final q = searchQuery.value.trim().toLowerCase();
     if (q.isNotEmpty) {
-      list =
-          list.where((p) {
-            return p.id.toLowerCase().contains(q) ||
-                p.providerPaymentId.toLowerCase().contains(q) ||
-                p.providerOrderId.toLowerCase().contains(q) ||
-                p.customerName.toLowerCase().contains(q) ||
-                p.customerEmail.toLowerCase().contains(q) ||
-                p.subscriptionId.toLowerCase().contains(q);
-          }).toList();
+      list = list.where((p) {
+        return p.id.toLowerCase().contains(q) ||
+            p.providerPaymentId.toLowerCase().contains(q) ||
+            p.providerOrderId.toLowerCase().contains(q) ||
+            p.customerName.toLowerCase().contains(q) ||
+            p.customerEmail.toLowerCase().contains(q) ||
+            p.subscriptionId.toLowerCase().contains(q);
+      }).toList();
     }
 
     // 3. Date Range Filter
@@ -584,25 +584,23 @@ class PaymentController extends GetxController {
         list = list.where((p) => p.createdAt.isAfter(cutoff)).toList();
         break;
       case 'This Month':
-        list =
-            list
-                .where(
-                  (p) =>
-                      p.createdAt.year == now.year &&
-                      p.createdAt.month == now.month,
-                )
-                .toList();
+        list = list
+            .where(
+              (p) =>
+                  p.createdAt.year == now.year &&
+                  p.createdAt.month == now.month,
+            )
+            .toList();
         break;
       case 'Previous Month':
         final prev = DateTime(now.year, now.month - 1);
-        list =
-            list
-                .where(
-                  (p) =>
-                      p.createdAt.year == prev.year &&
-                      p.createdAt.month == prev.month,
-                )
-                .toList();
+        list = list
+            .where(
+              (p) =>
+                  p.createdAt.year == prev.year &&
+                  p.createdAt.month == prev.month,
+            )
+            .toList();
         break;
       case 'All Time':
       default:

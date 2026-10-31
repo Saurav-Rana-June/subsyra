@@ -318,8 +318,16 @@ class PaymentScreen extends GetView<PaymentController> {
                   padding: EdgeInsets.only(left: 8),
                 ),
                 CustomTableColumn(label: 'Customer', flex: 26),
-                CustomTableColumn(label: 'Method', flex: 16),
-                CustomTableColumn(label: 'Date', flex: 14),
+                CustomTableColumn(
+                  label: 'Method',
+                  flex: 15,
+                  padding: EdgeInsets.only(right: 16),
+                ),
+                CustomTableColumn(
+                  label: 'Date',
+                  flex: 15,
+                  padding: EdgeInsets.only(left: 8),
+                ),
                 CustomTableColumn(
                   label: 'Amount /',
                   flex: 12,
@@ -482,37 +490,31 @@ class PaymentScreen extends GetView<PaymentController> {
             ),
           ),
 
-          // Payment Method (Icon + Label)
+          // Payment Method (Name Only, No Icon, with right spacing)
           Expanded(
-            flex: 16,
-            child: Row(
-              children: [
-                Icon(
-                  p.methodIcon,
-                  size: 15,
-                  color: AppColors.textSecondaryLight,
+            flex: 15,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Text(
+                p.methodName,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.r13.copyWith(
+                  color: AppColors.textPrimaryLight,
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    p.method,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.r13.copyWith(
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
 
-          // Date
+          // Date (with left spacing)
           Expanded(
-            flex: 14,
-            child: Text(
-              p.dateFormatted,
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
+            flex: 15,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                p.dateFormatted,
+                style: AppTypography.r12.copyWith(
+                  color: AppColors.textSecondaryLight,
+                ),
               ),
             ),
           ),
@@ -698,7 +700,7 @@ class PaymentScreen extends GetView<PaymentController> {
       customerEmail: p.customerEmail,
       amount: p.amount,
       currency: p.currency,
-      method: p.method,
+      method: p.methodName,
       methodIcon: p.methodIcon,
       status: p.status,
       createdAt: p.createdAt,
