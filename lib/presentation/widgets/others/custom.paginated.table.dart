@@ -160,8 +160,7 @@ class CustomPaginatedTable extends StatelessWidget {
         );
 
     return Container(
-      padding:
-          headerPadding ?? const EdgeInsets.symmetric(vertical: 12),
+      padding: headerPadding ?? const EdgeInsets.symmetric(vertical: 12),
       decoration: effectiveDecoration,
       child: Row(
         children: columns.map((col) {
@@ -207,33 +206,31 @@ class CustomPaginatedTable extends StatelessWidget {
         rowsPerPageOptions != null &&
         onRowsPerPageChanged != null;
 
-    final rowsPerPageSelector =
-        hasRowsPerPage
-            ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Rows per page',
-                  style: AppTypography.r12.copyWith(
-                    color: AppColors.textSecondaryLight,
-                  ),
+    final rowsPerPageSelector = hasRowsPerPage
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Rows per page',
+                style: AppTypography.r12.copyWith(
+                  color: AppColors.textSecondaryLight,
                 ),
-                const SizedBox(width: 8),
-                CustomFilterButton<int>(
-                  height: 32,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  items: rowsPerPageOptions!,
-                  value: rowsPerPage,
-                  label: '$rowsPerPage',
-                  onSelected: onRowsPerPageChanged!,
-                ),
-              ],
-            )
-            : null;
+              ),
+              const SizedBox(width: 8),
+              CustomFilterButton<int>(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                items: rowsPerPageOptions!,
+                value: rowsPerPage,
+                label: '$rowsPerPage',
+                onSelected: onRowsPerPageChanged!,
+              ),
+            ],
+          )
+        : null;
 
     return Padding(
-      padding:
-          footerPadding ?? const EdgeInsets.only(top: 12),
+      padding: footerPadding ?? const EdgeInsets.only(top: 12),
       child: LayoutBuilder(
         builder: (ctx, constraints) {
           final isCompact = constraints.maxWidth < 600;
@@ -299,8 +296,7 @@ class CustomPaginatedTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showFooterWidget =
-        showFooter && (currentPage > 0 || totalPages > 0);
+    final showFooterWidget = showFooter && (currentPage > 0 || totalPages > 0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

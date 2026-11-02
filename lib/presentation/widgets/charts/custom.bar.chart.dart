@@ -147,7 +147,8 @@ class CustomBarChart extends StatelessWidget {
   }
 
   Widget _buildYAxis(BuildContext context) {
-    final effectiveStyle = yAxisTextStyle ??
+    final effectiveStyle =
+        yAxisTextStyle ??
         AppTypography.r12.copyWith(
           fontWeight: FontWeight.w400,
           color: AppColors.textSecondaryLight,
@@ -160,12 +161,7 @@ class CustomBarChart extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: yAxisLabels
-            .map(
-              (label) => Text(
-                label,
-                style: effectiveStyle,
-              ),
-            )
+            .map((label) => Text(label, style: effectiveStyle))
             .toList(),
       ),
     );
@@ -190,9 +186,7 @@ class CustomBarChart extends StatelessWidget {
       child: Row(
         children: List.generate(items.length, (index) {
           final item = items[index];
-          return Expanded(
-            child: _buildSingleBarTrack(context, index, item),
-          );
+          return Expanded(child: _buildSingleBarTrack(context, index, item));
         }),
       ),
     );
@@ -206,18 +200,18 @@ class CustomBarChart extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final effectiveTrackBg = item.trackColor ??
+    final effectiveTrackBg =
+        item.trackColor ??
         trackColor ??
         (isDark
             ? theme.colorScheme.surfaceContainerHighest
             : AppColors.lightProgressTrack);
 
-    final effectiveBarColor = item.barColor ??
-        barColor ??
-        theme.colorScheme.secondary;
+    final effectiveBarColor =
+        item.barColor ?? barColor ?? theme.colorScheme.secondary;
 
-    final effectiveRadius = barBorderRadius ??
-        BorderRadius.circular(AppRadius.input);
+    final effectiveRadius =
+        barBorderRadius ?? BorderRadius.circular(AppRadius.input);
 
     final clampedFactor = item.heightFactor.clamp(0.0, 1.0);
 
@@ -267,10 +261,7 @@ class CustomBarChart extends StatelessWidget {
     );
 
     if (item.tooltip != null && item.tooltip!.isNotEmpty) {
-      barContent = Tooltip(
-        message: item.tooltip!,
-        child: barContent,
-      );
+      barContent = Tooltip(message: item.tooltip!, child: barContent);
     }
 
     if (onBarTap != null) {
@@ -283,21 +274,18 @@ class CustomBarChart extends StatelessWidget {
       );
     }
 
-    return Padding(
-      padding: barPadding,
-      child: barContent,
-    );
+    return Padding(padding: barPadding, child: barContent);
   }
 
   Widget _buildBarLabels(BuildContext context) {
     final theme = Theme.of(context);
 
-    final effectiveValueStyle = valueTextStyle ??
-        AppTypography.r13.copyWith(
-          color: theme.colorScheme.onSurface,
-        );
+    final effectiveValueStyle =
+        valueTextStyle ??
+        AppTypography.r13.copyWith(color: theme.colorScheme.onSurface);
 
-    final effectiveCategoryStyle = labelTextStyle ??
+    final effectiveCategoryStyle =
+        labelTextStyle ??
         AppTypography.r12.copyWith(
           fontWeight: FontWeight.w400,
           color: AppColors.textSecondaryLight,
@@ -310,15 +298,9 @@ class CustomBarChart extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (showValueLabels && item.valueLabel != null)
-                Text(
-                  item.valueLabel!,
-                  style: effectiveValueStyle,
-                ),
+                Text(item.valueLabel!, style: effectiveValueStyle),
               if (showCategoryLabels)
-                Text(
-                  item.label,
-                  style: effectiveCategoryStyle,
-                ),
+                Text(item.label, style: effectiveCategoryStyle),
             ],
           ),
         );

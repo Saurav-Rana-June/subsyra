@@ -8,3 +8,4 @@ export 'customers.controller.binding.dart';
 export 'invoices.controller.binding.dart';
 export 'payment.controller.binding.dart';
 export 'analytics.controller.binding.dart';
+export 'settings.controller.binding.dart';

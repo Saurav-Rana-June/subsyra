@@ -83,17 +83,17 @@ class CustomProgressBar extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final effectiveTrackColor = trackColor ??
+    final effectiveTrackColor =
+        trackColor ??
         (isDark
             ? theme.colorScheme.surfaceContainerHighest
             : AppColors.lightProgressTrack);
 
     final effectiveProgressColor = progressColor ?? AppColors.accentOrange;
 
-    final effectiveRadius = borderRadius ??
-        BorderRadius.circular(
-          height > 0 ? (height / 2).clamp(4.0, 6.0) : 6.0,
-        );
+    final effectiveRadius =
+        borderRadius ??
+        BorderRadius.circular(height > 0 ? (height / 2).clamp(4.0, 6.0) : 6.0);
 
     final clampedValue = value.clamp(0.0, 1.0);
 

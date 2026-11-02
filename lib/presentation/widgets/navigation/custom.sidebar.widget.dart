@@ -234,7 +234,6 @@ class CustomSidebar extends StatelessWidget {
                 ),
               ],
             ),
-
     );
   }
 

@@ -18,4 +18,5 @@ export 'invoices/controllers/invoices.controller.dart';
 export 'payment/payment.screen.dart';
 export 'payment/controllers/payment.controller.dart';
 export 'analytics/analytics.screen.dart';
+export 'settings/settings.screen.dart';
 export 'analytics/controllers/analytics.controller.dart';

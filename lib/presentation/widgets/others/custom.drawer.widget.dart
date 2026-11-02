@@ -187,7 +187,10 @@ class CustomDrawerWidget extends StatefulWidget {
             ? const Offset(1.0, 0.0)
             : const Offset(-1.0, 0.0);
         return SlideTransition(
-          position: Tween<Offset>(begin: beginOffset, end: Offset.zero).animate(curve),
+          position: Tween<Offset>(
+            begin: beginOffset,
+            end: Offset.zero,
+          ).animate(curve),
           child: child,
         );
       },
@@ -311,20 +314,22 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
                             Divider(
                               height: 1,
                               thickness: 1,
-                              color: widget.headerDividerColor ?? AppColors.lightBorder,
+                              color:
+                                  widget.headerDividerColor ??
+                                  AppColors.lightBorder,
                             ),
 
                           // Body Content
-                          Expanded(
-                            child: _buildBody(context),
-                          ),
+                          Expanded(child: _buildBody(context)),
 
                           // Footer
                           if (widget.showFooterDivider && widget.footer != null)
                             Divider(
                               height: 1,
                               thickness: 1,
-                              color: widget.footerDividerColor ?? AppColors.lightBorder,
+                              color:
+                                  widget.footerDividerColor ??
+                                  AppColors.lightBorder,
                             ),
 
                           if (widget.footer != null) _buildFooter(context),
@@ -344,21 +349,28 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
   Widget _buildHeader(BuildContext context) {
     if (widget.header != null) {
       return Padding(
-        padding: widget.headerPadding ?? const EdgeInsets.fromLTRB(24, 24, 24, 0),
+        padding:
+            widget.headerPadding ?? const EdgeInsets.fromLTRB(24, 24, 24, 0),
         child: widget.header!,
       );
     }
 
     final hasTitle = widget.title != null || widget.titleWidget != null;
-    final hasSubtitle = widget.subtitle != null || widget.subtitleWidget != null;
-    final hasContent = hasTitle || hasSubtitle || widget.headerLeading != null || widget.headerTrailing != null;
+    final hasSubtitle =
+        widget.subtitle != null || widget.subtitleWidget != null;
+    final hasContent =
+        hasTitle ||
+        hasSubtitle ||
+        widget.headerLeading != null ||
+        widget.headerTrailing != null;
 
     if (!hasContent && !widget.showCloseButton) {
       return const SizedBox.shrink();
     }
 
     return Padding(
-      padding: widget.headerPadding ?? const EdgeInsets.fromLTRB(24, 24, 24, 16),
+      padding:
+          widget.headerPadding ?? const EdgeInsets.fromLTRB(24, 24, 24, 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -376,7 +388,8 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
                 else if (widget.title != null)
                   Text(
                     widget.title!,
-                    style: widget.titleStyle ??
+                    style:
+                        widget.titleStyle ??
                         AppTypography.h3.copyWith(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
@@ -390,7 +403,8 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
                   const SizedBox(height: 4),
                   Text(
                     widget.subtitle!,
-                    style: widget.subtitleStyle ??
+                    style:
+                        widget.subtitleStyle ??
                         AppTypography.r12.copyWith(
                           color: AppColors.textSecondaryLight,
                         ),
@@ -438,10 +452,7 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
       );
     }
 
-    return Padding(
-      padding: widget.padding,
-      child: bodyContent,
-    );
+    return Padding(padding: widget.padding, child: bodyContent);
   }
 
   Widget _buildFooter(BuildContext context) {
@@ -451,4 +462,3 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
     );
   }
 }
-

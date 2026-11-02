@@ -112,7 +112,10 @@ class CustomLedgerWidget extends StatelessWidget {
     this.borderRadius,
     this.boxShadow,
     this.clipBehavior = Clip.antiAlias,
-    this.headerPadding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    this.headerPadding = const EdgeInsets.symmetric(
+      horizontal: 16,
+      vertical: 12,
+    ),
     this.itemPadding = const EdgeInsets.all(16),
     this.summaryPadding = const EdgeInsets.all(16),
     this.footerPadding = const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -232,11 +235,7 @@ class CustomLedgerWidget extends StatelessWidget {
             _buildSummary(context),
 
           // 4. Optional Footer
-          if (footer != null)
-            Padding(
-              padding: footerPadding,
-              child: footer!,
-            ),
+          if (footer != null) Padding(padding: footerPadding, child: footer!),
         ],
       ),
     );
@@ -246,7 +245,8 @@ class CustomLedgerWidget extends StatelessWidget {
     if (customHeader != null) return customHeader!;
 
     final headerBg = headerBackgroundColor ?? AppColors.lightInputBackground;
-    final labelStyle = headerTextStyle ??
+    final labelStyle =
+        headerTextStyle ??
         AppTypography.r12.copyWith(
           color: AppColors.textSecondaryLight,
           fontWeight: FontWeight.w500,
@@ -293,7 +293,8 @@ class CustomLedgerWidget extends StatelessWidget {
                     else
                       Text(
                         item.title,
-                        style: item.titleStyle ??
+                        style:
+                            item.titleStyle ??
                             AppTypography.r13.copyWith(
                               fontWeight: item.isEmphasized
                                   ? FontWeight.w600
@@ -308,7 +309,8 @@ class CustomLedgerWidget extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         item.subtitle!,
-                        style: item.subtitleStyle ??
+                        style:
+                            item.subtitleStyle ??
                             AppTypography.r12.copyWith(
                               color: AppColors.textSecondaryLight,
                             ),
@@ -323,7 +325,8 @@ class CustomLedgerWidget extends StatelessWidget {
               else
                 Text(
                   item.amount,
-                  style: item.amountStyle ??
+                  style:
+                      item.amountStyle ??
                       AppTypography.r13.copyWith(
                         fontWeight: item.isEmphasized
                             ? FontWeight.w600
@@ -337,13 +340,7 @@ class CustomLedgerWidget extends StatelessWidget {
       );
 
       if (showItemDividers && i < items.length - 1) {
-        widgets.add(
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: dividerColor,
-          ),
-        );
+        widgets.add(Divider(height: 1, thickness: 1, color: dividerColor));
       }
     }
 
@@ -360,9 +357,7 @@ class CustomLedgerWidget extends StatelessWidget {
       color: summaryBackgroundColor,
       decoration: showSummaryDivider
           ? BoxDecoration(
-              border: Border(
-                top: BorderSide(color: dividerColor),
-              ),
+              border: Border(top: BorderSide(color: dividerColor)),
             )
           : null,
       child: Column(
@@ -371,10 +366,7 @@ class CustomLedgerWidget extends StatelessWidget {
         children: [
           for (var i = 0; i < summaryRows.length; i++) ...[
             if (summaryRows[i].isTotal && i > 0)
-              Divider(
-                height: totalDividerHeight,
-                color: dividerColor,
-              ),
+              Divider(height: totalDividerHeight, color: dividerColor),
             if (summaryRows[i].customRow != null)
               summaryRows[i].customRow!
             else
@@ -395,9 +387,7 @@ class CustomLedgerWidget extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: AppColors.textPrimaryLight,
           )
-        : AppTypography.r13.copyWith(
-            color: AppColors.textSecondaryLight,
-          );
+        : AppTypography.r13.copyWith(color: AppColors.textSecondaryLight);
 
     final defaultValueStyle = isTotal
         ? AppTypography.h3.copyWith(
@@ -421,4 +411,3 @@ class CustomLedgerWidget extends StatelessWidget {
     );
   }
 }
-

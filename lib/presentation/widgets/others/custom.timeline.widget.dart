@@ -250,12 +250,9 @@ class CustomTimelineWidget extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(bottom: isLast ? 0 : itemSpacing),
-                  child: item.content ??
-                      _buildDefaultContent(
-                        context,
-                        item,
-                        theme: theme,
-                      ),
+                  child:
+                      item.content ??
+                      _buildDefaultContent(context, item, theme: theme),
                 ),
               ),
             ],
@@ -279,7 +276,8 @@ class CustomTimelineWidget extends StatelessWidget {
         else if (item.title != null)
           Text(
             item.title!,
-            style: titleStyle ??
+            style:
+                titleStyle ??
                 AppTypography.r13.copyWith(
                   fontWeight: FontWeight.w500,
                   color: theme.colorScheme.onSurface,
@@ -292,7 +290,8 @@ class CustomTimelineWidget extends StatelessWidget {
           SizedBox(height: titleSpacing),
           Text(
             item.description!,
-            style: descriptionStyle ??
+            style:
+                descriptionStyle ??
                 AppTypography.r12.copyWith(
                   color: AppColors.textSecondaryLight,
                   height: 1.4,
@@ -306,10 +305,9 @@ class CustomTimelineWidget extends StatelessWidget {
           SizedBox(height: descriptionSpacing),
           Text(
             item.timestamp!,
-            style: timestampStyle ??
-                AppTypography.r12.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
+            style:
+                timestampStyle ??
+                AppTypography.r12.copyWith(color: AppColors.textSecondaryLight),
           ),
         ],
       ],

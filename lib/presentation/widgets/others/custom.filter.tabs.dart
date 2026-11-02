@@ -298,24 +298,24 @@ class CustomFilterTabs<T> extends StatelessWidget {
     final effectiveUnselectedFg =
         unselectedForegroundColor ?? theme.colorScheme.onSurface;
 
-    final effectiveSelectedCountColor = selectedCountColor ??
-        effectiveSelectedFg.withValues(alpha: 0.8);
-    final effectiveUnselectedCountColor = unselectedCountColor ??
-        effectiveUnselectedFg.withValues(alpha: 0.8);
+    final effectiveSelectedCountColor =
+        selectedCountColor ?? effectiveSelectedFg.withValues(alpha: 0.8);
+    final effectiveUnselectedCountColor =
+        unselectedCountColor ?? effectiveUnselectedFg.withValues(alpha: 0.8);
 
     final currentFg = isSelected ? effectiveSelectedFg : effectiveUnselectedFg;
 
     final effectiveLabelStyle = isSelected
         ? (selectedTextStyle ??
-            AppTypography.r13.copyWith(
-              fontWeight: FontWeight.w500,
-              color: effectiveSelectedFg,
-            ))
+              AppTypography.r13.copyWith(
+                fontWeight: FontWeight.w500,
+                color: effectiveSelectedFg,
+              ))
         : (unselectedTextStyle ??
-            AppTypography.r13.copyWith(
-              fontWeight: FontWeight.w500,
-              color: effectiveUnselectedFg,
-            ));
+              AppTypography.r13.copyWith(
+                fontWeight: FontWeight.w500,
+                color: effectiveUnselectedFg,
+              ));
 
     final effectiveCountStyle = (countTextStyle ?? AppTypography.r11).copyWith(
       color: isSelected
@@ -337,7 +337,8 @@ class CustomFilterTabs<T> extends StatelessWidget {
       color: currentFg,
     );
 
-    final Color effectiveHover = hoverColor ??
+    final Color effectiveHover =
+        hoverColor ??
         (theme.brightness == Brightness.dark
             ? AppColors.hoverDark
             : AppColors.hoverLight);
@@ -346,23 +347,14 @@ class CustomFilterTabs<T> extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (leadingIcon != null) ...[
-          leadingIcon,
-          SizedBox(width: iconSpacing),
-        ],
-        Text(
-          item.label,
-          style: effectiveLabelStyle,
-        ),
+        if (leadingIcon != null) ...[leadingIcon, SizedBox(width: iconSpacing)],
+        Text(item.label, style: effectiveLabelStyle),
         if (item.customBadge != null) ...[
           SizedBox(width: badgeSpacing),
           item.customBadge!,
         ] else if (showCount && item.count != null) ...[
           SizedBox(width: badgeSpacing),
-          Text(
-            '${item.count}',
-            style: effectiveCountStyle,
-          ),
+          Text('${item.count}', style: effectiveCountStyle),
         ],
         if (trailingIcon != null) ...[
           SizedBox(width: iconSpacing),
@@ -406,10 +398,7 @@ class CustomFilterTabs<T> extends StatelessWidget {
     );
 
     if (item.tooltip != null && item.tooltip!.isNotEmpty) {
-      interactiveTab = Tooltip(
-        message: item.tooltip!,
-        child: interactiveTab,
-      );
+      interactiveTab = Tooltip(message: item.tooltip!, child: interactiveTab);
     }
 
     return interactiveTab;
@@ -444,10 +433,7 @@ class CustomFilterTabs<T> extends StatelessWidget {
     );
 
     if (contentPadding != EdgeInsets.zero) {
-      content = Padding(
-        padding: contentPadding,
-        child: content,
-      );
+      content = Padding(padding: contentPadding, child: content);
     }
 
     if (isScrollable) {

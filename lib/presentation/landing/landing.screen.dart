@@ -13,6 +13,8 @@ import 'package:subsyra/presentation/payment/controllers/payment.controller.dart
 import 'package:subsyra/presentation/payment/payment.screen.dart';
 import 'package:subsyra/presentation/analytics/controllers/analytics.controller.dart';
 import 'package:subsyra/presentation/analytics/analytics.screen.dart';
+import 'package:subsyra/presentation/settings/controllers/settings.controller.dart';
+import 'package:subsyra/presentation/settings/settings.screen.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/planPricing/plan_pricing.screen.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
@@ -362,6 +364,7 @@ class LandingScreen extends GetView<LandingController> {
       final isInvoices = controller.currentRoute.value == Routes.invoices;
       final isPayments = controller.currentRoute.value == Routes.payments;
       final isAnalytics = controller.currentRoute.value == Routes.analytics;
+      final isSettings = controller.currentRoute.value == Routes.settings;
       final isDetailOrAdd =
           isSubscriptions &&
           Get.isRegistered<SubscriptionsController>() &&
@@ -393,6 +396,9 @@ class LandingScreen extends GetView<LandingController> {
             const SizedBox(width: 12),
           ] else if (isAnalytics) ...[
             _buildAnalyticsTopbarActions(context, isDesktop: isDesktop),
+            const SizedBox(width: 12),
+          ] else if (isSettings) ...[
+            _buildSettingsTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (!isSubscriptions && isDesktop) ...[
             _buildSearchInput(context),
@@ -461,6 +467,55 @@ class LandingScreen extends GetView<LandingController> {
         ),
       ],
     );
+  }
+
+  Widget _buildSettingsTopbarActions(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
+    final settingsController = Get.isRegistered<SettingsController>()
+        ? Get.find<SettingsController>()
+        : null;
+
+    if (settingsController == null) return const SizedBox.shrink();
+
+    return Obx(() {
+      final hasDirty = settingsController.hasUnsavedChanges.value;
+
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (hasDirty) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF0E6),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Text(
+                'Unsaved changes',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFFC2410C),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
+          CustomPrimaryButton(
+            text: isDesktop ? 'Save changes' : null,
+            iconData: isDesktop ? null : LucideIcons.save,
+            tooltip: isDesktop ? null : 'Save changes',
+            backgroundColor: const Color(0xFF0A0A0A),
+            foregroundColor: Colors.white,
+            height: 44,
+            padding: EdgeInsets.symmetric(horizontal: isDesktop ? 20 : 12),
+            onPressed: settingsController.saveAllChanges,
+          ),
+        ],
+      );
+    });
   }
 
   Widget _buildAnalyticsTopbarActions(
@@ -697,14 +752,7 @@ class LandingScreen extends GetView<LandingController> {
         case Routes.analytics:
           return const AnalyticsScreen();
         case Routes.settings:
-          return _buildModulePlaceholder(
-            context,
-            title: 'Settings',
-            icon: LucideIcons.sliders,
-            description:
-                'Configure billing preferences, payment gateways, tax rules, webhooks, and team access.',
-            isDesktop: isDesktop,
-          );
+          return const SettingsScreen();
         case Routes.dashboard:
         default:
           return const DashboardScreen();

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 
-
 /// A modern, fully customizable and reusable elevated button component for Subsyra.
 ///
 /// Features:
@@ -215,17 +214,9 @@ class CustomElevatedButton extends StatelessWidget {
     if (iconData == null) return null;
 
     if (iconData is FaIconData) {
-      return FaIcon(
-        iconData,
-        size: size ?? 18,
-        color: color,
-      );
+      return FaIcon(iconData, size: size ?? 18, color: color);
     } else if (iconData is IconData) {
-      return Icon(
-        iconData,
-        size: size ?? 18,
-        color: color,
-      );
+      return Icon(iconData, size: size ?? 18, color: color);
     } else if (iconData is Widget) {
       return iconData;
     }
@@ -242,26 +233,29 @@ class CustomElevatedButton extends StatelessWidget {
     final effectiveForegroundColor =
         foregroundColor ?? theme.colorScheme.onPrimary;
 
-    final effectiveDisabledBackgroundColor = disabledBackgroundColor ??
+    final effectiveDisabledBackgroundColor =
+        disabledBackgroundColor ??
         effectiveBackgroundColor.withValues(alpha: 0.5);
-    final effectiveDisabledForegroundColor = disabledForegroundColor ??
+    final effectiveDisabledForegroundColor =
+        disabledForegroundColor ??
         effectiveForegroundColor.withValues(alpha: 0.7);
 
     final currentContentColor = isInteractive
         ? effectiveForegroundColor
         : effectiveDisabledForegroundColor;
 
-    final effectiveTextStyle = (textStyle ??
-            AppTypography.r14.copyWith(
-              fontSize: AppScale.font(fontSize ?? 15),
-              fontWeight: fontWeight ?? FontWeight.w600,
-              color: currentContentColor,
-            ))
-        .copyWith(
-          fontSize: fontSize != null ? AppScale.font(fontSize!) : null,
-          fontWeight: fontWeight,
-          color: textStyle?.color ?? currentContentColor,
-        );
+    final effectiveTextStyle =
+        (textStyle ??
+                AppTypography.r14.copyWith(
+                  fontSize: AppScale.font(fontSize ?? 15),
+                  fontWeight: fontWeight ?? FontWeight.w600,
+                  color: currentContentColor,
+                ))
+            .copyWith(
+              fontSize: fontSize != null ? AppScale.font(fontSize!) : null,
+              fontWeight: fontWeight,
+              color: textStyle?.color ?? currentContentColor,
+            );
 
     final effectiveIconColor = iconColor ?? currentContentColor;
 
@@ -276,10 +270,7 @@ class CustomElevatedButton extends StatelessWidget {
       if (borderSide != null) {
         side = borderSide!;
       } else if (borderColor != null) {
-        side = BorderSide(
-          color: borderColor!,
-          width: borderWidth ?? 1.0,
-        );
+        side = BorderSide(color: borderColor!, width: borderWidth ?? 1.0);
       }
       effectiveShape = RoundedRectangleBorder(
         borderRadius: effectiveBorderRadius,
@@ -299,8 +290,9 @@ class CustomElevatedButton extends StatelessWidget {
       alignment: alignment,
     );
 
-    ButtonStyle effectiveStyle =
-        style != null ? baseStyle.merge(style) : baseStyle;
+    ButtonStyle effectiveStyle = style != null
+        ? baseStyle.merge(style)
+        : baseStyle;
 
     if (hoverElevation != null || pressedElevation != null) {
       effectiveStyle = effectiveStyle.copyWith(
@@ -319,7 +311,8 @@ class CustomElevatedButton extends StatelessWidget {
     // Build button content
     Widget content;
     if (isLoading) {
-      content = loadingWidget ??
+      content =
+          loadingWidget ??
           Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -336,10 +329,7 @@ class CustomElevatedButton extends StatelessWidget {
               ),
               if (loadingText != null) ...[
                 SizedBox(width: iconSpacing),
-                Text(
-                  loadingText!,
-                  style: effectiveTextStyle,
-                ),
+                Text(loadingText!, style: effectiveTextStyle),
               ],
             ],
           );
@@ -370,11 +360,7 @@ class CustomElevatedButton extends StatelessWidget {
               SizedBox(width: iconSpacing),
             ],
             if (text != null)
-              Text(
-                text!,
-                style: effectiveTextStyle,
-                textAlign: textAlign,
-              ),
+              Text(text!, style: effectiveTextStyle, textAlign: textAlign),
             if (effectiveTrailingIcon != null) ...[
               SizedBox(width: iconSpacing),
               effectiveTrailingIcon,
@@ -382,11 +368,7 @@ class CustomElevatedButton extends StatelessWidget {
           ],
         );
       } else if (text != null) {
-        content = Text(
-          text!,
-          style: effectiveTextStyle,
-          textAlign: textAlign,
-        );
+        content = Text(text!, style: effectiveTextStyle, textAlign: textAlign);
       } else {
         content = const SizedBox.shrink();
       }
@@ -405,11 +387,7 @@ class CustomElevatedButton extends StatelessWidget {
     final double? effectiveWidth = isFullWidth ? double.infinity : width;
 
     if (effectiveWidth != null || height != null) {
-      button = SizedBox(
-        width: effectiveWidth,
-        height: height,
-        child: button,
-      );
+      button = SizedBox(width: effectiveWidth, height: height, child: button);
     }
 
     if (minWidth != null || maxWidth != null) {
@@ -423,10 +401,7 @@ class CustomElevatedButton extends StatelessWidget {
     }
 
     if (tooltip != null && tooltip!.isNotEmpty) {
-      button = Tooltip(
-        message: tooltip!,
-        child: button,
-      );
+      button = Tooltip(message: tooltip!, child: button);
     }
 
     return button;

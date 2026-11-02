@@ -48,7 +48,10 @@ class CustomFaqItem extends StatelessWidget {
     this.hoverColor,
     this.borderColor,
     this.borderRadius,
-    this.headerPadding = const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+    this.headerPadding = const EdgeInsets.symmetric(
+      horizontal: 20,
+      vertical: 18,
+    ),
     this.answerPadding = const EdgeInsets.fromLTRB(20, 0, 20, 20),
     this.questionStyle,
     this.answerStyle,
@@ -85,7 +88,9 @@ class CustomFaqItem extends StatelessWidget {
       hoverColor: hoverColor,
       borderColor: borderColor,
       borderRadius: borderRadius,
-      headerPadding: headerPadding ?? const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      headerPadding:
+          headerPadding ??
+          const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       answerPadding: answerPadding ?? const EdgeInsets.fromLTRB(20, 0, 20, 20),
       questionStyle: questionStyle,
       answerStyle: answerStyle,
@@ -152,7 +157,8 @@ class CustomFaqItem extends StatelessWidget {
     final effectiveBgColor = backgroundColor ?? theme.colorScheme.surface;
     final effectiveHoverColor = hoverColor ?? theme.hoverColor;
     final effectiveBorderColor = borderColor ?? theme.colorScheme.outline;
-    final effectiveRadius = borderRadius ?? BorderRadius.circular(AppRadius.card);
+    final effectiveRadius =
+        borderRadius ?? BorderRadius.circular(AppRadius.card);
     final effectiveIconColor = iconColor ?? AppColors.textPrimaryLight;
 
     return Container(
@@ -176,7 +182,8 @@ class CustomFaqItem extends StatelessWidget {
                   Expanded(
                     child: Text(
                       question,
-                      style: questionStyle ??
+                      style:
+                          questionStyle ??
                           AppTypography.r14.copyWith(
                             fontWeight: FontWeight.w500,
                             color: AppColors.textPrimaryLight,
@@ -201,10 +208,12 @@ class CustomFaqItem extends StatelessWidget {
           if (isOpen)
             Padding(
               padding: answerPadding,
-              child: customAnswer ??
+              child:
+                  customAnswer ??
                   Text(
                     answer ?? '',
-                    style: answerStyle ??
+                    style:
+                        answerStyle ??
                         AppTypography.r13.copyWith(
                           color: AppColors.textSecondaryLight,
                           height: 1.7,
@@ -242,7 +251,10 @@ class CustomFaqSection extends StatelessWidget {
     this.maxWidth,
     this.crossAxisAlignment = CrossAxisAlignment.stretch,
     this.headerCrossAxisAlignment = CrossAxisAlignment.center,
-  }) : assert(items != null || children != null, 'Either items or children must be provided');
+  }) : assert(
+         items != null || children != null,
+         'Either items or children must be provided',
+       );
 
   /// Title text string (defaults to 'Frequently Asked Questions'). Set to null to omit.
   final String? title;
@@ -292,7 +304,10 @@ class CustomFaqSection extends StatelessWidget {
       crossAxisAlignment: crossAxisAlignment,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (titleWidget != null || title != null || subtitleWidget != null || subtitle != null) ...[
+        if (titleWidget != null ||
+            title != null ||
+            subtitleWidget != null ||
+            subtitle != null) ...[
           _buildHeader(context),
           SizedBox(height: headerSpacing),
         ],
@@ -308,17 +323,11 @@ class CustomFaqSection extends StatelessWidget {
         ),
       );
     } else {
-      content = SizedBox(
-        width: double.infinity,
-        child: content,
-      );
+      content = SizedBox(width: double.infinity, child: content);
     }
 
     if (padding != EdgeInsets.zero) {
-      content = Padding(
-        padding: padding,
-        child: content,
-      );
+      content = Padding(padding: padding, child: content);
     }
 
     return content;
@@ -334,8 +343,11 @@ class CustomFaqSection extends StatelessWidget {
         else if (title != null)
           Text(
             title!,
-            textAlign: headerCrossAxisAlignment == CrossAxisAlignment.center ? TextAlign.center : TextAlign.start,
-            style: titleStyle ??
+            textAlign: headerCrossAxisAlignment == CrossAxisAlignment.center
+                ? TextAlign.center
+                : TextAlign.start,
+            style:
+                titleStyle ??
                 AppTypography.h2.copyWith(
                   fontSize: AppScale.font(26),
                   fontWeight: FontWeight.w600,
@@ -350,11 +362,12 @@ class CustomFaqSection extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             subtitle!,
-            textAlign: headerCrossAxisAlignment == CrossAxisAlignment.center ? TextAlign.center : TextAlign.start,
-            style: subtitleStyle ??
-                AppTypography.r14.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
+            textAlign: headerCrossAxisAlignment == CrossAxisAlignment.center
+                ? TextAlign.center
+                : TextAlign.start,
+            style:
+                subtitleStyle ??
+                AppTypography.r14.copyWith(color: AppColors.textSecondaryLight),
           ),
         ],
       ],
@@ -362,7 +375,8 @@ class CustomFaqSection extends StatelessWidget {
   }
 
   Widget _buildList(BuildContext context) {
-    final listItems = children ??
+    final listItems =
+        children ??
         items!.map((item) {
           return CustomFaqItem.fromData(item);
         }).toList();

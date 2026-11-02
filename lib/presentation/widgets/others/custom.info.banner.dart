@@ -3,13 +3,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Enum representing pre-configured semantic variants for [CustomInfoBanner].
-enum InfoBannerVariant {
-  info,
-  warning,
-  danger,
-  success,
-  neutral,
-}
+enum InfoBannerVariant { info, warning, danger, success, neutral }
 
 /// A modern, fully customizable and reusable info/alert banner component for Subsyra.
 ///
@@ -282,11 +276,7 @@ class CustomInfoBanner extends StatelessWidget {
 
     final resolvedColor = iconColor ?? defaultColor;
     if (iconData is IconData) {
-      return Icon(
-        iconData as IconData,
-        size: iconSize,
-        color: resolvedColor,
-      );
+      return Icon(iconData as IconData, size: iconSize, color: resolvedColor);
     } else if (iconData is Widget) {
       return iconData as Widget;
     }
@@ -309,7 +299,9 @@ class CustomInfoBanner extends StatelessWidget {
         defaultBg = isDark
             ? AppColors.danger.withValues(alpha: 0.15)
             : AppColors.dangerContainer;
-        defaultTitleColor = isDark ? AppColors.dangerLight : AppColors.dangerText;
+        defaultTitleColor = isDark
+            ? AppColors.dangerLight
+            : AppColors.dangerText;
         defaultBorderColor = AppColors.danger.withValues(alpha: 0.2);
         defaultIconData ??= LucideIcons.alertTriangle;
         break;
@@ -325,8 +317,9 @@ class CustomInfoBanner extends StatelessWidget {
         defaultBg = isDark
             ? AppColors.warning.withValues(alpha: 0.15)
             : AppColors.warningContainer;
-        defaultTitleColor =
-            isDark ? AppColors.warningLight : AppColors.warningText;
+        defaultTitleColor = isDark
+            ? AppColors.warningLight
+            : AppColors.warningText;
         defaultBorderColor = AppColors.warning.withValues(alpha: 0.2);
         defaultIconData ??= LucideIcons.alertCircle;
         break;
@@ -334,8 +327,9 @@ class CustomInfoBanner extends StatelessWidget {
         defaultBg = isDark
             ? AppColors.success.withValues(alpha: 0.15)
             : AppColors.successContainer;
-        defaultTitleColor =
-            isDark ? AppColors.successLight : AppColors.successText;
+        defaultTitleColor = isDark
+            ? AppColors.successLight
+            : AppColors.successText;
         defaultBorderColor = AppColors.success.withValues(alpha: 0.2);
         defaultIconData ??= LucideIcons.checkCircle;
         break;
@@ -349,30 +343,34 @@ class CustomInfoBanner extends StatelessWidget {
 
     final effectiveBg = backgroundColor ?? defaultBg;
     final effectiveTitleColor = titleColor ?? defaultTitleColor;
-    final effectiveDescColor = descriptionColor ??
-        (isDark ? theme.colorScheme.onSurfaceVariant : AppColors.textSecondaryLight);
+    final effectiveDescColor =
+        descriptionColor ??
+        (isDark
+            ? theme.colorScheme.onSurfaceVariant
+            : AppColors.textSecondaryLight);
 
     final effectiveIcon = _resolveIcon(effectiveTitleColor);
 
-    final effectiveTitleStyle = (titleStyle ??
-            AppTypography.r14.copyWith(
-              fontWeight: FontWeight.w600,
-              color: effectiveTitleColor,
-            ))
-        .copyWith(color: titleColor ?? effectiveTitleColor);
+    final effectiveTitleStyle =
+        (titleStyle ??
+                AppTypography.r14.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: effectiveTitleColor,
+                ))
+            .copyWith(color: titleColor ?? effectiveTitleColor);
 
-    final effectiveDescStyle = (descriptionStyle ??
-            AppTypography.r13.copyWith(
-              color: effectiveDescColor,
-            ))
-        .copyWith(color: descriptionColor ?? effectiveDescColor);
+    final effectiveDescStyle =
+        (descriptionStyle ??
+                AppTypography.r13.copyWith(color: effectiveDescColor))
+            .copyWith(color: descriptionColor ?? effectiveDescColor);
 
     final effectiveCardBorderRadius =
         borderRadius ?? BorderRadius.circular(AppRadius.card);
     final effectiveIconBorderRadius =
         iconBorderRadius ?? BorderRadius.circular(AppRadius.input);
 
-    final effectiveIconBg = iconBackgroundColor ??
+    final effectiveIconBg =
+        iconBackgroundColor ??
         (isDark ? theme.colorScheme.surface : Colors.white);
 
     // Build icon container
@@ -403,20 +401,14 @@ class CustomInfoBanner extends StatelessWidget {
           if (titleWidget != null)
             titleWidget!
           else if (title != null)
-            Text(
-              title!,
-              style: effectiveTitleStyle,
-            ),
+            Text(title!, style: effectiveTitleStyle),
           if ((title != null || titleWidget != null) &&
               (description != null || descriptionWidget != null))
             const SizedBox(height: 2),
           if (descriptionWidget != null)
             descriptionWidget!
           else if (description != null)
-            Text(
-              description!,
-              style: effectiveDescStyle,
-            ),
+            Text(description!, style: effectiveDescStyle),
         ],
       );
     }
@@ -429,11 +421,7 @@ class CustomInfoBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.chip),
         child: Padding(
           padding: const EdgeInsets.all(4),
-          child: Icon(
-            LucideIcons.x,
-            size: 18,
-            color: effectiveTitleColor,
-          ),
+          child: Icon(LucideIcons.x, size: 18, color: effectiveTitleColor),
         ),
       );
     }
@@ -474,10 +462,7 @@ class CustomInfoBanner extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: spacing * 0.75),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: trailingWidget,
-                ),
+                Align(alignment: Alignment.centerRight, child: trailingWidget),
               ],
             );
           }
@@ -485,10 +470,7 @@ class CustomInfoBanner extends StatelessWidget {
           return Row(
             crossAxisAlignment: crossAxisAlignment,
             children: [
-              if (iconWidget != null) ...[
-                iconWidget,
-                SizedBox(width: spacing),
-              ],
+              if (iconWidget != null) ...[iconWidget, SizedBox(width: spacing)],
               Expanded(child: textColumn),
               if (trailingWidget != null) ...[
                 SizedBox(width: spacing),

@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Defines the placement of the optional badge icon relative to the label text.
-enum BadgeIconPosition {
-  leading,
-  trailing,
-}
+enum BadgeIconPosition { leading, trailing }
 
 /// A modern, theme-driven and versatile status badge component for Subsyra.
 ///
@@ -55,9 +52,9 @@ class CustomStatusBadge extends StatelessWidget {
     this.fontSize,
     this.textAlign = TextAlign.center,
     this.onTap,
-  })  : backgroundColor = AppColors.successContainer,
-        textColor = AppColors.successText,
-        iconColor = AppColors.successText;
+  }) : backgroundColor = AppColors.successContainer,
+       textColor = AppColors.successText,
+       iconColor = AppColors.successText;
 
   /// Info status preset (blue container, dark blue text).
   const CustomStatusBadge.info({
@@ -76,9 +73,9 @@ class CustomStatusBadge extends StatelessWidget {
     this.fontSize,
     this.textAlign = TextAlign.center,
     this.onTap,
-  })  : backgroundColor = AppColors.infoContainer,
-        textColor = AppColors.infoText,
-        iconColor = AppColors.infoText;
+  }) : backgroundColor = AppColors.infoContainer,
+       textColor = AppColors.infoText,
+       iconColor = AppColors.infoText;
 
   /// Warning status preset (amber container, dark orange text).
   const CustomStatusBadge.warning({
@@ -97,9 +94,9 @@ class CustomStatusBadge extends StatelessWidget {
     this.fontSize,
     this.textAlign = TextAlign.center,
     this.onTap,
-  })  : backgroundColor = AppColors.warningContainer,
-        textColor = AppColors.warningText,
-        iconColor = AppColors.warningText;
+  }) : backgroundColor = AppColors.warningContainer,
+       textColor = AppColors.warningText,
+       iconColor = AppColors.warningText;
 
   /// Danger status preset (red container, dark red text).
   const CustomStatusBadge.danger({
@@ -118,9 +115,9 @@ class CustomStatusBadge extends StatelessWidget {
     this.fontSize,
     this.textAlign = TextAlign.center,
     this.onTap,
-  })  : backgroundColor = AppColors.dangerContainer,
-        textColor = AppColors.dangerText,
-        iconColor = AppColors.dangerText;
+  }) : backgroundColor = AppColors.dangerContainer,
+       textColor = AppColors.dangerText,
+       iconColor = AppColors.dangerText;
 
   /// Helper factory that automatically resolves standard subscription & billing statuses.
   factory CustomStatusBadge.fromStatus(
@@ -140,13 +137,17 @@ class CustomStatusBadge extends StatelessWidget {
     if (lower == 'active' || lower == 'paid' || lower == 'completed') {
       bg = AppColors.successContainer;
       fg = AppColors.successText;
-    } else if (lower == 'renewing' || lower == 'pending' || lower == 'processing') {
+    } else if (lower == 'renewing' ||
+        lower == 'pending' ||
+        lower == 'processing') {
       bg = AppColors.infoContainer;
       fg = AppColors.infoText;
     } else if (lower == 'paused' || lower == 'trial') {
       bg = AppColors.warningContainer;
       fg = AppColors.warningText;
-    } else if (lower == 'cancelled' || lower == 'failed' || lower == 'overdue') {
+    } else if (lower == 'cancelled' ||
+        lower == 'failed' ||
+        lower == 'overdue') {
       bg = AppColors.dangerContainer;
       fg = AppColors.dangerText;
     } else {
@@ -162,7 +163,8 @@ class CustomStatusBadge extends StatelessWidget {
       icon: icon,
       iconWidget: iconWidget,
       minWidth: minWidth,
-      padding: padding ?? const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding:
+          padding ?? const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       onTap: onTap,
     );
   }
@@ -227,15 +229,16 @@ class CustomStatusBadge extends StatelessWidget {
     final effectiveBorderRadius =
         borderRadius ?? BorderRadius.circular(AppRadius.chip - 2);
 
-    final resolvedTextStyle = (textStyle ??
-            AppTypography.r10.copyWith(
-              color: effectiveFg,
-              fontWeight: FontWeight.w600,
-            ))
-        .copyWith(
-      color: textStyle?.color ?? effectiveFg,
-      fontSize: fontSize ?? textStyle?.fontSize,
-    );
+    final resolvedTextStyle =
+        (textStyle ??
+                AppTypography.r10.copyWith(
+                  color: effectiveFg,
+                  fontWeight: FontWeight.w600,
+                ))
+            .copyWith(
+              color: textStyle?.color ?? effectiveFg,
+              fontSize: fontSize ?? textStyle?.fontSize,
+            );
 
     Widget? renderedIcon = iconWidget;
     if (renderedIcon == null && icon != null) {
@@ -272,8 +275,9 @@ class CustomStatusBadge extends StatelessWidget {
     );
 
     Widget container = Container(
-      constraints:
-          minWidth != null ? BoxConstraints(minWidth: minWidth!) : null,
+      constraints: minWidth != null
+          ? BoxConstraints(minWidth: minWidth!)
+          : null,
       padding: padding,
       decoration: BoxDecoration(
         color: effectiveBg,

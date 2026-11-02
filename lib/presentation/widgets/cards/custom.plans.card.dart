@@ -182,7 +182,8 @@ class CustomPlansCard extends StatelessWidget {
   final List<Widget>? featureWidgets;
 
   /// Custom builder for individual feature entries.
-  final Widget Function(BuildContext context, String feature, int index)? featureBuilder;
+  final Widget Function(BuildContext context, String feature, int index)?
+  featureBuilder;
 
   /// Custom widget for feature bullet checklist icon.
   final Widget? featureIcon;
@@ -403,18 +404,17 @@ class CustomPlansCard extends StatelessWidget {
         color: effectiveIconColor,
       );
 
-      final effectiveRadius = iconContainerBorderRadius ??
-          BorderRadius.circular(AppRadius.input);
+      final effectiveRadius =
+          iconContainerBorderRadius ?? BorderRadius.circular(AppRadius.input);
 
       leading = Container(
         width: iconContainerSize,
         height: iconContainerSize,
         decoration: BoxDecoration(
           color: iconContainerBackgroundColor ?? theme.colorScheme.surface,
-          border: iconContainerBorder ??
-              Border.all(
-                color: theme.colorScheme.outline,
-              ),
+          border:
+              iconContainerBorder ??
+              Border.all(color: theme.colorScheme.outline),
           borderRadius: effectiveRadius,
         ),
         alignment: Alignment.center,
@@ -430,10 +430,12 @@ class CustomPlansCard extends StatelessWidget {
       if (selectionIndicator != null) {
         trailing = selectionIndicator;
       } else {
-        final activeIndicatorColor = selectedIndicatorColor ??
+        final activeIndicatorColor =
+            selectedIndicatorColor ??
             (isDark ? theme.colorScheme.primary : AppColors.primaryDark);
 
-        final inactiveIndicatorBorder = unselectedIndicatorBorderColor ??
+        final inactiveIndicatorBorder =
+            unselectedIndicatorBorderColor ??
             (isDark ? theme.colorScheme.outline : const Color(0xFFC9CCD3));
 
         trailing = Container(
@@ -446,10 +448,7 @@ class CustomPlansCard extends StatelessWidget {
             shape: BoxShape.circle,
             border: isSelected
                 ? null
-                : Border.all(
-                    color: inactiveIndicatorBorder,
-                    width: 1.5,
-                  ),
+                : Border.all(color: inactiveIndicatorBorder, width: 1.5),
           ),
           alignment: Alignment.center,
           child: isSelected
@@ -467,11 +466,7 @@ class CustomPlansCard extends StatelessWidget {
     if (badge != null && trailing != null) {
       trailing = Row(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          badge!,
-          const SizedBox(width: 8),
-          trailing,
-        ],
+        children: [badge!, const SizedBox(width: 8), trailing],
       );
     } else if (badge != null && trailing == null) {
       trailing = badge;
@@ -503,7 +498,8 @@ class CustomPlansCard extends StatelessWidget {
     } else if (title != null && title!.isNotEmpty) {
       titleContent = Text(
         title!,
-        style: titleStyle ??
+        style:
+            titleStyle ??
             AppTypography.h3.copyWith(
               fontSize: AppScale.font(18),
               fontWeight: FontWeight.w600,
@@ -520,10 +516,7 @@ class CustomPlansCard extends StatelessWidget {
       trialContent = CustomStatusBadge.info(
         label: label,
         icon: trialBadgeIcon,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 4,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       );
     }
 
@@ -537,10 +530,7 @@ class CustomPlansCard extends StatelessWidget {
           SizedBox(
             height: trialHeight,
             child: trialContent != null
-                ? Align(
-                    alignment: Alignment.centerLeft,
-                    child: trialContent,
-                  )
+                ? Align(alignment: Alignment.centerLeft, child: trialContent)
                 : null,
           ),
         ] else if (trialContent != null) ...[
@@ -567,7 +557,8 @@ class CustomPlansCard extends StatelessWidget {
         children: [
           Text(
             price!,
-            style: priceStyle ??
+            style:
+                priceStyle ??
                 AppTypography.h2.copyWith(
                   fontSize: AppScale.font(28),
                   fontWeight: FontWeight.w600,
@@ -579,7 +570,8 @@ class CustomPlansCard extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               billingPeriod!,
-              style: billingPeriodStyle ??
+              style:
+                  billingPeriodStyle ??
                   AppTypography.r13.copyWith(
                     color: AppColors.textSecondaryLight,
                   ),
@@ -596,10 +588,9 @@ class CustomPlansCard extends StatelessWidget {
     } else if (savingsText != null && savingsText!.isNotEmpty) {
       savingsContent = Text(
         savingsText!,
-        style: savingsStyle ??
-            AppTypography.r12.copyWith(
-              color: AppColors.successText,
-            ),
+        style:
+            savingsStyle ??
+            AppTypography.r12.copyWith(color: AppColors.successText),
       );
     }
 
@@ -609,10 +600,7 @@ class CustomPlansCard extends StatelessWidget {
       children: [
         if (priceContent != null) priceContent,
         if (reserveSavingsHeight)
-          SizedBox(
-            height: savingsHeight,
-            child: savingsContent,
-          )
+          SizedBox(height: savingsHeight, child: savingsContent)
         else if (savingsContent != null)
           savingsContent,
       ],
@@ -663,7 +651,8 @@ class CustomPlansCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       feat,
-                      style: featureTextStyle ??
+                      style:
+                          featureTextStyle ??
                           AppTypography.r13.copyWith(
                             color: theme.colorScheme.onSurface,
                           ),
@@ -710,7 +699,8 @@ class CustomPlansCard extends StatelessWidget {
     } else if (description != null && description!.isNotEmpty) {
       descriptionContent = Text(
         description!,
-        style: descriptionStyle ??
+        style:
+            descriptionStyle ??
             AppTypography.r13.copyWith(
               color: AppColors.textSecondaryLight,
               height: 1.5,
@@ -733,14 +723,8 @@ class CustomPlansCard extends StatelessWidget {
         ],
         SizedBox(height: featuresSpacing),
         _buildFeatures(context),
-        if (action != null) ...[
-          const SizedBox(height: 16),
-          action!,
-        ],
-        if (footer != null) ...[
-          const SizedBox(height: 12),
-          footer!,
-        ],
+        if (action != null) ...[const SizedBox(height: 16), action!],
+        if (footer != null) ...[const SizedBox(height: 12), footer!],
       ],
     );
   }
@@ -753,22 +737,24 @@ class CustomPlansCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final effectiveBg = backgroundColor ??
+    final effectiveBg =
+        backgroundColor ??
         (isSelected
             ? (selectedBackgroundColor ?? theme.colorScheme.surface)
             : (unselectedBackgroundColor ?? theme.colorScheme.surface));
 
-    final effectiveRadius = borderRadius ??
-        BorderRadius.circular(AppRadius.card);
+    final effectiveRadius =
+        borderRadius ?? BorderRadius.circular(AppRadius.card);
 
-    final effectiveActiveBorderColor = selectedBorderColor ??
+    final effectiveActiveBorderColor =
+        selectedBorderColor ??
         (isDark ? theme.colorScheme.primary : AppColors.primaryDark);
 
-    final effectiveInactiveBorderColor = unselectedBorderColor ??
-        borderColor ??
-        theme.colorScheme.outline;
+    final effectiveInactiveBorderColor =
+        unselectedBorderColor ?? borderColor ?? theme.colorScheme.outline;
 
-    final effectiveBorder = border ??
+    final effectiveBorder =
+        border ??
         Border.all(
           color: isSelected
               ? effectiveActiveBorderColor
@@ -780,8 +766,8 @@ class CustomPlansCard extends StatelessWidget {
         ? (selectedShadow ?? boxShadow)
         : (unselectedShadow ?? boxShadow);
 
-    final effectiveHover = hoverColor ??
-        (isDark ? AppColors.hoverDark : AppColors.hoverLight);
+    final effectiveHover =
+        hoverColor ?? (isDark ? AppColors.hoverDark : AppColors.hoverLight);
 
     Widget cardContainer;
     if (animateTransitions) {

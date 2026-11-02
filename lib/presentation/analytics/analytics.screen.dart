@@ -666,13 +666,15 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
           );
         }
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(flex: 14, child: planMixCard),
-            const SizedBox(width: 24),
-            Expanded(flex: 10, child: subscriptionStatusCard),
-          ],
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 14, child: planMixCard),
+              const SizedBox(width: 24),
+              Expanded(flex: 10, child: subscriptionStatusCard),
+            ],
+          ),
         );
       },
     );
@@ -1110,13 +1112,15 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
           );
         }
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: churnCard),
-            const SizedBox(width: 24),
-            Expanded(child: gatewayCard),
-          ],
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: churnCard),
+              const SizedBox(width: 24),
+              Expanded(child: gatewayCard),
+            ],
+          ),
         );
       },
     );

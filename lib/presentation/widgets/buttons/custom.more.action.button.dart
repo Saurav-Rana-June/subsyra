@@ -24,17 +24,17 @@ class CustomMoreActionItem<T> {
   const CustomMoreActionItem.divider({
     this.dividerHeight = 1.0,
     this.dividerColor,
-  })  : value = null,
-        label = null,
-        icon = null,
-        iconData = null,
-        iconSize = 16.0,
-        iconColor = null,
-        isDestructive = false,
-        isDivider = true,
-        enabled = false,
-        textStyle = null,
-        customChild = null;
+  }) : value = null,
+       label = null,
+       icon = null,
+       iconData = null,
+       iconSize = 16.0,
+       iconColor = null,
+       isDestructive = false,
+       isDivider = true,
+       enabled = false,
+       textStyle = null,
+       customChild = null;
 
   /// The typed value emitted when this option is selected.
   final T? value;
@@ -219,8 +219,8 @@ class CustomMoreActionButton<T> extends StatelessWidget {
     final color = item.isDestructive
         ? effectiveDangerColor
         : (item.enabled
-            ? theme.colorScheme.onSurface
-            : theme.colorScheme.onSurface.withValues(alpha: 0.4));
+              ? theme.colorScheme.onSurface
+              : theme.colorScheme.onSurface.withValues(alpha: 0.4));
 
     final effectiveLeadingIcon = _resolveIcon(
       customWidget: item.icon,
@@ -234,7 +234,8 @@ class CustomMoreActionButton<T> extends StatelessWidget {
       fontWeight: item.isDestructive ? FontWeight.w500 : FontWeight.w400,
     );
 
-    Widget content = item.customChild ??
+    Widget content =
+        item.customChild ??
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -243,10 +244,7 @@ class CustomMoreActionButton<T> extends StatelessWidget {
               SizedBox(width: iconSpacing),
             ],
             if (item.label != null)
-              Text(
-                item.label!,
-                style: effectiveTextStyle,
-              ),
+              Text(item.label!, style: effectiveTextStyle),
           ],
         );
 
@@ -267,10 +265,10 @@ class CustomMoreActionButton<T> extends StatelessWidget {
     final effectiveMenuRadius =
         menuBorderRadius ?? BorderRadius.circular(AppRadius.input);
 
-    final effectiveTriggerIconColor =
-        iconColor ?? AppColors.textSecondaryLight;
+    final effectiveTriggerIconColor = iconColor ?? AppColors.textSecondaryLight;
 
-    final triggerIcon = _resolveIcon(
+    final triggerIcon =
+        _resolveIcon(
           customWidget: icon,
           iconData: iconData,
           size: iconSize,
@@ -283,8 +281,7 @@ class CustomMoreActionButton<T> extends StatelessWidget {
         );
 
     final effectiveMenuColor = menuColor ?? theme.colorScheme.surface;
-    final effectiveOutlineColor =
-        menuBorderColor ?? theme.colorScheme.outline;
+    final effectiveOutlineColor = menuBorderColor ?? theme.colorScheme.outline;
 
     Widget button = PopupMenuButton<T>(
       enabled: enabled,
@@ -295,10 +292,7 @@ class CustomMoreActionButton<T> extends StatelessWidget {
       onCanceled: onCanceled,
       shape: RoundedRectangleBorder(
         borderRadius: effectiveMenuRadius,
-        side: BorderSide(
-          color: effectiveOutlineColor,
-          width: 1.0,
-        ),
+        side: BorderSide(color: effectiveOutlineColor, width: 1.0),
       ),
       color: effectiveMenuColor,
       icon: triggerIcon,

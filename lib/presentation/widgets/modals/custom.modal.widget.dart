@@ -298,9 +298,7 @@ class _CustomModalWidgetState extends State<CustomModalWidget>
                       ),
 
                     // Body Content (scrollable or fixed)
-                    Flexible(
-                      child: _buildBody(context),
-                    ),
+                    Flexible(child: _buildBody(context)),
 
                     // Footer
                     if (widget.showFooterDivider && widget.footer != null)
@@ -347,10 +345,7 @@ class _CustomModalWidgetState extends State<CustomModalWidget>
       );
     }
 
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: dialogCard,
-    );
+    return FadeTransition(opacity: _fadeAnimation, child: dialogCard);
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -362,14 +357,20 @@ class _CustomModalWidgetState extends State<CustomModalWidget>
     }
 
     final hasTitle = widget.title != null || widget.titleWidget != null;
-    final hasSubtitle = widget.subtitle != null || widget.subtitleWidget != null;
-    final hasContent = hasTitle || hasSubtitle || widget.headerLeading != null || widget.headerTrailing != null;
+    final hasSubtitle =
+        widget.subtitle != null || widget.subtitleWidget != null;
+    final hasContent =
+        hasTitle ||
+        hasSubtitle ||
+        widget.headerLeading != null ||
+        widget.headerTrailing != null;
 
     if (!hasContent && !widget.showCloseButton) {
       return const SizedBox.shrink();
     }
 
-    final headerInsets = widget.headerPadding ??
+    final headerInsets =
+        widget.headerPadding ??
         EdgeInsets.fromLTRB(
           _getLeftPadding(widget.padding),
           _getTopPadding(widget.padding),
@@ -396,7 +397,8 @@ class _CustomModalWidgetState extends State<CustomModalWidget>
                 else if (widget.title != null)
                   Text(
                     widget.title!,
-                    style: widget.titleStyle ??
+                    style:
+                        widget.titleStyle ??
                         AppTypography.h3.copyWith(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
@@ -410,7 +412,8 @@ class _CustomModalWidgetState extends State<CustomModalWidget>
                   const SizedBox(height: 4),
                   Text(
                     widget.subtitle!,
-                    style: widget.subtitleStyle ??
+                    style:
+                        widget.subtitleStyle ??
                         AppTypography.r13.copyWith(
                           color: AppColors.textSecondaryLight,
                           height: 1.45,
@@ -459,7 +462,9 @@ class _CustomModalWidgetState extends State<CustomModalWidget>
 
     final bodyInsets = EdgeInsets.fromLTRB(
       _getLeftPadding(widget.padding),
-      (widget.header != null || widget.title != null || widget.titleWidget != null)
+      (widget.header != null ||
+              widget.title != null ||
+              widget.titleWidget != null)
           ? 0
           : _getTopPadding(widget.padding),
       _getRightPadding(widget.padding),
@@ -474,14 +479,12 @@ class _CustomModalWidgetState extends State<CustomModalWidget>
       );
     }
 
-    return Padding(
-      padding: bodyInsets,
-      child: bodyContent,
-    );
+    return Padding(padding: bodyInsets, child: bodyContent);
   }
 
   Widget _buildFooter(BuildContext context) {
-    final footerInsets = widget.footerPadding ??
+    final footerInsets =
+        widget.footerPadding ??
         EdgeInsets.fromLTRB(
           _getLeftPadding(widget.padding),
           0,
@@ -489,10 +492,7 @@ class _CustomModalWidgetState extends State<CustomModalWidget>
           _getBottomPadding(widget.padding),
         );
 
-    return Padding(
-      padding: footerInsets,
-      child: widget.footer!,
-    );
+    return Padding(padding: footerInsets, child: widget.footer!);
   }
 
   double _getLeftPadding(EdgeInsetsGeometry insets) {

@@ -148,7 +148,8 @@ class CustomSearchBarWidget extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final effectiveFillColor = fillColor ??
+    final effectiveFillColor =
+        fillColor ??
         (isDark
             ? theme.colorScheme.surfaceContainerHighest
             : AppColors.lightInputBackground);
@@ -156,17 +157,14 @@ class CustomSearchBarWidget extends StatelessWidget {
     final effectiveBorderRadius =
         borderRadius ?? BorderRadius.circular(AppRadius.input);
 
-    final effectiveHintStyle = hintStyle ??
-        AppTypography.r13.copyWith(
-          color: AppColors.textHintLight,
-        );
+    final effectiveHintStyle =
+        hintStyle ?? AppTypography.r13.copyWith(color: AppColors.textHintLight);
 
-    final effectiveStyle = style ??
-        AppTypography.r13.copyWith(
-          color: theme.colorScheme.onSurface,
-        );
+    final effectiveStyle =
+        style ?? AppTypography.r13.copyWith(color: theme.colorScheme.onSurface);
 
-    final effectivePrefixColor = prefixIconColor ?? AppColors.textSecondaryLight;
+    final effectivePrefixColor =
+        prefixIconColor ?? AppColors.textSecondaryLight;
 
     Widget? resolvedSuffix = suffixIcon;
     if (resolvedSuffix == null && showClearButton && controller != null) {
@@ -183,11 +181,7 @@ class CustomSearchBarWidget extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             child: Padding(
               padding: const EdgeInsets.all(8.0),
-              child: Icon(
-                LucideIcons.x,
-                size: 14,
-                color: effectivePrefixColor,
-              ),
+              child: Icon(LucideIcons.x, size: 14, color: effectivePrefixColor),
             ),
           );
         },
@@ -224,17 +218,11 @@ class CustomSearchBarWidget extends StatelessWidget {
     );
 
     if (height != null) {
-      searchField = SizedBox(
-        height: height,
-        child: searchField,
-      );
+      searchField = SizedBox(height: height, child: searchField);
     }
 
     if (width != null) {
-      return SizedBox(
-        width: width,
-        child: searchField,
-      );
+      return SizedBox(width: width, child: searchField);
     }
 
     return searchField;

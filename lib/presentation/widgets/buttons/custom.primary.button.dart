@@ -230,17 +230,9 @@ class CustomPrimaryButton extends StatelessWidget {
     if (iconData == null) return null;
 
     if (iconData is FaIconData) {
-      return FaIcon(
-        iconData,
-        size: size ?? 16,
-        color: color,
-      );
+      return FaIcon(iconData, size: size ?? 16, color: color);
     } else if (iconData is IconData) {
-      return Icon(
-        iconData,
-        size: size ?? 16,
-        color: color,
-      );
+      return Icon(iconData, size: size ?? 16, color: color);
     } else if (iconData is Widget) {
       return iconData;
     }
@@ -257,26 +249,29 @@ class CustomPrimaryButton extends StatelessWidget {
     final effectiveForegroundColor =
         foregroundColor ?? theme.colorScheme.onPrimary;
 
-    final effectiveDisabledBackgroundColor = disabledBackgroundColor ??
+    final effectiveDisabledBackgroundColor =
+        disabledBackgroundColor ??
         effectiveBackgroundColor.withValues(alpha: 0.5);
-    final effectiveDisabledForegroundColor = disabledForegroundColor ??
+    final effectiveDisabledForegroundColor =
+        disabledForegroundColor ??
         effectiveForegroundColor.withValues(alpha: 0.7);
 
     final currentContentColor = isInteractive
         ? effectiveForegroundColor
         : effectiveDisabledForegroundColor;
 
-    final effectiveTextStyle = (textStyle ??
-            AppTypography.r13.copyWith(
-              fontSize: AppScale.font(fontSize ?? 13),
-              fontWeight: fontWeight ?? FontWeight.w500,
-              color: currentContentColor,
-            ))
-        .copyWith(
-          fontSize: fontSize != null ? AppScale.font(fontSize!) : null,
-          fontWeight: fontWeight,
-          color: textStyle?.color ?? currentContentColor,
-        );
+    final effectiveTextStyle =
+        (textStyle ??
+                AppTypography.r13.copyWith(
+                  fontSize: AppScale.font(fontSize ?? 13),
+                  fontWeight: fontWeight ?? FontWeight.w500,
+                  color: currentContentColor,
+                ))
+            .copyWith(
+              fontSize: fontSize != null ? AppScale.font(fontSize!) : null,
+              fontWeight: fontWeight,
+              color: textStyle?.color ?? currentContentColor,
+            );
 
     final effectiveIconColor = iconColor ?? currentContentColor;
 
@@ -291,10 +286,7 @@ class CustomPrimaryButton extends StatelessWidget {
       if (borderSide != null) {
         side = borderSide!;
       } else if (borderColor != null) {
-        side = BorderSide(
-          color: borderColor!,
-          width: borderWidth ?? 1.0,
-        );
+        side = BorderSide(color: borderColor!, width: borderWidth ?? 1.0);
       }
       effectiveShape = RoundedRectangleBorder(
         borderRadius: effectiveBorderRadius,
@@ -302,15 +294,16 @@ class CustomPrimaryButton extends StatelessWidget {
       );
     }
 
-    final isIconOnly =
-        (text == null || text!.isEmpty) && child == null;
-    final EdgeInsetsGeometry effectivePadding = padding ??
+    final isIconOnly = (text == null || text!.isEmpty) && child == null;
+    final EdgeInsetsGeometry effectivePadding =
+        padding ??
         (isIconOnly
             ? EdgeInsets.zero
             : const EdgeInsets.symmetric(horizontal: 16, vertical: 10));
 
-    final effectiveElevation =
-        WidgetStateProperty.resolveWith<double?>((states) {
+    final effectiveElevation = WidgetStateProperty.resolveWith<double?>((
+      states,
+    ) {
       if (states.contains(WidgetState.pressed)) {
         return pressedElevation ?? elevation;
       }
@@ -320,8 +313,9 @@ class CustomPrimaryButton extends StatelessWidget {
       return elevation;
     });
 
-    final effectiveShadowColor =
-        WidgetStateProperty.resolveWith<Color?>((states) {
+    final effectiveShadowColor = WidgetStateProperty.resolveWith<Color?>((
+      states,
+    ) {
       if (states.contains(WidgetState.hovered) &&
           (hoverElevation == null || hoverElevation == 0.0)) {
         return Colors.transparent;
@@ -329,12 +323,14 @@ class CustomPrimaryButton extends StatelessWidget {
       return shadowColor ?? Colors.transparent;
     });
 
-    final Color minimalHoverColor = hoverColor ??
+    final Color minimalHoverColor =
+        hoverColor ??
         (theme.brightness == Brightness.dark
             ? Colors.white.withValues(alpha: 0.06)
             : Colors.black.withValues(alpha: 0.04));
 
-    final WidgetStateProperty<Color?> resolvedOverlayColor = overlayColor ??
+    final WidgetStateProperty<Color?> resolvedOverlayColor =
+        overlayColor ??
         WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.pressed)) {
             return splashColor ?? minimalHoverColor.withValues(alpha: 0.12);
@@ -359,9 +355,9 @@ class CustomPrimaryButton extends StatelessWidget {
       alignment: alignment,
     );
 
-
-    ButtonStyle effectiveStyle =
-        style != null ? baseStyle.merge(style) : baseStyle;
+    ButtonStyle effectiveStyle = style != null
+        ? baseStyle.merge(style)
+        : baseStyle;
 
     effectiveStyle = effectiveStyle.copyWith(
       elevation: effectiveElevation,
@@ -369,11 +365,11 @@ class CustomPrimaryButton extends StatelessWidget {
       overlayColor: resolvedOverlayColor,
     );
 
-
     // Build button content
     Widget content;
     if (isLoading) {
-      content = loadingWidget ??
+      content =
+          loadingWidget ??
           Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -390,10 +386,7 @@ class CustomPrimaryButton extends StatelessWidget {
               ),
               if (loadingText != null) ...[
                 SizedBox(width: iconSpacing),
-                Text(
-                  loadingText!,
-                  style: effectiveTextStyle,
-                ),
+                Text(loadingText!, style: effectiveTextStyle),
               ],
             ],
           );
@@ -428,11 +421,7 @@ class CustomPrimaryButton extends StatelessWidget {
               effectiveLeadingIcon,
               SizedBox(width: iconSpacing),
             ],
-            Text(
-              text!,
-              style: effectiveTextStyle,
-              textAlign: textAlign,
-            ),
+            Text(text!, style: effectiveTextStyle, textAlign: textAlign),
             if (effectiveTrailingIcon != null) ...[
               SizedBox(width: iconSpacing),
               effectiveTrailingIcon,
@@ -441,16 +430,10 @@ class CustomPrimaryButton extends StatelessWidget {
         );
       } else if (hasText) {
         // Mode 2: Without Icon / Label only
-        content = Text(
-          text!,
-          style: effectiveTextStyle,
-          textAlign: textAlign,
-        );
+        content = Text(text!, style: effectiveTextStyle, textAlign: textAlign);
       } else if (hasLeadingIcon || hasTrailingIcon) {
         // Mode 3: Without Label / Icon only
-        content = Center(
-          child: effectiveLeadingIcon ?? effectiveTrailingIcon!,
-        );
+        content = Center(child: effectiveLeadingIcon ?? effectiveTrailingIcon!);
       } else {
         content = const SizedBox.shrink();
       }
@@ -471,11 +454,7 @@ class CustomPrimaryButton extends StatelessWidget {
         : (width ?? (isIconOnly ? height : null));
 
     if (effectiveWidth != null || height != null) {
-      button = SizedBox(
-        width: effectiveWidth,
-        height: height,
-        child: button,
-      );
+      button = SizedBox(width: effectiveWidth, height: height, child: button);
     }
 
     if (minWidth != null || maxWidth != null) {
@@ -489,10 +468,7 @@ class CustomPrimaryButton extends StatelessWidget {
     }
 
     if (tooltip != null && tooltip!.isNotEmpty) {
-      button = Tooltip(
-        message: tooltip!,
-        child: button,
-      );
+      button = Tooltip(message: tooltip!, child: button);
     }
 
     return button;

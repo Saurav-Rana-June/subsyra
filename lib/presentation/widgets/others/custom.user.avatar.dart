@@ -100,9 +100,9 @@ class CustomUserAvatar extends StatelessWidget {
     this.badgeAlignment = Alignment.bottomRight,
     this.badgeOffset,
     this.badgeWidget,
-  })  : shape = BoxShape.circle,
-        isCircle = true,
-        borderRadius = null;
+  }) : shape = BoxShape.circle,
+       isCircle = true,
+       borderRadius = null;
 
   /// Preset for a dark primary avatar (used in customer banners and assigned-to boxes).
   const CustomUserAvatar.dark({
@@ -144,8 +144,8 @@ class CustomUserAvatar extends StatelessWidget {
     this.badgeAlignment = Alignment.bottomRight,
     this.badgeOffset,
     this.badgeWidget,
-  })  : backgroundColor = AppColors.primaryDark,
-        textColor = Colors.white;
+  }) : backgroundColor = AppColors.primaryDark,
+       textColor = Colors.white;
 
   /// Direct user initials string (e.g. `'SC'`, `'A'`).
   final String? initials;
@@ -290,21 +290,22 @@ class CustomUserAvatar extends StatelessWidget {
     final effectiveBg = backgroundColor ?? AppColors.lightInputBackground;
     final effectiveFg = textColor ?? theme.colorScheme.onSurface;
 
-    final effectiveBorder = border ??
+    final effectiveBorder =
+        border ??
         (borderColor != null
-            ? Border.all(
-                color: borderColor!,
-                width: borderWidth ?? 1.0,
-              )
+            ? Border.all(color: borderColor!, width: borderWidth ?? 1.0)
             : null);
 
-    final resolvedInitials = initials ?? (name != null ? _extractInitials(name) : '');
+    final resolvedInitials =
+        initials ?? (name != null ? _extractInitials(name) : '');
 
     // Resolve ImageProvider
     ImageProvider? resolvedImage = imageProvider;
     if (resolvedImage == null && imageUrl != null && imageUrl!.isNotEmpty) {
       resolvedImage = NetworkImage(imageUrl!);
-    } else if (resolvedImage == null && imagePath != null && imagePath!.isNotEmpty) {
+    } else if (resolvedImage == null &&
+        imagePath != null &&
+        imagePath!.isNotEmpty) {
       resolvedImage = AssetImage(imagePath!);
     }
 
@@ -314,7 +315,8 @@ class CustomUserAvatar extends StatelessWidget {
     } else if (resolvedImage != null) {
       content = const SizedBox.shrink();
     } else if (resolvedInitials.isNotEmpty) {
-      final defaultFontSize = fontSize ??
+      final defaultFontSize =
+          fontSize ??
           AppScale.font(
             (effectiveHeight * (resolvedInitials.length > 1 ? 0.36 : 0.42))
                 .clamp(10.0, 24.0),
@@ -322,7 +324,8 @@ class CustomUserAvatar extends StatelessWidget {
 
       content = Text(
         resolvedInitials,
-        style: textStyle ??
+        style:
+            textStyle ??
             AppTypography.r14.copyWith(
               fontSize: defaultFontSize,
               fontWeight: fontWeight,
@@ -341,7 +344,8 @@ class CustomUserAvatar extends StatelessWidget {
     } else {
       content = Text(
         '?',
-        style: textStyle ??
+        style:
+            textStyle ??
             AppTypography.r14.copyWith(
               fontSize: fontSize ?? AppScale.font(effectiveHeight * 0.4),
               fontWeight: fontWeight,
@@ -364,10 +368,7 @@ class CustomUserAvatar extends StatelessWidget {
         boxShadow: boxShadow,
         gradient: gradient,
         image: resolvedImage != null
-            ? DecorationImage(
-                image: resolvedImage,
-                fit: imageFit,
-              )
+            ? DecorationImage(image: resolvedImage, fit: imageFit)
             : null,
       ),
       child: content,
@@ -387,18 +388,17 @@ class CustomUserAvatar extends StatelessWidget {
 
     // Wrap with tooltip if provided
     if (tooltip != null && tooltip!.isNotEmpty) {
-      avatar = Tooltip(
-        message: tooltip!,
-        child: avatar,
-      );
+      avatar = Tooltip(message: tooltip!, child: avatar);
     }
 
     // Apply status badge overlay if enabled
     if (showBadge) {
       final effectiveBadgeColor = badgeColor ?? AppColors.successText;
-      final effectiveBadgeBorder = badgeBorderColor ?? theme.colorScheme.surface;
+      final effectiveBadgeBorder =
+          badgeBorderColor ?? theme.colorScheme.surface;
 
-      final badge = badgeWidget ??
+      final badge =
+          badgeWidget ??
           Container(
             width: badgeSize,
             height: badgeSize,

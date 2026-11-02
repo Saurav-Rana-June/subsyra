@@ -178,7 +178,9 @@ class CustomSegmentTab<T> extends StatelessWidget {
     ScrollController? scrollController,
     double tabSpacing = 4.0,
     EdgeInsetsGeometry padding = const EdgeInsets.all(4.0),
-    EdgeInsetsGeometry itemPadding = const EdgeInsets.symmetric(horizontal: 20.0),
+    EdgeInsetsGeometry itemPadding = const EdgeInsets.symmetric(
+      horizontal: 20.0,
+    ),
     Alignment itemAlignment = Alignment.center,
     MainAxisSize mainAxisSize = MainAxisSize.min,
     Color? backgroundColor,
@@ -206,7 +208,12 @@ class CustomSegmentTab<T> extends StatelessWidget {
     Color? hoverColor,
     Color? splashColor,
     double disabledOpacity = 0.45,
-    Widget Function(BuildContext context, CustomSegmentTabItem<String> item, bool isSelected)? itemBuilder,
+    Widget Function(
+      BuildContext context,
+      CustomSegmentTabItem<String> item,
+      bool isSelected,
+    )?
+    itemBuilder,
   }) {
     return CustomSegmentTab<T>(
       key: key,
@@ -263,34 +270,34 @@ class CustomSegmentTab<T> extends StatelessWidget {
       disabledOpacity: disabledOpacity,
       itemBuilder: itemBuilder != null
           ? (ctx, item, isSelected) => itemBuilder(
-                ctx,
-                CustomSegmentTabItem<String>(
-                  value: item.value as String,
-                  label: item.label,
-                  labelWidget: item.labelWidget,
-                  leading: item.leading,
-                  iconData: item.iconData,
-                  trailing: item.trailing,
-                  badge: item.badge,
-                  customWidget: item.customWidget,
-                  enabled: item.enabled,
-                  tooltip: item.tooltip,
-                  padding: item.padding,
-                  width: item.width,
-                  flex: item.flex,
-                  selectedBackgroundColor: item.selectedBackgroundColor,
-                  unselectedBackgroundColor: item.unselectedBackgroundColor,
-                  selectedForegroundColor: item.selectedForegroundColor,
-                  unselectedForegroundColor: item.unselectedForegroundColor,
-                  selectedTextStyle: item.selectedTextStyle,
-                  unselectedTextStyle: item.unselectedTextStyle,
-                  borderRadius: item.borderRadius,
-                  selectedBorder: item.selectedBorder,
-                  unselectedBorder: item.unselectedBorder,
-                  selectedShadow: item.selectedShadow,
-                ),
-                isSelected,
-              )
+              ctx,
+              CustomSegmentTabItem<String>(
+                value: item.value as String,
+                label: item.label,
+                labelWidget: item.labelWidget,
+                leading: item.leading,
+                iconData: item.iconData,
+                trailing: item.trailing,
+                badge: item.badge,
+                customWidget: item.customWidget,
+                enabled: item.enabled,
+                tooltip: item.tooltip,
+                padding: item.padding,
+                width: item.width,
+                flex: item.flex,
+                selectedBackgroundColor: item.selectedBackgroundColor,
+                unselectedBackgroundColor: item.unselectedBackgroundColor,
+                selectedForegroundColor: item.selectedForegroundColor,
+                unselectedForegroundColor: item.unselectedForegroundColor,
+                selectedTextStyle: item.selectedTextStyle,
+                unselectedTextStyle: item.unselectedTextStyle,
+                borderRadius: item.borderRadius,
+                selectedBorder: item.selectedBorder,
+                unselectedBorder: item.unselectedBorder,
+                selectedShadow: item.selectedShadow,
+              ),
+              isSelected,
+            )
           : null,
     );
   }
@@ -420,21 +427,24 @@ class CustomSegmentTab<T> extends StatelessWidget {
     BuildContext context,
     CustomSegmentTabItem<T> item,
     bool isSelected,
-  )? itemBuilder;
+  )?
+  itemBuilder;
 
   /// Dynamic resolver for leading widget per tab item.
   final Widget Function(
     BuildContext context,
     CustomSegmentTabItem<T> item,
     bool isSelected,
-  )? leadingBuilder;
+  )?
+  leadingBuilder;
 
   /// Dynamic resolver for trailing widget per tab item.
   final Widget Function(
     BuildContext context,
     CustomSegmentTabItem<T> item,
     bool isSelected,
-  )? trailingBuilder;
+  )?
+  trailingBuilder;
 
   // ---------------------------------------------------------------------------
   // Helper: Resolve Icon Widget
@@ -473,24 +483,31 @@ class CustomSegmentTab<T> extends StatelessWidget {
         context: context,
         item: item,
         child: customBuilt,
-        effectiveRadius: item.borderRadius ?? tabBorderRadius ?? BorderRadius.circular(AppRadius.input),
+        effectiveRadius:
+            item.borderRadius ??
+            tabBorderRadius ??
+            BorderRadius.circular(AppRadius.input),
       );
     }
 
     // Resolve color tokens
-    final effectiveSelectedBg = item.selectedBackgroundColor ??
+    final effectiveSelectedBg =
+        item.selectedBackgroundColor ??
         selectedBackgroundColor ??
         (isDark ? theme.colorScheme.primary : AppColors.primaryDark);
 
-    final effectiveUnselectedBg = item.unselectedBackgroundColor ??
+    final effectiveUnselectedBg =
+        item.unselectedBackgroundColor ??
         unselectedBackgroundColor ??
         Colors.transparent;
 
-    final effectiveSelectedFg = item.selectedForegroundColor ??
+    final effectiveSelectedFg =
+        item.selectedForegroundColor ??
         selectedForegroundColor ??
         (isDark ? theme.colorScheme.onPrimary : Colors.white);
 
-    final effectiveUnselectedFg = item.unselectedForegroundColor ??
+    final effectiveUnselectedFg =
+        item.unselectedForegroundColor ??
         unselectedForegroundColor ??
         theme.colorScheme.onSurface;
 
@@ -499,17 +516,17 @@ class CustomSegmentTab<T> extends StatelessWidget {
     // Resolve typography
     final effectiveTextStyle = isSelected
         ? (item.selectedTextStyle ??
-            selectedTextStyle ??
-            AppTypography.r13.copyWith(
-              fontWeight: FontWeight.w500,
-              color: effectiveSelectedFg,
-            ))
+              selectedTextStyle ??
+              AppTypography.r13.copyWith(
+                fontWeight: FontWeight.w500,
+                color: effectiveSelectedFg,
+              ))
         : (item.unselectedTextStyle ??
-            unselectedTextStyle ??
-            AppTypography.r13.copyWith(
-              fontWeight: FontWeight.w500,
-              color: effectiveUnselectedFg,
-            ));
+              unselectedTextStyle ??
+              AppTypography.r13.copyWith(
+                fontWeight: FontWeight.w500,
+                color: effectiveUnselectedFg,
+              ));
 
     // Resolve icons and widgets
     final dynamic leadingSource = leadingBuilder != null
@@ -527,7 +544,8 @@ class CustomSegmentTab<T> extends StatelessWidget {
         ? trailingBuilder!(context, item, isSelected)
         : (item.trailing ?? item.badge);
 
-    final effectiveRadius = item.borderRadius ??
+    final effectiveRadius =
+        item.borderRadius ??
         tabBorderRadius ??
         BorderRadius.circular(AppRadius.input);
 
@@ -550,10 +568,7 @@ class CustomSegmentTab<T> extends StatelessWidget {
           if (item.labelWidget != null)
             item.labelWidget!
           else if (item.label != null)
-            Text(
-              item.label!,
-              style: effectiveTextStyle,
-            ),
+            Text(item.label!, style: effectiveTextStyle),
           if (resolvedTrailing != null) ...[
             SizedBox(width: trailingSpacing),
             resolvedTrailing,
@@ -563,7 +578,9 @@ class CustomSegmentTab<T> extends StatelessWidget {
     }
 
     // Tab Container styling
-    final effectiveBg = isSelected ? effectiveSelectedBg : effectiveUnselectedBg;
+    final effectiveBg = isSelected
+        ? effectiveSelectedBg
+        : effectiveUnselectedBg;
     final effectiveBorder = isSelected
         ? (item.selectedBorder ?? selectedBorder)
         : (item.unselectedBorder ?? unselectedBorder);
@@ -622,7 +639,8 @@ class CustomSegmentTab<T> extends StatelessWidget {
     required BorderRadius effectiveRadius,
   }) {
     final theme = Theme.of(context);
-    final effectiveHover = hoverColor ??
+    final effectiveHover =
+        hoverColor ??
         (theme.brightness == Brightness.dark
             ? AppColors.hoverDark
             : AppColors.hoverLight);
@@ -636,17 +654,11 @@ class CustomSegmentTab<T> extends StatelessWidget {
     );
 
     if (!item.enabled) {
-      interactive = Opacity(
-        opacity: disabledOpacity,
-        child: interactive,
-      );
+      interactive = Opacity(opacity: disabledOpacity, child: interactive);
     }
 
     if (item.tooltip != null && item.tooltip!.isNotEmpty) {
-      interactive = Tooltip(
-        message: item.tooltip!,
-        child: interactive,
-      );
+      interactive = Tooltip(message: item.tooltip!, child: interactive);
     }
 
     return interactive;
@@ -660,13 +672,13 @@ class CustomSegmentTab<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final effectiveTrackBg = backgroundColor ??
+    final effectiveTrackBg =
+        backgroundColor ??
         (isDark
             ? theme.colorScheme.surfaceContainerHighest
             : AppColors.lightInputBackground);
 
-    final effectiveBorderRadius =
-        borderRadius ?? BorderRadius.circular(14.0);
+    final effectiveBorderRadius = borderRadius ?? BorderRadius.circular(14.0);
 
     // Build list of segments with spacing
     final segmentWidgets = <Widget>[];
@@ -675,10 +687,7 @@ class CustomSegmentTab<T> extends StatelessWidget {
       Widget builtTab = _buildTab(context, item);
 
       if (isExpanded) {
-        builtTab = Expanded(
-          flex: item.flex,
-          child: builtTab,
-        );
+        builtTab = Expanded(flex: item.flex, child: builtTab);
       }
 
       segmentWidgets.add(builtTab);
@@ -706,7 +715,8 @@ class CustomSegmentTab<T> extends StatelessWidget {
     return Container(
       width: width,
       padding: padding,
-      decoration: decoration ??
+      decoration:
+          decoration ??
           BoxDecoration(
             color: effectiveTrackBg,
             borderRadius: effectiveBorderRadius,

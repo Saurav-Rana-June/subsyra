@@ -229,32 +229,23 @@ class CustomTextField extends StatelessWidget {
         focusedBorderColor ?? theme.colorScheme.primary;
     final defaultIconColor = AppColors.textMutedLight;
 
-    final effectiveInputStyle = style ??
-        AppTypography.r14.copyWith(
-          color: theme.colorScheme.onSurface,
-        );
+    final effectiveInputStyle =
+        style ?? AppTypography.r14.copyWith(color: theme.colorScheme.onSurface);
 
-    final effectiveHintStyle = hintStyle ??
-        AppTypography.r14.copyWith(
-          color: AppColors.textHintLight,
-        );
+    final effectiveHintStyle =
+        hintStyle ?? AppTypography.r14.copyWith(color: AppColors.textHintLight);
 
-    final effectiveLabelStyle = labelStyle ??
-        AppTypography.r13.copyWith(
-          color: theme.colorScheme.onSurface,
-        );
+    final effectiveLabelStyle =
+        labelStyle ??
+        AppTypography.r13.copyWith(color: theme.colorScheme.onSurface);
 
-    final prefixConstraints = prefixIconConstraints ??
-        const BoxConstraints(
-          minWidth: 46,
-          minHeight: 46,
-        );
+    final prefixConstraints =
+        prefixIconConstraints ??
+        const BoxConstraints(minWidth: 46, minHeight: 46);
 
-    final suffixConstraints = suffixIconConstraints ??
-        const BoxConstraints(
-          minWidth: 46,
-          minHeight: 46,
-        );
+    final suffixConstraints =
+        suffixIconConstraints ??
+        const BoxConstraints(minWidth: 46, minHeight: 46);
 
     // Resolve FontAwesome / IconData / Widget prefix icon
     Widget? effectivePrefixIcon = prefixIcon;
@@ -280,9 +271,7 @@ class CustomTextField extends StatelessWidget {
       effectivePrefixIcon = SizedBox(
         width: prefixConstraints.minWidth,
         height: prefixConstraints.minHeight,
-        child: Center(
-          child: effectivePrefixIcon,
-        ),
+        child: Center(child: effectivePrefixIcon),
       );
     }
 
@@ -310,9 +299,7 @@ class CustomTextField extends StatelessWidget {
       effectiveSuffixIcon = SizedBox(
         width: suffixConstraints.minWidth,
         height: suffixConstraints.minHeight,
-        child: Center(
-          child: effectiveSuffixIcon,
-        ),
+        child: Center(child: effectiveSuffixIcon),
       );
     }
 
@@ -323,18 +310,12 @@ class CustomTextField extends StatelessWidget {
 
     final defaultFocusedBorder = OutlineInputBorder(
       borderRadius: effectiveBorderRadius,
-      borderSide: BorderSide(
-        color: effectiveFocusedBorderColor,
-        width: 1.2,
-      ),
+      borderSide: BorderSide(color: effectiveFocusedBorderColor, width: 1.2),
     );
 
     final defaultErrorBorder = OutlineInputBorder(
       borderRadius: effectiveBorderRadius,
-      borderSide: BorderSide(
-        color: theme.colorScheme.error,
-        width: 1.0,
-      ),
+      borderSide: BorderSide(color: theme.colorScheme.error, width: 1.0),
     );
 
     return Column(
@@ -346,10 +327,7 @@ class CustomTextField extends StatelessWidget {
           labelWidget!,
           Spacing.s8.h,
         ] else if (label != null) ...[
-          Text(
-            label!,
-            style: effectiveLabelStyle,
-          ),
+          Text(label!, style: effectiveLabelStyle),
           Spacing.s8.h,
         ],
 
@@ -388,11 +366,9 @@ class CustomTextField extends StatelessWidget {
             suffixIconConstraints: suffixConstraints,
             prefix: prefix,
             suffix: suffix,
-            contentPadding: contentPadding ??
-                const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
+            contentPadding:
+                contentPadding ??
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: border ?? defaultBorder,
             enabledBorder: enabledBorder ?? defaultBorder,
             focusedBorder: focusedBorder ?? defaultFocusedBorder,
