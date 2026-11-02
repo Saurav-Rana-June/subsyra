@@ -67,7 +67,7 @@ class CustomPlansCard extends StatelessWidget {
     this.unselectedIndicatorColor,
     this.selectedIndicatorIconData = LucideIcons.check,
     this.selectedIndicatorIconSize = 13.0,
-    this.selectedIndicatorIconColor = Colors.white,
+    this.selectedIndicatorIconColor = AppColors.lightSurface,
     this.unselectedIndicatorBorderColor,
     this.headerLeading,
     this.headerTrailing,
@@ -260,7 +260,7 @@ class CustomPlansCard extends StatelessWidget {
   /// Icon size inside the active selection circle. Defaults to 13.0.
   final double selectedIndicatorIconSize;
 
-  /// Icon color inside the active selection circle. Defaults to [Colors.white].
+  /// Icon color inside the active selection circle. Defaults to [AppColors.lightSurface].
   final Color selectedIndicatorIconColor;
 
   /// Border outline color of the inactive selection circle.
@@ -436,7 +436,7 @@ class CustomPlansCard extends StatelessWidget {
 
         final inactiveIndicatorBorder =
             unselectedIndicatorBorderColor ??
-            (isDark ? theme.colorScheme.outline : const Color(0xFFC9CCD3));
+            (isDark ? theme.colorScheme.outline : AppColors.lightBorder);
 
         trailing = Container(
           width: selectionIndicatorSize,

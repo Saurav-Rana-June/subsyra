@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Single KPI metric item for Analytics overview.
 class AnalyticsKpiItem {
@@ -157,7 +158,7 @@ class AnalyticsEventItem {
   }
 
   Color get amountColor =>
-      isNegative ? const Color(0xFFB91C1C) : const Color(0xFF111827);
+      isNegative ? AppColors.dangerText : AppColors.textPrimaryLight;
 }
 
 /// State controller managing financial analytics, MRR/ARR computations,
@@ -260,8 +261,8 @@ class AnalyticsController extends GetxController {
         value: formatInr(totalMrr),
         sub: 'ARR ${formatInr(totalMrr * 12)}',
         badge: '↗ 7.1% MoM',
-        bg: const Color(0xFFE8F8EE),
-        fg: const Color(0xFF15803D),
+        bg: AppColors.successContainer,
+        fg: AppColors.successText,
         icon: LucideIcons.trendingUp,
       ),
       AnalyticsKpiItem(
@@ -269,8 +270,8 @@ class AnalyticsController extends GetxController {
         value: formatInr(r.net),
         sub: '${formatInr(r.refunded)} refunded',
         badge: 'Gross ${formatCompactInr(gross)}',
-        bg: const Color(0xFFF3F4F6),
-        fg: const Color(0xFF5B6070),
+        bg: AppColors.lightInputBackground,
+        fg: AppColors.textSecondaryLight,
         icon: LucideIcons.indianRupee,
       ),
       AnalyticsKpiItem(
@@ -278,8 +279,8 @@ class AnalyticsController extends GetxController {
         value: totalSubscribers.toString(),
         sub: 'Paying active subscriptions',
         badge: '+$trialSubscribers in Free Trial',
-        bg: const Color(0xFFEFF6FF),
-        fg: const Color(0xFF1D4ED8),
+        bg: AppColors.infoContainer,
+        fg: AppColors.infoText,
         icon: LucideIcons.refreshCw,
       ),
       AnalyticsKpiItem(
@@ -290,11 +291,13 @@ class AnalyticsController extends GetxController {
             ? 'Above 5% target'
             : (churnBad ? 'Watch · above 5%' : 'Healthy · under 5%'),
         bg: churnRed
-            ? const Color(0xFFFDE8E8)
-            : (churnBad ? const Color(0xFFFFF0E6) : const Color(0xFFE8F8EE)),
+            ? AppColors.dangerContainer
+            : (churnBad
+                  ? AppColors.warningContainer
+                  : AppColors.successContainer),
         fg: churnRed
-            ? const Color(0xFFB91C1C)
-            : (churnBad ? const Color(0xFFC2410C) : const Color(0xFF15803D)),
+            ? AppColors.dangerText
+            : (churnBad ? AppColors.warningText : AppColors.successText),
         icon: LucideIcons.trendingDown,
       ),
       AnalyticsKpiItem(
@@ -302,8 +305,8 @@ class AnalyticsController extends GetxController {
         value: formatInr(r.lost),
         sub: 'Cancellations and expirations',
         badge: '${r.vol + r.inv} subscriptions',
-        bg: const Color(0xFFFDE8E8),
-        fg: const Color(0xFFB91C1C),
+        bg: AppColors.dangerContainer,
+        fg: AppColors.dangerText,
         icon: LucideIcons.alertTriangle,
       ),
       AnalyticsKpiItem(
@@ -312,11 +315,9 @@ class AnalyticsController extends GetxController {
         sub: '${r.ok} of ${r.attempts} attempts settled',
         badge: successRate >= 95.0 ? 'Healthy' : 'Below 95%',
         bg: successRate >= 95.0
-            ? const Color(0xFFE8F8EE)
-            : const Color(0xFFFFF0E6),
-        fg: successRate >= 95.0
-            ? const Color(0xFF15803D)
-            : const Color(0xFFC2410C),
+            ? AppColors.successContainer
+            : AppColors.warningContainer,
+        fg: successRate >= 95.0 ? AppColors.successText : AppColors.warningText,
         icon: LucideIcons.creditCard,
       ),
     ];
@@ -516,9 +517,9 @@ class AnalyticsController extends GetxController {
 
   List<AnalyticsPlanMixTier> get planTiers {
     const raw = [
-      ('Starter', 412, 499.0, Color(0xFF2A78D6)),
-      ('Growth', 398, 1499.0, Color(0xFFEB6834)),
-      ('Enterprise', 122, 4999.0, Color(0xFF1BAF7A)),
+      ('Starter', 412, 499.0, AppColors.accentBlue),
+      ('Growth', 398, 1499.0, AppColors.accentOrange),
+      ('Enterprise', 122, 4999.0, AppColors.success),
     ];
     final sumSubs = raw.fold(0, (sum, t) => sum + t.$2);
     final sumMrr = raw.fold(0.0, (sum, t) => sum + t.$2 * t.$3);
@@ -554,37 +555,37 @@ class AnalyticsController extends GetxController {
       (
         'Active',
         totalSubscribers,
-        const Color(0xFFE8F8EE),
-        const Color(0xFF15803D),
-        const Color(0xFF15803D),
+        AppColors.successContainer,
+        AppColors.successText,
+        AppColors.successText,
       ),
       (
         'Trialing',
         trialSubscribers,
-        const Color(0xFFEFF6FF),
-        const Color(0xFF1D4ED8),
-        const Color(0xFF1D4ED8),
+        AppColors.infoContainer,
+        AppColors.infoText,
+        AppColors.infoText,
       ),
       (
         'Past due',
         27,
-        const Color(0xFFFFF0E6),
-        const Color(0xFFC2410C),
-        const Color(0xFFC2410C),
+        AppColors.warningContainer,
+        AppColors.warningText,
+        AppColors.warningText,
       ),
       (
         'Cancelled',
         96,
-        const Color(0xFFF3F4F6),
-        const Color(0xFF5B6070),
-        const Color(0xFF9AA0AB),
+        AppColors.lightInputBackground,
+        AppColors.textSecondaryLight,
+        AppColors.textMutedLight,
       ),
       (
         'Expired',
         71,
-        const Color(0xFF1F2937),
-        const Color(0xFFFFFFFF),
-        const Color(0xFF1F2937),
+        AppColors.badgeDarkBackground,
+        AppColors.badgeDarkText,
+        AppColors.badgeDarkBackground,
       ),
     ];
     final sumAll = raw.fold(0, (sum, item) => sum + item.$2);
@@ -628,25 +629,25 @@ class AnalyticsController extends GetxController {
         label: 'New MRR',
         valueFormatted: '+${formatInr(r.newM)}',
         ratio: r.newM / maxVal,
-        color: const Color(0xFF2A78D6),
+        color: AppColors.accentBlue,
       ),
       AnalyticsMrrMovement(
         label: 'Expansion',
         valueFormatted: '+${formatInr(r.exp)}',
         ratio: r.exp / maxVal,
-        color: const Color(0xFF2A78D6),
+        color: AppColors.accentBlue,
       ),
       AnalyticsMrrMovement(
         label: 'Contraction',
         valueFormatted: '−${formatInr(r.contr)}',
         ratio: r.contr / maxVal,
-        color: const Color(0xFFEB6834),
+        color: AppColors.accentOrange,
       ),
       AnalyticsMrrMovement(
         label: 'Churned MRR',
         valueFormatted: '−${formatInr(r.lost)}',
         ratio: r.lost / maxVal,
-        color: const Color(0xFFEB6834),
+        color: AppColors.accentOrange,
       ),
     ];
   }
@@ -718,10 +719,10 @@ class AnalyticsController extends GetxController {
       invoice: 'INV-20261024-1042',
       status: 'SUCCESS',
       note: 'Verified via signature',
-      bg: Color(0xFFE8F8EE),
-      fg: Color(0xFF15803D),
-      statusBg: Color(0xFFE8F8EE),
-      statusFg: Color(0xFF15803D),
+      bg: AppColors.successContainer,
+      fg: AppColors.successText,
+      statusBg: AppColors.successContainer,
+      statusFg: AppColors.successText,
     ),
     AnalyticsEventItem(
       type: 'Renewal',
@@ -734,10 +735,10 @@ class AnalyticsController extends GetxController {
       invoice: 'INV-20261022-1041',
       status: 'SUCCESS',
       note: 'Recurring period renewed',
-      bg: Color(0xFFEFF6FF),
-      fg: Color(0xFF1D4ED8),
-      statusBg: Color(0xFFE8F8EE),
-      statusFg: Color(0xFF15803D),
+      bg: AppColors.infoContainer,
+      fg: AppColors.infoText,
+      statusBg: AppColors.successContainer,
+      statusFg: AppColors.successText,
     ),
     AnalyticsEventItem(
       type: 'Refund',
@@ -750,10 +751,10 @@ class AnalyticsController extends GetxController {
       invoice: 'INV-20261012-1034',
       status: 'PARTIALLY REFUNDED',
       note: 'Partial compensation',
-      bg: Color(0xFF1F2937),
-      fg: Color(0xFFFFFFFF),
-      statusBg: Color(0xFFEFF6FF),
-      statusFg: Color(0xFF1D4ED8),
+      bg: AppColors.badgeDarkBackground,
+      fg: AppColors.badgeDarkText,
+      statusBg: AppColors.infoContainer,
+      statusFg: AppColors.infoText,
     ),
     AnalyticsEventItem(
       type: 'Upgrade proration',
@@ -766,10 +767,10 @@ class AnalyticsController extends GetxController {
       invoice: 'INV-20261012-1034',
       status: 'SUCCESS',
       note: 'Immediate plan upgrade',
-      bg: Color(0xFFEFF6FF),
-      fg: Color(0xFF1D4ED8),
-      statusBg: Color(0xFFE8F8EE),
-      statusFg: Color(0xFF15803D),
+      bg: AppColors.infoContainer,
+      fg: AppColors.infoText,
+      statusBg: AppColors.successContainer,
+      statusFg: AppColors.successText,
     ),
     AnalyticsEventItem(
       type: 'Payment failed',
@@ -782,10 +783,10 @@ class AnalyticsController extends GetxController {
       invoice: 'INV-20261008-1031',
       status: 'FAILED',
       note: 'Card declined by the issuing bank',
-      bg: Color(0xFFFDE8E8),
-      fg: Color(0xFFB91C1C),
-      statusBg: Color(0xFFFDE8E8),
-      statusFg: Color(0xFFB91C1C),
+      bg: AppColors.dangerContainer,
+      fg: AppColors.dangerText,
+      statusBg: AppColors.dangerContainer,
+      statusFg: AppColors.dangerText,
     ),
     AnalyticsEventItem(
       type: 'New activation',
@@ -798,10 +799,10 @@ class AnalyticsController extends GetxController {
       invoice: 'INV-20261005-1029',
       status: 'SUCCESS',
       note: 'Verified via webhook',
-      bg: Color(0xFFE8F8EE),
-      fg: Color(0xFF15803D),
-      statusBg: Color(0xFFE8F8EE),
-      statusFg: Color(0xFF15803D),
+      bg: AppColors.successContainer,
+      fg: AppColors.successText,
+      statusBg: AppColors.successContainer,
+      statusFg: AppColors.successText,
     ),
     AnalyticsEventItem(
       type: 'Refund',
@@ -814,10 +815,10 @@ class AnalyticsController extends GetxController {
       invoice: 'INV-20261003-1027',
       status: 'REFUNDED',
       note: 'Full refund, subscription cancelled',
-      bg: Color(0xFF1F2937),
-      fg: Color(0xFFFFFFFF),
-      statusBg: Color(0xFF1F2937),
-      statusFg: Color(0xFFFFFFFF),
+      bg: AppColors.badgeDarkBackground,
+      fg: AppColors.badgeDarkText,
+      statusBg: AppColors.badgeDarkBackground,
+      statusFg: AppColors.badgeDarkText,
     ),
   ];
 

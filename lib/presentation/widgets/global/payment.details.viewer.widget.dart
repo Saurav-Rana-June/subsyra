@@ -373,8 +373,8 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
                 text: 'Issue Refund',
                 iconData: LucideIcons.rotateCcw,
                 height: 48,
-                backgroundColor: const Color(0xFF0A0A0A),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primaryDark,
+                foregroundColor: AppColors.lightSurface,
                 onPressed: onIssueRefund,
               ),
             ),
@@ -388,7 +388,7 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.lightSurface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.lightBorder),
             ),
@@ -536,7 +536,7 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFDE8E8),
+                color: AppColors.dangerContainer,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -545,7 +545,7 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
                   const Icon(
                     LucideIcons.alertTriangle,
                     size: 18,
-                    color: Color(0xFFB91C1C),
+                    color: AppColors.danger,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -556,14 +556,14 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
                           'Payment failed',
                           style: AppTypography.r13.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: const Color(0xFFB91C1C),
+                            color: AppColors.dangerText,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           effectiveFailure ?? 'Card declined by issuing bank.',
                           style: AppTypography.r13.copyWith(
-                            color: const Color(0xFFB91C1C),
+                            color: AppColors.dangerText,
                           ),
                         ),
                       ],
@@ -789,8 +789,8 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
     if (s == 'PROCESSED' || s == 'SUCCESS') {
       return CustomStatusBadge(
         label: 'PROCESSED',
-        backgroundColor: const Color(0xFFDEF7EC),
-        textColor: const Color(0xFF03543F),
+        backgroundColor: AppColors.successContainer,
+        textColor: AppColors.successText,
         fontSize: 11,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         borderRadius: BorderRadius.circular(6),
@@ -799,8 +799,8 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
     if (s == 'PENDING') {
       return CustomStatusBadge(
         label: 'PENDING',
-        backgroundColor: const Color(0xFFFEECDC),
-        textColor: const Color(0xFF92400E),
+        backgroundColor: AppColors.warningContainer,
+        textColor: AppColors.warningText,
         fontSize: 11,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         borderRadius: BorderRadius.circular(6),
@@ -808,8 +808,8 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
     }
     return CustomStatusBadge(
       label: s,
-      backgroundColor: const Color(0xFFFDE8E8),
-      textColor: const Color(0xFF9B1C1C),
+      backgroundColor: AppColors.dangerContainer,
+      textColor: AppColors.dangerText,
       fontSize: 11,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       borderRadius: BorderRadius.circular(6),
@@ -822,8 +822,8 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
       case 'SUCCESS':
         return CustomStatusBadge(
           label: 'SUCCESS',
-          backgroundColor: const Color(0xFFDEF7EC),
-          textColor: const Color(0xFF03543F),
+          backgroundColor: AppColors.successContainer,
+          textColor: AppColors.successText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -831,8 +831,8 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
       case 'PENDING':
         return CustomStatusBadge(
           label: 'PENDING',
-          backgroundColor: const Color(0xFFFEECDC),
-          textColor: const Color(0xFF92400E),
+          backgroundColor: AppColors.warningContainer,
+          textColor: AppColors.warningText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -840,9 +840,9 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
       case 'CREATED':
         return CustomStatusBadge(
           label: 'CREATED',
-          backgroundColor: Colors.white,
-          textColor: const Color(0xFF111827),
-          border: Border.all(color: const Color(0xFFE9EAEE)),
+          backgroundColor: AppColors.lightSurface,
+          textColor: AppColors.textPrimaryLight,
+          border: Border.all(color: AppColors.lightBorder),
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -850,8 +850,8 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
       case 'FAILED':
         return CustomStatusBadge(
           label: 'FAILED',
-          backgroundColor: const Color(0xFFFDE8E8),
-          textColor: const Color(0xFF9B1C1C),
+          backgroundColor: AppColors.dangerContainer,
+          textColor: AppColors.dangerText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -860,8 +860,8 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
       case 'PARTIALLY REFUNDED':
         return CustomStatusBadge(
           label: 'PARTIALLY REFUNDED',
-          backgroundColor: const Color(0xFFE1EFFE),
-          textColor: const Color(0xFF1E429F),
+          backgroundColor: AppColors.infoContainer,
+          textColor: AppColors.infoText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -869,8 +869,8 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
       case 'REFUNDED':
         return CustomStatusBadge(
           label: 'REFUNDED',
-          backgroundColor: const Color(0xFF1F2937),
-          textColor: Colors.white,
+          backgroundColor: AppColors.badgeDarkBackground,
+          textColor: AppColors.badgeDarkText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),

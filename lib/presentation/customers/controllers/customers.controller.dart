@@ -34,7 +34,7 @@ class CustomerItem {
       isAdmin ? AppColors.primaryDark : AppColors.lightInputBackground;
 
   Color get roleForegroundColor =>
-      isAdmin ? Colors.white : AppColors.textPrimaryLight;
+      isAdmin ? AppColors.lightSurface : AppColors.textPrimaryLight;
 
   Color get statusBackgroundColor {
     switch (status) {
@@ -48,7 +48,7 @@ class CustomerItem {
         return AppColors.lightInputBackground;
       case 'No Subscription':
       default:
-        return Colors.white;
+        return AppColors.lightSurface;
     }
   }
 

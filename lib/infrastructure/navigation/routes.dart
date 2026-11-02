@@ -1,10 +1,8 @@
 /// Centralized route paths for Subsyra Web Portal.
 abstract final class Routes {
-
   static Future<String> get initialRoute async {
     return splash;
   }
-
 
   // Canonical paths
   static const String splash = '/splash';
@@ -18,6 +16,7 @@ abstract final class Routes {
   static const String payments = '/payments';
   static const String analytics = '/analytics';
   static const String settings = '/settings';
+  static const String profile = '/profile';
 
   // Uppercase aliases for pattern compatibility
   // ignore: constant_identifier_names
@@ -42,4 +41,6 @@ abstract final class Routes {
   static const String ANALYTICS = analytics;
   // ignore: constant_identifier_names
   static const String SETTINGS = settings;
+  // ignore: constant_identifier_names
+  static const String PROFILE = profile;
 }

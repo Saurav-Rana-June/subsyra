@@ -371,7 +371,7 @@ class CustomInfoBanner extends StatelessWidget {
 
     final effectiveIconBg =
         iconBackgroundColor ??
-        (isDark ? theme.colorScheme.surface : Colors.white);
+        (isDark ? theme.colorScheme.surface : AppColors.lightSurface);
 
     // Build icon container
     Widget? iconWidget;

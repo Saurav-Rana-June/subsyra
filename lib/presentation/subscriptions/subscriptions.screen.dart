@@ -99,7 +99,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           }
         },
         backgroundColor: AppColors.primaryDark,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.lightSurface,
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 20),
       ),
@@ -127,7 +127,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             controller.onKeepCurrentPlan();
           }
         },
-        borderColor: const Color(0xFFC9D8F5),
+        borderColor: AppColors.lightBorder,
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 20),
       ),
@@ -347,7 +347,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
               }
             },
             backgroundColor: AppColors.primaryDark,
-            foregroundColor: Colors.white,
+            foregroundColor: AppColors.lightSurface,
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 20),
           ),
@@ -645,7 +645,8 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             }
             break;
           case 'refund':
-            final parsedAmount = double.tryParse(
+            final parsedAmount =
+                double.tryParse(
                   item.price.replaceAll(RegExp(r'[^0-9.]'), ''),
                 ) ??
                 4999.00;
@@ -758,7 +759,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         return const CustomStatusBadge(
           label: 'Expired',
           backgroundColor: AppColors.primaryCharcoal,
-          textColor: Colors.white,
+          textColor: AppColors.lightSurface,
         );
       default:
         return CustomStatusBadge.fromStatus(status);

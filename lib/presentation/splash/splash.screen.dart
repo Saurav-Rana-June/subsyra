@@ -29,9 +29,7 @@ class SplashScreen extends GetView<SplashController> {
   /// Builds the safe, centered splash container
   Widget _buildBody(BuildContext context, {required bool isMobile}) {
     return SafeArea(
-      child: Center(
-        child: _buildAnimatedLogo(context, isMobile: isMobile),
-      ),
+      child: Center(child: _buildAnimatedLogo(context, isMobile: isMobile)),
     );
   }
 

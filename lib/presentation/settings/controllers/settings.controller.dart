@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Representation of an active settings section tab.
 enum SettingsTab {
@@ -187,12 +188,16 @@ class SettingsController extends GetxController {
   );
 
   final List<AccentSwatch> swatches = const [
-    AccentSwatch(key: 'orange', name: 'Orange', color: Color(0xFFFF9A2E)),
-    AccentSwatch(key: 'black', name: 'Black', color: Color(0xFF0A0A0A)),
-    AccentSwatch(key: 'blue', name: 'Blue', color: Color(0xFF2A78D6)),
-    AccentSwatch(key: 'green', name: 'Green', color: Color(0xFF15803D)),
-    AccentSwatch(key: 'violet', name: 'Violet', color: Color(0xFF6250D6)),
-    AccentSwatch(key: 'red', name: 'Red', color: Color(0xFFB91C1C)),
+    AccentSwatch(key: 'orange', name: 'Orange', color: AppColors.accentOrange),
+    AccentSwatch(key: 'black', name: 'Black', color: AppColors.primaryDark),
+    AccentSwatch(key: 'blue', name: 'Blue', color: AppColors.accentBlue),
+    AccentSwatch(key: 'green', name: 'Green', color: AppColors.successText),
+    AccentSwatch(
+      key: 'violet',
+      name: 'Violet',
+      color: AppColors.accentPurpleText,
+    ),
+    AccentSwatch(key: 'red', name: 'Red', color: AppColors.dangerText),
   ];
 
   final RxString selectedAccentKey = 'orange'.obs;
@@ -1005,7 +1010,7 @@ class SettingsController extends GetxController {
     return const JsonEncoder.withIndent('  ').convert({
       'id': 'evt_EXAMPLE_${1000 + itemIdx}',
       'type': item.event,
-      'created': '2026-11-01T09:4${itemIdx}:00Z',
+      'created': '2026-11-01T09:4$itemIdx:00Z',
       'data': {
         'object': {'id': 'pay_EXAMPLE', 'amount': 176882, 'currency': 'INR'},
       },

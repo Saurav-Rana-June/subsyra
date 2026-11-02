@@ -158,28 +158,19 @@ class SettingsScreen extends GetView<SettingsController> {
               }
               return Container(
                 margin: const EdgeInsets.only(right: 12),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF0E6),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text(
-                  'Unsaved changes',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFFC2410C),
-                  ),
+                child: const CustomStatusBadge(
+                  label: 'Unsaved changes',
+                  backgroundColor: AppColors.warningContainer,
+                  textColor: AppColors.warningText,
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  fontSize: 11,
                 ),
               );
             }),
             CustomPrimaryButton(
               text: 'Save changes',
-              backgroundColor: const Color(0xFF0A0A0A),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: AppColors.lightSurface,
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 20),
               onPressed: controller.saveAllChanges,
@@ -234,7 +225,7 @@ class SettingsScreen extends GetView<SettingsController> {
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFF0A0A0A)
+                          ? AppColors.primaryDark
                           : AppColors.lightInputBackground,
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -245,7 +236,7 @@ class SettingsScreen extends GetView<SettingsController> {
                           tab.icon,
                           size: 16,
                           color: isSelected
-                              ? Colors.white
+                              ? AppColors.lightSurface
                               : AppColors.textPrimaryLight,
                         ),
                         const SizedBox(width: 8),
@@ -254,7 +245,7 @@ class SettingsScreen extends GetView<SettingsController> {
                           style: AppTypography.r13.copyWith(
                             fontWeight: FontWeight.w500,
                             color: isSelected
-                                ? Colors.white
+                                ? AppColors.lightSurface
                                 : AppColors.textPrimaryLight,
                           ),
                         ),
@@ -271,7 +262,7 @@ class SettingsScreen extends GetView<SettingsController> {
       return Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.lightSurface,
           border: Border.all(color: AppColors.lightBorder),
           borderRadius: BorderRadius.circular(16),
         ),
@@ -290,7 +281,7 @@ class SettingsScreen extends GetView<SettingsController> {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? const Color(0xFF0A0A0A)
+                      ? AppColors.primaryDark
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -303,7 +294,7 @@ class SettingsScreen extends GetView<SettingsController> {
                         tab.icon,
                         size: 16,
                         color: isSelected
-                            ? Colors.white
+                            ? AppColors.lightSurface
                             : AppColors.textPrimaryLight,
                       ),
                     ),
@@ -317,7 +308,7 @@ class SettingsScreen extends GetView<SettingsController> {
                             style: AppTypography.r13.copyWith(
                               fontWeight: FontWeight.w500,
                               color: isSelected
-                                  ? Colors.white
+                                  ? AppColors.lightSurface
                                   : AppColors.textPrimaryLight,
                             ),
                           ),
@@ -327,7 +318,9 @@ class SettingsScreen extends GetView<SettingsController> {
                             style: AppTypography.r12.copyWith(
                               fontSize: 11,
                               color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.75)
+                                  ? AppColors.lightSurface.withValues(
+                                      alpha: 0.75,
+                                    )
                                   : AppColors.textSecondaryLight,
                             ),
                           ),
@@ -385,14 +378,14 @@ class SettingsScreen extends GetView<SettingsController> {
       child: GestureDetector(
         onTap: controller.closeLogsDrawer,
         child: Container(
-          color: Colors.black.withValues(alpha: 0.45),
+          color: AppColors.primaryDark.withValues(alpha: 0.45),
           alignment: Alignment.centerRight,
           child: GestureDetector(
             onTap: () {}, // prevent dismissing when tapping inside
             child: Container(
               width: 520,
               height: double.infinity,
-              color: Colors.white,
+              color: AppColors.lightSurface,
               padding: const EdgeInsets.all(24),
               child: SingleChildScrollView(
                 child: Column(
@@ -483,11 +476,11 @@ class SettingsScreen extends GetView<SettingsController> {
                                 CustomStatusBadge(
                                   label: log.code,
                                   backgroundColor: log.isSuccess
-                                      ? const Color(0xFFE8F8EE)
-                                      : const Color(0xFFFDE8E8),
+                                      ? AppColors.successContainer
+                                      : AppColors.dangerContainer,
                                   textColor: log.isSuccess
-                                      ? const Color(0xFF15803D)
-                                      : const Color(0xFFB91C1C),
+                                      ? AppColors.successText
+                                      : AppColors.dangerText,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
                                     vertical: 3,
@@ -514,7 +507,7 @@ class SettingsScreen extends GetView<SettingsController> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0A0A0A),
+                        color: AppColors.primaryDark,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -523,7 +516,7 @@ class SettingsScreen extends GetView<SettingsController> {
                           fontFamily: 'monospace',
                           fontSize: 11,
                           height: 1.6,
-                          color: Color(0xFFE5E7EB),
+                          color: AppColors.lightBorder,
                         ),
                       ),
                     ),
@@ -593,7 +586,10 @@ class SettingsScreen extends GetView<SettingsController> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 controller.inviteError.value,
-                style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.dangerText,
+                ),
               ),
             );
           }),
@@ -611,8 +607,8 @@ class SettingsScreen extends GetView<SettingsController> {
           Expanded(
             child: CustomPrimaryButton(
               text: 'Send invite',
-              backgroundColor: const Color(0xFF0A0A0A),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: AppColors.lightSurface,
               onPressed: controller.sendTeamInvite,
             ),
           ),
@@ -652,9 +648,9 @@ class SettingsScreen extends GetView<SettingsController> {
                   onTabSelected: (val) => controller.newKeyType.value = val,
                   height: 40,
                   backgroundColor: AppColors.lightInputBackground,
-                  selectedBackgroundColor: const Color(0xFF0A0A0A),
+                  selectedBackgroundColor: AppColors.primaryDark,
                   unselectedBackgroundColor: Colors.transparent,
-                  selectedForegroundColor: Colors.white,
+                  selectedForegroundColor: AppColors.lightSurface,
                   unselectedForegroundColor: AppColors.textPrimaryLight,
                   borderRadius: BorderRadius.circular(12),
                   tabBorderRadius: BorderRadius.circular(9),
@@ -691,7 +687,10 @@ class SettingsScreen extends GetView<SettingsController> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 controller.keyModalError.value,
-                style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.dangerText,
+                ),
               ),
             );
           }),
@@ -709,8 +708,8 @@ class SettingsScreen extends GetView<SettingsController> {
           Expanded(
             child: CustomPrimaryButton(
               text: 'Create key',
-              backgroundColor: const Color(0xFF0A0A0A),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: AppColors.lightSurface,
               onPressed: controller.createApiKey,
             ),
           ),
@@ -755,7 +754,7 @@ class SettingsScreen extends GetView<SettingsController> {
                   controller.dangerConfirmError.value,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFFB91C1C),
+                    color: AppColors.dangerText,
                   ),
                 ),
               );
@@ -791,8 +790,8 @@ class SettingsScreen extends GetView<SettingsController> {
           Expanded(
             child: CustomPrimaryButton(
               text: isClose ? 'Close account' : 'Transfer ownership',
-              backgroundColor: const Color(0xFFB91C1C),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.dangerText,
+              foregroundColor: AppColors.lightSurface,
               onPressed: controller.confirmDangerAction,
             ),
           ),

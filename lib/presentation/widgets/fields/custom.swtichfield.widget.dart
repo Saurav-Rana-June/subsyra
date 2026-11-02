@@ -59,16 +59,16 @@ class CustomSwitchField extends StatelessWidget {
   /// Row internal vertical and horizontal padding.
   final EdgeInsetsGeometry padding;
 
-  /// Active track background color (defaults to `Color(0xFF0A0A0A)`).
+  /// Active track background color (defaults to [AppColors.primaryDark]).
   final Color? activeTrackColor;
 
-  /// Inactive track background color (defaults to `Color(0xFFC9CCD3)`).
+  /// Inactive track background color (defaults to [AppColors.lightBorder]).
   final Color? inactiveTrackColor;
 
-  /// Active knob/thumb color (defaults to [Colors.white]).
+  /// Active knob/thumb color (defaults to [AppColors.lightSurface]).
   final Color? activeThumbColor;
 
-  /// Inactive knob/thumb color (defaults to [Colors.white]).
+  /// Inactive knob/thumb color (defaults to [AppColors.lightSurface]).
   final Color? inactiveThumbColor;
 
   /// Width of the switch track (default: 44.0).
@@ -93,11 +93,10 @@ class CustomSwitchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveActiveTrack = activeTrackColor ?? const Color(0xFF0A0A0A);
-    final effectiveInactiveTrack =
-        inactiveTrackColor ?? const Color(0xFFC9CCD3);
-    final effectiveActiveThumb = activeThumbColor ?? Colors.white;
-    final effectiveInactiveThumb = inactiveThumbColor ?? Colors.white;
+    final effectiveActiveTrack = activeTrackColor ?? AppColors.primaryDark;
+    final effectiveInactiveTrack = inactiveTrackColor ?? AppColors.lightBorder;
+    final effectiveActiveThumb = activeThumbColor ?? AppColors.lightSurface;
+    final effectiveInactiveThumb = inactiveThumbColor ?? AppColors.lightSurface;
 
     final maxLeft = switchWidth - thumbSize - thumbPadding;
 
@@ -129,11 +128,11 @@ class CustomSwitchField extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: value ? effectiveActiveThumb : effectiveInactiveThumb,
-                  boxShadow: const [
+                  boxShadow: [
                     BoxShadow(
-                      color: Color(0x3F000000),
+                      color: AppColors.primaryDark.withValues(alpha: 0.25),
                       blurRadius: 3,
-                      offset: Offset(0, 1),
+                      offset: const Offset(0, 1),
                     ),
                   ],
                 ),

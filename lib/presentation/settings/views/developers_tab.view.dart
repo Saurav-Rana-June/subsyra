@@ -32,8 +32,8 @@ class DevelopersTabView extends GetView<SettingsController> {
                   ),
                   CustomPrimaryButton(
                     text: '+ Create key',
-                    backgroundColor: const Color(0xFF0A0A0A),
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.primaryDark,
+                    foregroundColor: AppColors.lightSurface,
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     onPressed: controller.openCreateKeyModal,
@@ -94,11 +94,11 @@ class DevelopersTabView extends GetView<SettingsController> {
                                 CustomStatusBadge(
                                   label: k.type,
                                   backgroundColor: isSecret
-                                      ? const Color(0xFF1F2937)
-                                      : const Color(0xFFEFF6FF),
+                                      ? AppColors.badgeDarkBackground
+                                      : AppColors.infoContainer,
                                   textColor: isSecret
-                                      ? Colors.white
-                                      : const Color(0xFF1D4ED8),
+                                      ? AppColors.badgeDarkText
+                                      : AppColors.infoText,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
                                     vertical: 2,
@@ -212,7 +212,7 @@ class DevelopersTabView extends GetView<SettingsController> {
                               alignment: Alignment.centerRight,
                               child: CustomTextButton(
                                 text: 'Revoke',
-                                foregroundColor: const Color(0xFFB91C1C),
+                                foregroundColor: AppColors.dangerText,
                                 height: 36,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -306,11 +306,11 @@ class DevelopersTabView extends GetView<SettingsController> {
                                   CustomStatusBadge(
                                     label: w.status,
                                     backgroundColor: w.isActive
-                                        ? const Color(0xFFE8F8EE)
-                                        : const Color(0xFFFDE8E8),
+                                        ? AppColors.successContainer
+                                        : AppColors.dangerContainer,
                                     textColor: w.isActive
-                                        ? const Color(0xFF15803D)
-                                        : const Color(0xFFB91C1C),
+                                        ? AppColors.successText
+                                        : AppColors.dangerText,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 10,
                                       vertical: 4,

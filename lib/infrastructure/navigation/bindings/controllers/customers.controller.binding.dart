@@ -9,4 +9,3 @@ class CustomersControllerBinding extends Bindings {
     Get.lazyPut<CustomerDetailsController>(() => CustomerDetailsController());
   }
 }
-

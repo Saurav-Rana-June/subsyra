@@ -272,7 +272,7 @@ class InvoiceViewerWidget extends StatelessWidget {
                   text: 'Download PDF',
                   height: 48,
                   backgroundColor: AppColors.primaryDark,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.lightSurface,
                   onPressed: onDownloadPdf,
                 ),
               ),

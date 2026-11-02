@@ -248,8 +248,8 @@ class NotificationsTabView extends GetView<SettingsController> {
               const SizedBox(height: 16),
               CustomPrimaryButton(
                 text: 'Send test email',
-                backgroundColor: const Color(0xFF0A0A0A),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primaryDark,
+                foregroundColor: AppColors.lightSurface,
                 height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 onPressed: controller.sendTestEmail,

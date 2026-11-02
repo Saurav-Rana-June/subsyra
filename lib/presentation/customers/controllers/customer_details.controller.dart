@@ -119,7 +119,7 @@ class CustomerInvoiceItem {
         return AppColors.primaryDark;
       case 'DRAFT':
       default:
-        return Colors.white;
+        return AppColors.lightSurface;
     }
   }
 
@@ -132,7 +132,7 @@ class CustomerInvoiceItem {
       case 'UNCOLLECTIBLE':
         return AppColors.danger;
       case 'VOID':
-        return Colors.white;
+        return AppColors.lightSurface;
       case 'DRAFT':
       default:
         return AppColors.textSecondaryLight;
@@ -218,7 +218,7 @@ class CustomerPaymentItem {
   }
 
   Color get refundForegroundColor {
-    if (refundedAmount >= amount) return Colors.white;
+    if (refundedAmount >= amount) return AppColors.lightSurface;
     if (refundedAmount > 0) return AppColors.accentOrange;
     return AppColors.textSecondaryLight;
   }

@@ -228,7 +228,7 @@ class CustomTimelineWidget extends StatelessWidget {
                               ? Icon(
                                   item.dotIcon,
                                   size: currentDotSize * 0.6,
-                                  color: Colors.white,
+                                  color: AppColors.lightSurface,
                                 )
                               : null,
                         ),

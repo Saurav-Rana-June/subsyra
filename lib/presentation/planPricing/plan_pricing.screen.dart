@@ -186,7 +186,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                       style: AppTypography.r12.copyWith(
                         fontWeight: FontWeight.w500,
                         color: isSelected
-                            ? Colors.white
+                            ? AppColors.lightSurface
                             : AppColors.textPrimaryLight,
                       ),
                     ),
@@ -282,7 +282,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                       style: AppTypography.r13.copyWith(
                         fontWeight: FontWeight.w500,
                         color: isMonth
-                            ? Colors.white
+                            ? AppColors.lightSurface
                             : AppColors.textPrimaryLight,
                       ),
                     ),
@@ -311,7 +311,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                           style: AppTypography.r13.copyWith(
                             fontWeight: FontWeight.w500,
                             color: !isMonth
-                                ? Colors.white
+                                ? AppColors.lightSurface
                                 : AppColors.textPrimaryLight,
                           ),
                         ),
@@ -526,7 +526,9 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                   ),
                   if (isCurrent)
                     CustomStatusBadge(
-                      label: isTrial ? 'Free Trial Active' : 'Current Active Plan',
+                      label: isTrial
+                          ? 'Free Trial Active'
+                          : 'Current Active Plan',
                       backgroundColor: isTrial
                           ? AppColors.infoContainer
                           : AppColors.successContainer,
@@ -973,7 +975,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                         height: 18,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFC9CCD3)),
+                          border: Border.all(color: AppColors.lightBorder),
                         ),
                         alignment: Alignment.center,
                         child: Text(
@@ -1069,7 +1071,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 22),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.lightSurface,
               borderRadius: BorderRadius.circular(AppRadius.input),
             ),
             alignment: Alignment.center,
@@ -1091,7 +1093,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
               'Subsyra saves an average of 42 engineering hours and ₹1.8L in failed churn recovery per quarter.',
               snackPosition: SnackPosition.TOP,
               backgroundColor: AppColors.primaryDark,
-              colorText: Colors.white,
+              colorText: AppColors.lightSurface,
               margin: const EdgeInsets.all(16),
               duration: const Duration(seconds: 4),
             );
@@ -1102,7 +1104,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
             padding: const EdgeInsets.symmetric(horizontal: 22),
             decoration: BoxDecoration(
               color: Colors.transparent,
-              border: Border.all(color: const Color(0xFF5B6070)),
+              border: Border.all(color: AppColors.textSecondaryLight),
               borderRadius: BorderRadius.circular(AppRadius.input),
             ),
             alignment: Alignment.center,
@@ -1110,7 +1112,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
               'Calculate ROI',
               style: AppTypography.r14.copyWith(
                 fontWeight: FontWeight.w500,
-                color: Colors.white,
+                color: AppColors.lightSurface,
               ),
             ),
           ),
@@ -1151,14 +1153,14 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                           fontSize: AppScale.font(22),
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.2,
-                          color: Colors.white,
+                          color: AppColors.lightSurface,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Custom pricing, a dedicated account manager, tailored SLAs and invoicing against a purchase order.',
                         style: AppTypography.r14Relaxed.copyWith(
-                          color: const Color(0xFFC9CCD3),
+                          color: AppColors.textMutedLight,
                         ),
                       ),
                     ],
@@ -1194,7 +1196,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                         style: AppTypography.h3.copyWith(
                           fontSize: AppScale.font(18),
                           fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                          color: AppColors.lightSurface,
                         ),
                       ),
                     ),
@@ -1204,7 +1206,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                 Text(
                   'Custom pricing, a dedicated account manager, tailored SLAs and invoicing against a purchase order.',
                   style: AppTypography.r14Relaxed.copyWith(
-                    color: const Color(0xFFC9CCD3),
+                    color: AppColors.textMutedLight,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -1253,7 +1255,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
     final theme = Theme.of(context);
 
     return Container(
-      color: Colors.black.withValues(alpha: 0.45),
+      color: AppColors.primaryDark.withValues(alpha: 0.45),
       alignment: Alignment.center,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -1265,7 +1267,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
           borderColor: theme.colorScheme.outline,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
+              color: AppColors.primaryDark.withValues(alpha: 0.16),
               blurRadius: 28,
               offset: const Offset(0, 12),
             ),
@@ -1351,7 +1353,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                         ),
                       );
                     }),
-                    const Divider(color: Color(0xFFE0E2E7), height: 20),
+                    const Divider(color: AppColors.lightBorder, height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -1449,7 +1451,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
     final theme = Theme.of(context);
 
     return Container(
-      color: Colors.black.withValues(alpha: 0.45),
+      color: AppColors.primaryDark.withValues(alpha: 0.45),
       alignment: Alignment.center,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 500),
@@ -1461,7 +1463,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
           borderColor: theme.colorScheme.outline,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
+              color: AppColors.primaryDark.withValues(alpha: 0.16),
               blurRadius: 28,
               offset: const Offset(0, 12),
             ),

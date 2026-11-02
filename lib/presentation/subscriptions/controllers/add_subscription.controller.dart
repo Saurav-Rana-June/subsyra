@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
 
@@ -340,7 +341,7 @@ class AddSubscriptionController extends GetxController {
           : (isMonthly ? '27.10.26 → 27.11.26' : '27.10.26 → 27.10.27'),
       status: isTrialEligible ? 'Trialing' : 'Active',
       renew: '✓ On',
-      renewColor: const Color(0xFF15803D),
+      renewColor: AppColors.successText,
       action: 'Manage',
     );
   }

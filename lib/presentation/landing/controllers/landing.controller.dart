@@ -56,6 +56,8 @@ class LandingController extends GetxController {
         return 'Analytics';
       case Routes.settings:
         return 'Settings';
+      case Routes.profile:
+        return 'Profile';
       case Routes.dashboard:
       default:
         return 'Dashboard';
@@ -76,6 +78,8 @@ class LandingController extends GetxController {
         return 'Issued invoices, tax receipts & overdue items';
       case Routes.analytics:
         return 'Financial & SaaS intelligence overview';
+      case Routes.profile:
+        return 'Your personal account, security & preferences';
       default:
         return null;
     }

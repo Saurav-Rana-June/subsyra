@@ -145,7 +145,7 @@ class CustomUserAvatar extends StatelessWidget {
     this.badgeOffset,
     this.badgeWidget,
   }) : backgroundColor = AppColors.primaryDark,
-       textColor = Colors.white;
+       textColor = AppColors.lightSurface;
 
   /// Direct user initials string (e.g. `'SC'`, `'A'`).
   final String? initials;

@@ -146,12 +146,15 @@ class OrganizationTabView extends GetView<SettingsController> {
                                 color: swatch.color,
                                 shape: BoxShape.circle,
                                 border: isSelected
-                                    ? Border.all(color: Colors.white, width: 2)
+                                    ? Border.all(
+                                        color: AppColors.lightSurface,
+                                        width: 2,
+                                      )
                                     : null,
                                 boxShadow: isSelected
                                     ? [
                                         const BoxShadow(
-                                          color: Color(0xFF111827),
+                                          color: AppColors.textPrimaryLight,
                                           spreadRadius: 2,
                                         ),
                                       ]
@@ -430,12 +433,10 @@ class OrganizationTabView extends GetView<SettingsController> {
             height: 88,
             decoration: BoxDecoration(
               color: isDark
-                  ? const Color(0xFF1F2937)
+                  ? AppColors.badgeDarkBackground
                   : AppColors.lightInputBackground,
               border: Border.all(
-                color: isDark
-                    ? const Color(0xFF4B5563)
-                    : const Color(0xFFB9BCC6),
+                color: isDark ? AppColors.textHintDark : AppColors.dashedBorder,
               ),
               borderRadius: BorderRadius.circular(12),
             ),
@@ -445,7 +446,7 @@ class OrganizationTabView extends GetView<SettingsController> {
               style: TextStyle(
                 fontSize: 12,
                 color: isDark
-                    ? const Color(0xFFD1D5DB)
+                    ? AppColors.textMutedLight
                     : AppColors.textSecondaryLight,
               ),
             ),

@@ -12,7 +12,8 @@ abstract class BaseService {
 
   /// Handles Dio exceptions, displays clean snackbars, and triggers auto logout on 401.
   void handleError(dynamic error, {String? defaultMessage}) {
-    String message = defaultMessage ?? 'An unexpected error occurred. Please try again.';
+    String message =
+        defaultMessage ?? 'An unexpected error occurred. Please try again.';
 
     if (error is DioException) {
       final statusCode = error.response?.statusCode;
@@ -34,7 +35,8 @@ abstract class BaseService {
 
       final dynamic responseData = error.response?.data;
       if (responseData is Map<String, dynamic>) {
-        message = responseData['detail']?.toString() ??
+        message =
+            responseData['detail']?.toString() ??
             responseData['message']?.toString() ??
             error.message ??
             message;

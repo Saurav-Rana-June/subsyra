@@ -179,7 +179,8 @@ class CustomModalWidget extends StatefulWidget {
       context: context,
       barrierDismissible: barrierDismissible,
       barrierLabel: 'ModalBarrier',
-      barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.45),
+      barrierColor:
+          barrierColor ?? AppColors.primaryDark.withValues(alpha: 0.45),
       transitionDuration: duration,
       pageBuilder: (ctx, anim, secondaryAnim) {
         return builder(ctx, () => Navigator.of(ctx).pop());
@@ -251,12 +252,12 @@ class _CustomModalWidgetState extends State<CustomModalWidget>
     final effectiveMaxHeight = widget.maxHeight ?? (screenHeight * 0.88);
 
     final defaultBg = theme.colorScheme.surface;
-    final defaultBarrier = Colors.black.withValues(alpha: 0.45);
+    final defaultBarrier = AppColors.primaryDark.withValues(alpha: 0.45);
     final defaultRadius = BorderRadius.circular(AppRadius.card);
 
     final defaultShadow = [
       BoxShadow(
-        color: Colors.black.withValues(alpha: 0.16),
+        color: AppColors.primaryDark.withValues(alpha: 0.16),
         blurRadius: 36,
         offset: const Offset(0, 12),
       ),

@@ -8,4 +8,3 @@ class SettingsControllerBinding extends Bindings {
     Get.lazyPut<SettingsController>(() => SettingsController());
   }
 }
-

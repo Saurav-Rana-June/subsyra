@@ -7,4 +7,3 @@ class PaymentControllerBinding extends Bindings {
     Get.lazyPut<PaymentController>(() => PaymentController());
   }
 }
-

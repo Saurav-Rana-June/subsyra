@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Representation of an invoice record in the Subsyra billing system.
@@ -76,38 +77,38 @@ class InvoiceItem {
   Color get statusBackgroundColor {
     switch (status) {
       case 'PAID':
-        return const Color(0xFFE8F8EE);
+        return AppColors.successContainer;
       case 'OPEN':
-        return const Color(0xFFFFF0E6);
+        return AppColors.warningContainer;
       case 'UNCOLLECTIBLE':
-        return const Color(0xFFFDE8E8);
+        return AppColors.dangerContainer;
       case 'VOID':
-        return const Color(0xFF1F2937);
+        return AppColors.badgeDarkBackground;
       case 'DRAFT':
       default:
-        return Colors.white;
+        return AppColors.lightSurface;
     }
   }
 
   Color get statusForegroundColor {
     switch (status) {
       case 'PAID':
-        return const Color(0xFF15803D);
+        return AppColors.successText;
       case 'OPEN':
-        return const Color(0xFFC2410C);
+        return AppColors.warningText;
       case 'UNCOLLECTIBLE':
-        return const Color(0xFFB91C1C);
+        return AppColors.dangerText;
       case 'VOID':
-        return Colors.white;
+        return AppColors.badgeDarkText;
       case 'DRAFT':
       default:
-        return const Color(0xFF5B6070);
+        return AppColors.textSecondaryLight;
     }
   }
 
   BorderSide? get statusBorder {
     if (status == 'DRAFT') {
-      return const BorderSide(color: Color(0xFFE9EAEE));
+      return const BorderSide(color: AppColors.lightBorder);
     }
     return null;
   }
@@ -118,11 +119,7 @@ class InvoiceItem {
       ? 'Paid on ${paidOn ?? dueDate} via ${paymentId ?? "Credit Card"}'
       : 'Payment due on $dueDate';
 
-  InvoiceItem copyWith({
-    String? status,
-    String? paidOn,
-    String? paymentId,
-  }) {
+  InvoiceItem copyWith({String? status, String? paidOn, String? paymentId}) {
     return InvoiceItem(
       id: id,
       number: number,
@@ -340,7 +337,9 @@ class InvoicesController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    logger.i('InvoicesController initialized with ${invoicesList.length} invoices');
+    logger.i(
+      'InvoicesController initialized with ${invoicesList.length} invoices',
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -370,7 +369,8 @@ class InvoicesController extends GetxController {
     return effectiveInvoices.where((inv) {
       final matchesStatus = status == 'All' || inv.status == status;
       final matchesReason = reason == 'All' || inv.reasonLabel == reason;
-      final matchesQuery = q.isEmpty ||
+      final matchesQuery =
+          q.isEmpty ||
           inv.number.toLowerCase().contains(q) ||
           inv.customerName.toLowerCase().contains(q) ||
           inv.customerEmail.toLowerCase().contains(q);
@@ -449,10 +449,7 @@ class InvoicesController extends GetxController {
   }
 
   String formatCurrency0(double amount) {
-    return '₹${amount.round().toString().replaceAllMapped(
-          RegExp(r'(\d+?)(?=(\d\d)+(\d)(?!\d))(\.\d+)?'),
-          (Match m) => '${m[1]},',
-        )}';
+    return '₹${amount.round().toString().replaceAllMapped(RegExp(r'(\d+?)(?=(\d\d)+(\d)(?!\d))(\.\d+)?'), (Match m) => '${m[1]},')}';
   }
 
   // ---------------------------------------------------------------------------
@@ -462,7 +459,11 @@ class InvoicesController extends GetxController {
   List<CustomFilterTabItem<String>> get statusTabs {
     final all = effectiveInvoices;
     return [
-      CustomFilterTabItem<String>(value: 'All', label: 'All', count: all.length),
+      CustomFilterTabItem<String>(
+        value: 'All',
+        label: 'All',
+        count: all.length,
+      ),
       CustomFilterTabItem<String>(
         value: 'PAID',
         label: 'Paid',
@@ -573,7 +574,10 @@ class InvoicesController extends GetxController {
   }
 
   void resendReceipt(InvoiceItem item) {
-    showNotice('Receipt for ${item.number} sent to ${item.customerEmail}.', tone: 'info');
+    showNotice(
+      'Receipt for ${item.number} sent to ${item.customerEmail}.',
+      tone: 'info',
+    );
   }
 
   void markAsPaid(InvoiceItem item) {
@@ -597,4 +601,3 @@ class InvoicesController extends GetxController {
     noticeMessage.value = '';
   }
 }
-

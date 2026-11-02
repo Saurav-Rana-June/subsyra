@@ -317,8 +317,8 @@ class CustomOutlinedButton extends StatelessWidget {
     final Color minimalHoverColor =
         hoverColor ??
         (theme.brightness == Brightness.dark
-            ? Colors.white.withValues(alpha: 0.06)
-            : Colors.black.withValues(alpha: 0.04));
+            ? AppColors.lightSurface.withValues(alpha: 0.06)
+            : AppColors.primaryDark.withValues(alpha: 0.04));
 
     final WidgetStateProperty<Color?> resolvedOverlayColor =
         overlayColor ??

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Data model representing a row in the Subscription Summary table.
 class SubscriptionRow {
@@ -65,16 +66,16 @@ class DashboardController extends GetxController {
     KpiMetricItem(
       icon: LucideIcons.barChart2,
       badgeText: '↗ 12%',
-      badgeBg: Color(0xFFE8F8EE),
-      badgeFg: Color(0xFF15803D),
+      badgeBg: AppColors.successContainer,
+      badgeFg: AppColors.successText,
       title: 'Monthly Recurring Revenue',
       mainValue: '\$ 50,000',
     ),
     KpiMetricItem(
       icon: LucideIcons.refreshCw,
       badgeText: '↗ 9%',
-      badgeBg: Color(0xFFE8F8EE),
-      badgeFg: Color(0xFF15803D),
+      badgeBg: AppColors.successContainer,
+      badgeFg: AppColors.successText,
       title: 'Active Subscriptions',
       mainValue: '1,240',
       subValue: ' / 1,500',
@@ -82,8 +83,8 @@ class DashboardController extends GetxController {
     KpiMetricItem(
       icon: LucideIcons.trendingUp,
       badgeText: '↗ 5%',
-      badgeBg: Color(0xFFFDE8E8),
-      badgeFg: Color(0xFFB91C1C),
+      badgeBg: AppColors.dangerContainer,
+      badgeFg: AppColors.dangerText,
       title: 'Churn Rate',
       mainValue: '2.4',
       subValue: ' %',
@@ -91,8 +92,8 @@ class DashboardController extends GetxController {
     KpiMetricItem(
       icon: LucideIcons.fileText,
       badgeText: '↘ 15%',
-      badgeBg: Color(0xFFE8F8EE),
-      badgeFg: Color(0xFF15803D),
+      badgeBg: AppColors.successContainer,
+      badgeFg: AppColors.successText,
       title: 'Overdue Invoices',
       mainValue: '18',
       subValue: ' / 240',
@@ -107,57 +108,57 @@ class DashboardController extends GetxController {
       name: 'Northwind Labs',
       date: '25.12.2026',
       status: 'Active',
-      bg: Color(0xFFE8F8EE),
-      fg: Color(0xFF15803D),
+      bg: AppColors.successContainer,
+      fg: AppColors.successText,
     ),
     SubscriptionRow(
       name: 'Acme Studio',
       date: '24.11.2026',
       status: 'Active',
-      bg: Color(0xFFE8F8EE),
-      fg: Color(0xFF15803D),
+      bg: AppColors.successContainer,
+      fg: AppColors.successText,
     ),
     SubscriptionRow(
       name: 'Brightloop Co.',
       date: '01.11.2026',
       status: 'Renewing',
-      bg: Color(0xFFEFF6FF),
-      fg: Color(0xFF1D4ED8),
+      bg: AppColors.infoContainer,
+      fg: AppColors.infoText,
     ),
     SubscriptionRow(
       name: 'Kestrel Analytics',
       date: '07.12.2026',
       status: 'Active',
-      bg: Color(0xFFE8F8EE),
-      fg: Color(0xFF15803D),
+      bg: AppColors.successContainer,
+      fg: AppColors.successText,
     ),
     SubscriptionRow(
       name: 'Orbit Health',
       date: '19.11.2026',
       status: 'Paused',
-      bg: Color(0xFFFFF0E6),
-      fg: Color(0xFFC2410C),
+      bg: AppColors.warningContainer,
+      fg: AppColors.warningText,
     ),
     SubscriptionRow(
       name: 'Pinecrest Retail',
       date: '26.12.2026',
       status: 'Active',
-      bg: Color(0xFFE8F8EE),
-      fg: Color(0xFF15803D),
+      bg: AppColors.successContainer,
+      fg: AppColors.successText,
     ),
     SubscriptionRow(
       name: 'Lumen Media',
       date: '12.11.2026',
       status: 'Cancelled',
-      bg: Color(0xFFFDE8E8),
-      fg: Color(0xFFB91C1C),
+      bg: AppColors.dangerContainer,
+      fg: AppColors.dangerText,
     ),
     SubscriptionRow(
       name: 'Vantage Cloud',
       date: '30.11.2026',
       status: 'Renewing',
-      bg: Color(0xFFEFF6FF),
-      fg: Color(0xFF1D4ED8),
+      bg: AppColors.infoContainer,
+      fg: AppColors.infoText,
     ),
   ];
 

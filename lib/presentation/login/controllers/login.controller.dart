@@ -8,10 +8,7 @@ class ShowcaseMetricItem {
   final String label;
   final double fillPercent;
 
-  const ShowcaseMetricItem({
-    required this.label,
-    required this.fillPercent,
-  });
+  const ShowcaseMetricItem({required this.label, required this.fillPercent});
 }
 
 /// Controller handling state, form validation, and actions for [LoginScreen].
@@ -94,5 +91,4 @@ class LoginController extends GetxController {
       Get.offAllNamed(Routes.dashboard);
     });
   }
-
 }

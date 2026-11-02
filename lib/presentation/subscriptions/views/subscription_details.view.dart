@@ -164,8 +164,8 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
         text: 'Keep Current Plan',
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        borderColor: const Color(0xFFC9D8F5),
-        backgroundColor: Colors.white,
+        borderColor: AppColors.lightBorder,
+        backgroundColor: AppColors.lightSurface,
         onPressed: () async {
           final confirmed = await CustomConfirmationModal.show(
             context: context,

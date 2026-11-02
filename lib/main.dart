@@ -46,7 +46,6 @@ class SubsyraApp extends StatelessWidget {
             initialRoute: Routes.splash,
             getPages: Nav.routes,
 
-
             // Theme Configuration
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,

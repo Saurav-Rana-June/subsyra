@@ -16,10 +16,12 @@ abstract final class AppMethod {
 
   // Auth & Token Management
   static String? getUserToken() => _box.read<String>(_keyToken);
-  static Future<void> setUserToken(String token) => _box.write(_keyToken, token);
+  static Future<void> setUserToken(String token) =>
+      _box.write(_keyToken, token);
 
   static String? getRefreshToken() => _box.read<String>(_keyRefreshToken);
-  static Future<void> setRefreshToken(String token) => _box.write(_keyRefreshToken, token);
+  static Future<void> setRefreshToken(String token) =>
+      _box.write(_keyRefreshToken, token);
 
   static String? getUserId() => _box.read<String>(_keyUserId);
   static Future<void> setUserId(String id) => _box.write(_keyUserId, id);
@@ -31,10 +33,12 @@ abstract final class AppMethod {
 
   // Theme Settings
   static bool? getDarkMode() => _box.read<bool>(_keyDarkMode);
-  static Future<void> setDarkMode(bool isDark) => _box.write(_keyDarkMode, isDark);
+  static Future<void> setDarkMode(bool isDark) =>
+      _box.write(_keyDarkMode, isDark);
 
   // Layout Preferences
-  static bool getSidebarCollapsed() => _box.read<bool>(_keySidebarCollapsed) ?? false;
+  static bool getSidebarCollapsed() =>
+      _box.read<bool>(_keySidebarCollapsed) ?? false;
   static Future<void> setSidebarCollapsed(bool collapsed) =>
       _box.write(_keySidebarCollapsed, collapsed);
 

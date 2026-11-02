@@ -112,12 +112,33 @@ abstract final class AppColors {
   static const Color dangerLight = Color(0xFFEF4444);
   static const Color dangerContainer = Color(0xFFFDE8E8);
   static const Color dangerText = Color(0xFFB91C1C);
+  static const Color dangerBorder = Color(0xFFFEE2E2);
 
   /// Info / Metrics (Sky / Blue)
   static const Color info = Color(0xFF2563EB);
   static const Color infoLight = Color(0xFF3B82F6);
   static const Color infoContainer = Color(0xFFEFF6FF);
   static const Color infoText = Color(0xFF1D4ED8);
+
+  /// Dark badge tokens
+  static const Color badgeDarkBackground = Color(0xFF1F2937);
+  static const Color badgeDarkText = Color(0xFFFFFFFF);
+
+  /// Dashed and neutral borders
+  static const Color dashedBorder = Color(0xFFB9BCC6);
+
+  /// Transparent color token
+  static const Color transparent = Colors.transparent;
+
+  /// Purple accent tokens
+  static const Color accentPurpleContainer = Color(0xFFF1EEFC);
+  static const Color accentPurpleText = Color(0xFF6250D6);
+
+  /// Blue accent token
+  static const Color accentBlue = Color(0xFF2A78D6);
+
+  /// Rose / Pink accent token
+  static const Color accentRose = Color(0xFFE87BA4);
 
   // ---------------------------------------------------------------------------
   // Hover & Active States

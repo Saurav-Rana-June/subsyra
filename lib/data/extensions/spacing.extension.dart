@@ -31,7 +31,8 @@ extension SpacingBoxExtension on num {
   EdgeInsets get allPadding => EdgeInsets.all(toDouble());
 
   /// Horizontal padding.
-  EdgeInsets get horizontalPadding => EdgeInsets.symmetric(horizontal: toDouble());
+  EdgeInsets get horizontalPadding =>
+      EdgeInsets.symmetric(horizontal: toDouble());
 
   /// Vertical padding.
   EdgeInsets get verticalPadding => EdgeInsets.symmetric(vertical: toDouble());

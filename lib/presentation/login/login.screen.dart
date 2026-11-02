@@ -181,7 +181,6 @@ class LoginScreen extends GetView<LoginController> {
     );
   }
 
-
   Widget _buildRememberAndForgotRow(BuildContext context) {
     final theme = Theme.of(context);
     return Row(
@@ -370,7 +369,7 @@ class LoginScreen extends GetView<LoginController> {
         borderRadius: BorderRadius.circular(AppRadius.card + 4),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.primaryDark.withValues(alpha: 0.04),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
@@ -494,7 +493,7 @@ class LoginScreen extends GetView<LoginController> {
         borderRadius: BorderRadius.circular(AppRadius.chip),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: AppColors.primaryDark.withValues(alpha: 0.03),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),

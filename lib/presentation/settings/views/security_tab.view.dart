@@ -111,8 +111,8 @@ class SecurityTabView extends GetView<SettingsController> {
                           if (session.current)
                             const CustomStatusBadge(
                               label: 'This device',
-                              backgroundColor: Color(0xFFE8F8EE),
-                              textColor: Color(0xFF15803D),
+                              backgroundColor: AppColors.successContainer,
+                              textColor: AppColors.successText,
                               padding: EdgeInsets.symmetric(
                                 horizontal: 10,
                                 vertical: 4,
@@ -221,13 +221,9 @@ class SecurityTabView extends GetView<SettingsController> {
         const SizedBox(height: 24),
 
         // Danger Zone Card
-        Container(
+        CustomPrimaryCard(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: const Color(0xFFF3C4C4)),
-            borderRadius: BorderRadius.circular(16),
-          ),
+          borderColor: AppColors.dangerBorder,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -236,7 +232,7 @@ class SecurityTabView extends GetView<SettingsController> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFFB91C1C),
+                  color: AppColors.dangerText,
                 ),
               ),
               const SizedBox(height: 2),
@@ -341,8 +337,8 @@ class SecurityTabView extends GetView<SettingsController> {
           if (isDestructive)
             CustomPrimaryButton(
               text: ctaText,
-              backgroundColor: const Color(0xFFB91C1C),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.dangerText,
+              foregroundColor: AppColors.lightSurface,
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 18),
               onPressed: onPressed,

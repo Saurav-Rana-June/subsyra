@@ -150,7 +150,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                 borderRadius: BorderRadius.circular(16),
                 side: const BorderSide(color: AppColors.lightBorder),
               ),
-              color: Colors.white,
+              color: AppColors.lightSurface,
               elevation: 4,
               onSelected: (val) {
                 if (val == 'csv') controller.exportCsv();
@@ -165,7 +165,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF111827),
+                      color: AppColors.textPrimaryLight,
                     ),
                   ),
                 ),
@@ -177,7 +177,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF111827),
+                      color: AppColors.textPrimaryLight,
                     ),
                   ),
                 ),
@@ -186,7 +186,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                 height: 44,
                 padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0A0A0A),
+                  color: AppColors.primaryDark,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -195,7 +195,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                     const Icon(
                       LucideIcons.download,
                       size: 16,
-                      color: Colors.white,
+                      color: AppColors.lightSurface,
                     ),
                     if (isDesktop) ...[
                       const SizedBox(width: 8),
@@ -204,7 +204,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: Colors.white,
+                          color: AppColors.lightSurface,
                         ),
                       ),
                     ],
@@ -318,7 +318,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                           width: 10,
                           height: 10,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2A78D6),
+                            color: AppColors.accentBlue,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -334,7 +334,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                           width: 10,
                           height: 10,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEB6834),
+                            color: AppColors.accentOrange,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -355,9 +355,9 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                       onTabSelected: controller.onCadence,
                       height: 36,
                       backgroundColor: AppColors.lightInputBackground,
-                      selectedBackgroundColor: const Color(0xFF0A0A0A),
+                      selectedBackgroundColor: AppColors.primaryDark,
                       unselectedBackgroundColor: Colors.transparent,
-                      selectedForegroundColor: Colors.white,
+                      selectedForegroundColor: AppColors.lightSurface,
                       unselectedForegroundColor: AppColors.textPrimaryLight,
                       borderRadius: BorderRadius.circular(12),
                       tabBorderRadius: BorderRadius.circular(9),
@@ -741,13 +741,13 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                 items: [
                   StackedProgressItem(
                     value: controller.voluntaryChurnRatio,
-                    color: const Color(0xFF6250D6),
+                    color: AppColors.accentPurpleText,
                     tooltip:
                         'Voluntary cancellations: ${controller.voluntaryChurnCount}',
                   ),
                   StackedProgressItem(
                     value: controller.involuntaryChurnRatio,
-                    color: const Color(0xFFE87BA4),
+                    color: AppColors.accentRose,
                     tooltip:
                         'Involuntary expirations: ${controller.involuntaryChurnCount}',
                   ),
@@ -763,7 +763,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                         width: 10,
                         height: 10,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF6250D6),
+                          color: AppColors.accentPurpleText,
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
@@ -794,7 +794,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                         width: 10,
                         height: 10,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE87BA4),
+                          color: AppColors.accentRose,
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
@@ -944,12 +944,12 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                 items: [
                   StackedProgressItem(
                     value: controller.gatewaySettledRatio,
-                    color: const Color(0xFF15803D),
+                    color: AppColors.successText,
                     tooltip: 'Settled: ${controller.gatewaySettled}',
                   ),
                   StackedProgressItem(
                     value: controller.gatewayFailedRatio,
-                    color: const Color(0xFFB91C1C),
+                    color: AppColors.dangerText,
                     tooltip: 'Failed: ${controller.gatewayFailed}',
                   ),
                 ],
@@ -964,7 +964,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                         width: 10,
                         height: 10,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF15803D),
+                          color: AppColors.successText,
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
@@ -995,7 +995,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                         width: 10,
                         height: 10,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFB91C1C),
+                          color: AppColors.dangerText,
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
@@ -1050,7 +1050,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                         child: CustomProgressBar(
                           value: d.ratio,
                           height: 10,
-                          progressColor: const Color(0xFF2A78D6),
+                          progressColor: AppColors.accentBlue,
                           trackColor: AppColors.lightInputBackground,
                           borderRadius: BorderRadius.circular(5),
                           animated: false,

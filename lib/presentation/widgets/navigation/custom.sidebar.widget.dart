@@ -323,7 +323,7 @@ class CustomSidebar extends StatelessWidget {
         color: AppColors.primaryCharcoal,
         borderRadius: BorderRadius.circular(AppRadius.chip - 2),
       ),
-      textStyle: AppTypography.r12.copyWith(color: Colors.white),
+      textStyle: AppTypography.r12.copyWith(color: AppColors.lightSurface),
       child: content,
     );
   }

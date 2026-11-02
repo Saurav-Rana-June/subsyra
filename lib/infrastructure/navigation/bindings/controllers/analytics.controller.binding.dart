@@ -7,4 +7,3 @@ class AnalyticsControllerBinding extends Bindings {
     Get.lazyPut<AnalyticsController>(() => AnalyticsController());
   }
 }
-

@@ -201,7 +201,7 @@ class TaxTabView extends GetView<SettingsController> {
                     decoration: BoxDecoration(
                       color: AppColors.lightInputBackground,
                       border: Border.all(
-                        color: const Color(0xFFB9BCC6),
+                        color: AppColors.dashedBorder,
                         style: BorderStyle.solid,
                       ),
                       borderRadius: BorderRadius.circular(12),

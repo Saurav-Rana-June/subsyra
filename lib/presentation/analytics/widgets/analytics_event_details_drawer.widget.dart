@@ -97,8 +97,8 @@ class AnalyticsEventDetailsDrawer extends StatelessWidget {
             child: CustomPrimaryButton(
               text: 'Open Payments',
               height: 48,
-              backgroundColor: const Color(0xFF0A0A0A),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: AppColors.lightSurface,
               onPressed: () {
                 onClose();
                 if (Get.isRegistered<LandingController>()) {
@@ -116,7 +116,7 @@ class AnalyticsEventDetailsDrawer extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.lightSurface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.lightBorder),
             ),

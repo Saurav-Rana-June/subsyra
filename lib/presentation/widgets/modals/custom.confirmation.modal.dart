@@ -345,7 +345,8 @@ class CustomConfirmationModal extends StatelessWidget {
                     backgroundColor: isDestructive
                         ? AppColors.danger
                         : (confirmButtonColor ?? theme.colorScheme.primary),
-                    foregroundColor: confirmButtonTextColor ?? Colors.white,
+                    foregroundColor:
+                        confirmButtonTextColor ?? AppColors.lightSurface,
                     isLoading: isLoading,
                   ),
                 ],

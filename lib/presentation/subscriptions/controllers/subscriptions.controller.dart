@@ -301,7 +301,7 @@ class SubscriptionsController extends GetxController {
       'Opening Razorpay payment portal for pending invoice...',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -314,7 +314,7 @@ class SubscriptionsController extends GetxController {
       'Scheduled downgrade cancelled. You will continue on Enterprise Plan.',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.success,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -327,7 +327,7 @@ class SubscriptionsController extends GetxController {
       'Opening plan change and proration preview sheet...',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -340,7 +340,7 @@ class SubscriptionsController extends GetxController {
       'Loading invoice history and payment receipts...',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -353,7 +353,7 @@ class SubscriptionsController extends GetxController {
       'Access will remain active until 10.11.2026.',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.danger,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -366,7 +366,7 @@ class SubscriptionsController extends GetxController {
       'Processing ${item.action} for ${item.customer} (${item.plan})...',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -396,7 +396,7 @@ class SubscriptionsController extends GetxController {
       'Successfully created ${item.plan} Plan for ${item.customer} (${item.id}).',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -418,7 +418,7 @@ class SubscriptionsController extends GetxController {
       'Fetching billing receipts and invoices for ${item.customer}...',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -431,7 +431,7 @@ class SubscriptionsController extends GetxController {
       'Opening payment method update sheet for ${item.customer}...',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -444,7 +444,7 @@ class SubscriptionsController extends GetxController {
       'Subscription paused. Next billing cycle suspended for ${item.customer} (${item.id}).',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.warningText,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -457,7 +457,7 @@ class SubscriptionsController extends GetxController {
       'Initiating cancellation for ${item.customer} (${item.id}). Access remains until period ends.',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.danger,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );
@@ -477,7 +477,7 @@ class SubscriptionsController extends GetxController {
       '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued for ${item.customer} (${item.id}).',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.success,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );

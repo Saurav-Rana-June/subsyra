@@ -173,7 +173,7 @@ class _AnalyticsRevenueChartWidgetState
                                                 width: barWidth,
                                                 height: netHeight,
                                                 decoration: const BoxDecoration(
-                                                  color: Color(0xFF2A78D6),
+                                                  color: AppColors.accentBlue,
                                                   borderRadius:
                                                       BorderRadius.vertical(
                                                         top: Radius.circular(4),
@@ -186,7 +186,7 @@ class _AnalyticsRevenueChartWidgetState
                                                 width: barWidth,
                                                 height: grossHeight,
                                                 decoration: const BoxDecoration(
-                                                  color: Color(0xFFEB6834),
+                                                  color: AppColors.accentOrange,
                                                   borderRadius:
                                                       BorderRadius.vertical(
                                                         top: Radius.circular(4),
@@ -264,7 +264,7 @@ class _AnalyticsRevenueChartWidgetState
         width: 190,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.lightSurface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.lightBorder),
         ),

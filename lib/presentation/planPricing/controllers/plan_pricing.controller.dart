@@ -49,10 +49,7 @@ class ComparisonItemModel {
 
 /// Category grouping in the feature comparison matrix.
 class ComparisonCategoryModel {
-  const ComparisonCategoryModel({
-    required this.name,
-    required this.items,
-  });
+  const ComparisonCategoryModel({required this.name, required this.items});
 
   final String name;
   final List<ComparisonItemModel> items;
@@ -60,10 +57,7 @@ class ComparisonCategoryModel {
 
 /// Frequently Asked Question data model.
 class FaqItemModel {
-  const FaqItemModel({
-    required this.question,
-    required this.answer,
-  });
+  const FaqItemModel({required this.question, required this.answer});
 
   final String question;
   final String answer;
@@ -196,7 +190,8 @@ class PlanPricingController extends GetxController {
     PlanTierModel(
       id: 'starter',
       name: 'Starter',
-      tagline: 'For individuals and small teams getting started with recurring billing.',
+      tagline:
+          'For individuals and small teams getting started with recurring billing.',
       monthPrice: 499,
       yearPrice: 4990,
       trialDays: 14,
@@ -213,7 +208,8 @@ class PlanPricingController extends GetxController {
     PlanTierModel(
       id: 'growth',
       name: 'Growth',
-      tagline: 'For growing teams that need automation, deeper reporting and faster support.',
+      tagline:
+          'For growing teams that need automation, deeper reporting and faster support.',
       monthPrice: 1499,
       yearPrice: 14990,
       trialDays: 14,
@@ -232,7 +228,8 @@ class PlanPricingController extends GetxController {
     PlanTierModel(
       id: 'enterprise',
       name: 'Enterprise',
-      tagline: 'For organisations that need scale, custom rules and a dedicated team.',
+      tagline:
+          'For organisations that need scale, custom rules and a dedicated team.',
       monthPrice: 4999,
       yearPrice: 49990,
       trialDays: 0,
@@ -278,14 +275,16 @@ class PlanPricingController extends GetxController {
       items: [
         ComparisonItemModel(
           name: 'Smart dunning automation',
-          tooltip: 'Automatic retries and reminders when a renewal payment fails, before access is paused.',
+          tooltip:
+              'Automatic retries and reminders when a renewal payment fails, before access is paused.',
           starter: '—',
           growth: '✓',
           enterprise: '✓ Custom rules',
         ),
         ComparisonItemModel(
           name: 'Webhook endpoints',
-          tooltip: 'URLs we call to notify your systems about subscription and payment events.',
+          tooltip:
+              'URLs we call to notify your systems about subscription and payment events.',
           starter: '2',
           growth: '10',
           enterprise: 'Unlimited',
@@ -400,7 +399,8 @@ class PlanPricingController extends GetxController {
   // Getters & Simulation Resolvers
   // ---------------------------------------------------------------------------
   List<PlanTierModel> get tiers => defaultTiers;
-  List<ComparisonCategoryModel> get comparisonCategories => defaultComparisonCategories;
+  List<ComparisonCategoryModel> get comparisonCategories =>
+      defaultComparisonCategories;
   List<FaqItemModel> get faqs => defaultFaqs;
 
   bool get isMonthly => cadence.value == 'month';
@@ -425,7 +425,8 @@ class PlanPricingController extends GetxController {
   bool get isTrial => viewAs.value == 'starter-trial';
 
   /// Effective price function for plan based on cadence.
-  int getPrice(PlanTierModel plan) => isMonthly ? plan.monthPrice : plan.yearPrice;
+  int getPrice(PlanTierModel plan) =>
+      isMonthly ? plan.monthPrice : plan.yearPrice;
 
   String get todayRenewal => isMonthly ? '10.11.2026' : '15.05.2027';
   int get remainingDays => isMonthly ? 16 : 200;
@@ -490,7 +491,8 @@ class PlanPricingController extends GetxController {
         kind: 'upgrade',
         isTrial: false,
         title: 'Upgrade to ${target.name}',
-        subtitle: 'Review the prorated charge for the rest of this billing period.',
+        subtitle:
+            'Review the prorated charge for the rest of this billing period.',
         lines: [
           ModalBreakdownLine(
             label: 'Unused credit from ${cur.name} ($remainingDays days)',
@@ -523,7 +525,8 @@ class PlanPricingController extends GetxController {
       kind: 'downgrade',
       isTrial: false,
       title: 'Downgrade to ${target.name}',
-      subtitle: 'Your current plan stays active until the end of this billing period.',
+      subtitle:
+          'Your current plan stays active until the end of this billing period.',
       lines: [
         ModalBreakdownLine(
           label: 'Current plan',
@@ -531,7 +534,8 @@ class PlanPricingController extends GetxController {
         ),
         ModalBreakdownLine(
           label: 'New plan',
-          value: '${target.name} · ${formatCurrencyNoDecimals(getPrice(target))}',
+          value:
+              '${target.name} · ${formatCurrencyNoDecimals(getPrice(target))}',
         ),
         ModalBreakdownLine(
           label: 'Charge today',
@@ -588,7 +592,8 @@ class PlanPricingController extends GetxController {
         bg: AppColors.infoContainer,
         fg: AppColors.infoText,
         title: 'Downgrade scheduled',
-        text: 'Your plan will change to ${target.name} on $todayRenewal. Nothing was charged today.',
+        text:
+            'Your plan will change to ${target.name} on $todayRenewal. Nothing was charged today.',
       );
     } else {
       final key = target.id == 'starter' ? 'starter-trial' : target.id;
@@ -597,7 +602,8 @@ class PlanPricingController extends GetxController {
         bg: AppColors.successContainer,
         fg: AppColors.successText,
         title: 'You are now on ${target.name}',
-        text: 'Your plan was upgraded and the prorated amount has been charged.',
+        text:
+            'Your plan was upgraded and the prorated amount has been charged.',
       );
     }
   }
@@ -651,7 +657,7 @@ class PlanPricingController extends GetxController {
       'Our enterprise solutions architect will reach out within 2 business hours.',
       snackPosition: SnackPosition.TOP,
       backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       duration: const Duration(seconds: 4),
     );
@@ -682,5 +688,6 @@ class PlanPricingController extends GetxController {
     return '₹$wholeStr.$decStr';
   }
 
-  String formatCurrency(num amountRupees) => formatCurrencyNoDecimals(amountRupees);
+  String formatCurrency(num amountRupees) =>
+      formatCurrencyNoDecimals(amountRupees);
 }

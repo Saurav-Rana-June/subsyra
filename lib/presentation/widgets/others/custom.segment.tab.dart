@@ -368,7 +368,7 @@ class CustomSegmentTab<T> extends StatelessWidget {
   /// Fill color of unselected tabs. Defaults to `Colors.transparent`.
   final Color? unselectedBackgroundColor;
 
-  /// Text and icon color of the selected tab. Defaults to `theme.colorScheme.onPrimary` / `Colors.white`.
+  /// Text and icon color of the selected tab. Defaults to `theme.colorScheme.onPrimary` / `AppColors.lightSurface`.
   final Color? selectedForegroundColor;
 
   /// Text and icon color of unselected tabs. Defaults to `theme.colorScheme.onSurface`.
@@ -504,7 +504,7 @@ class CustomSegmentTab<T> extends StatelessWidget {
     final effectiveSelectedFg =
         item.selectedForegroundColor ??
         selectedForegroundColor ??
-        (isDark ? theme.colorScheme.onPrimary : Colors.white);
+        (isDark ? theme.colorScheme.onPrimary : AppColors.lightSurface);
 
     final effectiveUnselectedFg =
         item.unselectedForegroundColor ??

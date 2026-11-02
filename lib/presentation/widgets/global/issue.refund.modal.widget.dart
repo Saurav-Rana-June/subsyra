@@ -272,7 +272,7 @@ class _IssueRefundModalWidgetState extends State<IssueRefundModalWidget> {
               text: 'Issue Refund',
               height: 48,
               backgroundColor: AppColors.primaryDark,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.lightSurface,
               onPressed: _handleConfirm,
             ),
           ),
@@ -375,7 +375,7 @@ class _IssueRefundModalWidgetState extends State<IssueRefundModalWidget> {
                         style: AppTypography.r13.copyWith(
                           fontWeight: FontWeight.w500,
                           color: _isFull
-                              ? Colors.white
+                              ? AppColors.lightSurface
                               : AppColors.textPrimaryLight,
                         ),
                       ),
@@ -400,7 +400,7 @@ class _IssueRefundModalWidgetState extends State<IssueRefundModalWidget> {
                         style: AppTypography.r13.copyWith(
                           fontWeight: FontWeight.w500,
                           color: !_isFull
-                              ? Colors.white
+                              ? AppColors.lightSurface
                               : AppColors.textPrimaryLight,
                         ),
                       ),

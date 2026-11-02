@@ -34,13 +34,17 @@ class SplashController extends GetxController
     // Smooth breathing sequence: grows slowly to 1.10x, then returns to 1.0x
     scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1.0, end: 1.10)
-            .chain(CurveTween(curve: Curves.easeInOutCubic)),
+        tween: Tween<double>(
+          begin: 1.0,
+          end: 1.10,
+        ).chain(CurveTween(curve: Curves.easeInOutCubic)),
         weight: 50.0,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1.10, end: 1.0)
-            .chain(CurveTween(curve: Curves.easeInOutCubic)),
+        tween: Tween<double>(
+          begin: 1.10,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeInOutCubic)),
         weight: 50.0,
       ),
     ]).animate(scaleController);
@@ -58,7 +62,6 @@ class SplashController extends GetxController
   void navigateToDestination() {
     Get.offAllNamed(Routes.login);
   }
-
 
   /// Calculates responsive logo width based on viewport breakpoint
   double getLogoWidth({required bool isMobile}) {

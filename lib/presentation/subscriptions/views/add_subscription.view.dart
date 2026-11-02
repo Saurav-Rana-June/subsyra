@@ -1020,7 +1020,7 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
                         style: AppTypography.r13.copyWith(
                           fontWeight: FontWeight.w500,
                           color: isSelected
-                              ? Colors.white
+                              ? AppColors.lightSurface
                               : theme.colorScheme.onSurface,
                         ),
                       ),
@@ -1464,7 +1464,7 @@ class AddSubscriptionView extends GetView<AddSubscriptionController> {
 
   Widget _buildModalOverlay({required Widget child}) {
     return Container(
-      color: const Color(0x730A0A0A),
+      color: AppColors.primaryDark.withValues(alpha: 0.45),
       alignment: Alignment.center,
       padding: const EdgeInsets.all(16),
       child: child,

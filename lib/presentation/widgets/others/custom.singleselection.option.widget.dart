@@ -77,13 +77,13 @@ class CustomSingleSelectionOptionWidget<T> extends StatelessWidget {
   /// Border radius of each chip (defaults to `BorderRadius.circular(12)`).
   final BorderRadiusGeometry? borderRadius;
 
-  /// Background color of selected chips (defaults to `Color(0xFF0A0A0A)`).
+  /// Background color of selected chips (defaults to [AppColors.primaryDark]).
   final Color? selectedBackgroundColor;
 
   /// Background color of unselected chips (defaults to `AppColors.lightInputBackground`).
   final Color? unselectedBackgroundColor;
 
-  /// Text color of selected chips (defaults to [Colors.white]).
+  /// Text color of selected chips (defaults to [AppColors.lightSurface]).
   final Color? selectedForegroundColor;
 
   /// Text color of unselected chips (defaults to [AppColors.textPrimaryLight]).
@@ -103,10 +103,11 @@ class CustomSingleSelectionOptionWidget<T> extends StatelessWidget {
     final effectiveBorderRadius =
         borderRadius ?? BorderRadius.circular(AppRadius.input);
     final effectiveSelectedBg =
-        selectedBackgroundColor ?? const Color(0xFF0A0A0A);
+        selectedBackgroundColor ?? AppColors.primaryDark;
     final effectiveUnselectedBg =
         unselectedBackgroundColor ?? AppColors.lightInputBackground;
-    final effectiveSelectedFg = selectedForegroundColor ?? Colors.white;
+    final effectiveSelectedFg =
+        selectedForegroundColor ?? AppColors.lightSurface;
     final effectiveUnselectedFg =
         unselectedForegroundColor ?? AppColors.textPrimaryLight;
 
@@ -181,4 +182,3 @@ class CustomSingleSelectionOptionWidget<T> extends StatelessWidget {
     );
   }
 }
-

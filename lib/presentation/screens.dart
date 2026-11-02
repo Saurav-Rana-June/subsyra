@@ -19,4 +19,6 @@ export 'payment/payment.screen.dart';
 export 'payment/controllers/payment.controller.dart';
 export 'analytics/analytics.screen.dart';
 export 'settings/settings.screen.dart';
+export 'profile/profile.screen.dart';
+export 'profile/controllers/profile.controller.dart';
 export 'analytics/controllers/analytics.controller.dart';

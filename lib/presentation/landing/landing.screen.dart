@@ -15,6 +15,8 @@ import 'package:subsyra/presentation/analytics/controllers/analytics.controller.
 import 'package:subsyra/presentation/analytics/analytics.screen.dart';
 import 'package:subsyra/presentation/settings/controllers/settings.controller.dart';
 import 'package:subsyra/presentation/settings/settings.screen.dart';
+import 'package:subsyra/presentation/profile/controllers/profile.controller.dart';
+import 'package:subsyra/presentation/profile/profile.screen.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/planPricing/plan_pricing.screen.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
@@ -155,7 +157,7 @@ class LandingScreen extends GetView<LandingController> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.lightSurface,
                     border: Border.all(color: AppColors.lightBorder),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -210,7 +212,7 @@ class LandingScreen extends GetView<LandingController> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.lightSurface,
                     border: Border.all(color: AppColors.lightBorder),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -272,7 +274,7 @@ class LandingScreen extends GetView<LandingController> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.lightSurface,
                     border: Border.all(color: AppColors.lightBorder),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -437,7 +439,7 @@ class LandingScreen extends GetView<LandingController> {
           iconData: LucideIcons.plus,
           tooltip: isDesktop ? null : 'Create Manual Invoice',
           backgroundColor: AppColors.primaryDark,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.lightSurface,
           height: 44,
           padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
           onPressed: () => invController?.createManualInvoice(),
@@ -489,7 +491,7 @@ class LandingScreen extends GetView<LandingController> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF0E6),
+                color: AppColors.warningContainer,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: const Text(
@@ -497,7 +499,7 @@ class LandingScreen extends GetView<LandingController> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFFC2410C),
+                  color: AppColors.warningText,
                 ),
               ),
             ),
@@ -507,8 +509,8 @@ class LandingScreen extends GetView<LandingController> {
             text: isDesktop ? 'Save changes' : null,
             iconData: isDesktop ? null : LucideIcons.save,
             tooltip: isDesktop ? null : 'Save changes',
-            backgroundColor: const Color(0xFF0A0A0A),
-            foregroundColor: Colors.white,
+            backgroundColor: AppColors.primaryDark,
+            foregroundColor: AppColors.lightSurface,
             height: 44,
             padding: EdgeInsets.symmetric(horizontal: isDesktop ? 20 : 12),
             onPressed: settingsController.saveAllChanges,
@@ -548,7 +550,7 @@ class LandingScreen extends GetView<LandingController> {
             borderRadius: BorderRadius.circular(16),
             side: const BorderSide(color: AppColors.lightBorder),
           ),
-          color: Colors.white,
+          color: AppColors.lightSurface,
           elevation: 4,
           onSelected: (val) {
             if (val == 'csv') analyticsController.exportCsv();
@@ -563,7 +565,7 @@ class LandingScreen extends GetView<LandingController> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF111827),
+                  color: AppColors.textPrimaryLight,
                 ),
               ),
             ),
@@ -575,7 +577,7 @@ class LandingScreen extends GetView<LandingController> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF111827),
+                  color: AppColors.textPrimaryLight,
                 ),
               ),
             ),
@@ -584,13 +586,17 @@ class LandingScreen extends GetView<LandingController> {
             height: 44,
             padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
             decoration: BoxDecoration(
-              color: const Color(0xFF0A0A0A),
+              color: AppColors.primaryDark,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(LucideIcons.download, size: 16, color: Colors.white),
+                const Icon(
+                  LucideIcons.download,
+                  size: 16,
+                  color: AppColors.lightSurface,
+                ),
                 if (isDesktop) ...[
                   const SizedBox(width: 8),
                   const Text(
@@ -598,7 +604,7 @@ class LandingScreen extends GetView<LandingController> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Colors.white,
+                      color: AppColors.lightSurface,
                     ),
                   ),
                 ],
@@ -643,7 +649,7 @@ class LandingScreen extends GetView<LandingController> {
         }
       },
       backgroundColor: AppColors.primaryDark,
-      foregroundColor: Colors.white,
+      foregroundColor: AppColors.lightSurface,
       height: 44,
       padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
     );
@@ -663,7 +669,7 @@ class LandingScreen extends GetView<LandingController> {
         }
       },
       backgroundColor: AppColors.primaryDark,
-      foregroundColor: Colors.white,
+      foregroundColor: AppColors.lightSurface,
       height: 44,
       padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
     );
@@ -709,24 +715,36 @@ class LandingScreen extends GetView<LandingController> {
 
   Widget _buildAccountButton(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(AppRadius.input),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: theme.colorScheme.primary,
-          borderRadius: BorderRadius.circular(AppRadius.input),
+    return Obx(() {
+      final isProfileActive = controller.currentRoute.value == Routes.profile;
+
+      return InkWell(
+        onTap: () {
+          if (!Get.isRegistered<ProfileController>()) {
+            Get.put(ProfileController());
+          }
+          controller.onNavigate(Routes.profile);
+        },
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primary,
+            borderRadius: BorderRadius.circular(AppRadius.input),
+            border: isProfileActive
+                ? Border.all(color: AppColors.accentOrange, width: 2)
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            LucideIcons.user,
+            size: 18,
+            color: theme.colorScheme.onPrimary,
+          ),
         ),
-        alignment: Alignment.center,
-        child: Icon(
-          LucideIcons.user,
-          size: 18,
-          color: theme.colorScheme.onPrimary,
-        ),
-      ),
-    );
+      );
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -753,88 +771,15 @@ class LandingScreen extends GetView<LandingController> {
           return const AnalyticsScreen();
         case Routes.settings:
           return const SettingsScreen();
+        case Routes.profile:
+          if (!Get.isRegistered<ProfileController>()) {
+            Get.put(ProfileController());
+          }
+          return const ProfileScreen();
         case Routes.dashboard:
         default:
           return const DashboardScreen();
       }
     });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Module Placeholder View (for routes awaiting dedicated feature views)
-  // ---------------------------------------------------------------------------
-  Widget _buildModulePlaceholder(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required String description,
-    required bool isDesktop,
-  }) {
-    final theme = Theme.of(context);
-    return ColoredBox(
-      color: theme.scaffoldBackgroundColor,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: isDesktop ? 32 : 16,
-          vertical: isDesktop ? 24 : 16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: AppTypography.h2.copyWith(
-                fontSize: AppScale.font(22),
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 20),
-            CustomPrimaryCard(
-              width: double.infinity,
-              padding: EdgeInsets.all(isDesktop ? 36 : 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppColors.lightInputBackground,
-                      borderRadius: BorderRadius.circular(AppRadius.card),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      icon,
-                      size: 26,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    title,
-                    style: AppTypography.h3.copyWith(
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: Text(
-                      description,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.r14Relaxed.copyWith(
-                        fontSize: AppScale.font(13.5),
-                        color: AppColors.textSecondaryLight,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

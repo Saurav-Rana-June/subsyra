@@ -126,7 +126,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.lightSurface,
                     border: Border.all(color: AppColors.lightBorder),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -213,7 +213,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
             fontWeight: FontWeight.w600,
             borderRadius: BorderRadius.circular(22),
             backgroundColor: AppColors.primaryDark,
-            textColor: Colors.white,
+            textColor: AppColors.lightSurface,
           ),
           Positioned(
             right: -6,
@@ -225,7 +225,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.lightSurface,
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.lightBorder),
                 ),
@@ -1391,7 +1391,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.lightSurface,
                   border: Border.all(color: AppColors.lightBorder),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -1533,7 +1533,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
               text: 'Save Changes',
               height: 48,
               backgroundColor: AppColors.primaryDark,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.lightSurface,
               onPressed: controller.saveProfile,
             ),
           ),
@@ -1617,7 +1617,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
               text: 'Confirm Cancellation',
               height: 48,
               backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.lightSurface,
               onPressed: controller.confirmCancelSubscription,
             ),
           ),
@@ -1666,7 +1666,7 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.lightSurface,
           border: Border.all(
             color: selected ? AppColors.primaryDark : AppColors.lightBorder,
             width: selected ? 2.0 : 1.0,

@@ -222,8 +222,8 @@ class PaymentScreen extends GetView<PaymentController> {
                 iconData: LucideIcons.checkCircle2,
                 badge: CustomStatusBadge(
                   label: '$successRate% success rate',
-                  backgroundColor: const Color(0xFFDEF7EC),
-                  textColor: const Color(0xFF03543F),
+                  backgroundColor: AppColors.successContainer,
+                  textColor: AppColors.successText,
                 ),
               ),
               CustomKpiCard(
@@ -235,8 +235,8 @@ class PaymentScreen extends GetView<PaymentController> {
                   label: failedCount > 0
                       ? '₹$failedAtRisk at risk'
                       : 'All clear',
-                  backgroundColor: const Color(0xFFFDE8E8),
-                  textColor: const Color(0xFFB91C1C),
+                  backgroundColor: AppColors.dangerContainer,
+                  textColor: AppColors.dangerText,
                 ),
               ),
               CustomKpiCard(
@@ -246,8 +246,8 @@ class PaymentScreen extends GetView<PaymentController> {
                 iconData: LucideIcons.rotateCcw,
                 badge: CustomStatusBadge(
                   label: '$refundCount refunds',
-                  backgroundColor: const Color(0xFFEFF6FF),
-                  textColor: const Color(0xFF1D4ED8),
+                  backgroundColor: AppColors.infoContainer,
+                  textColor: AppColors.infoText,
                 ),
               ),
             ],
@@ -724,8 +724,8 @@ class PaymentScreen extends GetView<PaymentController> {
       case 'SUCCESS':
         return CustomStatusBadge(
           label: 'SUCCESS',
-          backgroundColor: const Color(0xFFDEF7EC),
-          textColor: const Color(0xFF03543F),
+          backgroundColor: AppColors.successContainer,
+          textColor: AppColors.successText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -733,8 +733,8 @@ class PaymentScreen extends GetView<PaymentController> {
       case 'PENDING':
         return CustomStatusBadge(
           label: 'PENDING',
-          backgroundColor: const Color(0xFFFEECDC),
-          textColor: const Color(0xFF92400E),
+          backgroundColor: AppColors.warningContainer,
+          textColor: AppColors.warningText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -742,9 +742,9 @@ class PaymentScreen extends GetView<PaymentController> {
       case 'CREATED':
         return CustomStatusBadge(
           label: 'CREATED',
-          backgroundColor: Colors.white,
-          textColor: const Color(0xFF111827),
-          border: Border.all(color: const Color(0xFFE9EAEE)),
+          backgroundColor: AppColors.lightSurface,
+          textColor: AppColors.textPrimaryLight,
+          border: Border.all(color: AppColors.lightBorder),
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -752,8 +752,8 @@ class PaymentScreen extends GetView<PaymentController> {
       case 'FAILED':
         return CustomStatusBadge(
           label: 'FAILED',
-          backgroundColor: const Color(0xFFFDE8E8),
-          textColor: const Color(0xFF9B1C1C),
+          backgroundColor: AppColors.dangerContainer,
+          textColor: AppColors.dangerText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -762,8 +762,8 @@ class PaymentScreen extends GetView<PaymentController> {
       case 'PARTIALLY REFUNDED':
         return CustomStatusBadge(
           label: 'PARTIALLY REFUNDED',
-          backgroundColor: const Color(0xFFE1EFFE),
-          textColor: const Color(0xFF1E429F),
+          backgroundColor: AppColors.infoContainer,
+          textColor: AppColors.infoText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),
@@ -771,8 +771,8 @@ class PaymentScreen extends GetView<PaymentController> {
       case 'REFUNDED':
         return CustomStatusBadge(
           label: 'REFUNDED',
-          backgroundColor: const Color(0xFF1F2937),
-          textColor: Colors.white,
+          backgroundColor: AppColors.badgeDarkBackground,
+          textColor: AppColors.badgeDarkText,
           fontSize: 11,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           borderRadius: BorderRadius.circular(6),

@@ -169,10 +169,16 @@ class SubscriptionDetailsController extends GetxController {
     final sub = resolvedSubscription;
     return [
       {'label': 'Subscription ID', 'value': sub.id},
-      {'label': 'Billing cadence', 'value': '${sub.cadence} (every 1 ${sub.cadence.toLowerCase() == 'annual' ? 'year' : 'month'})'},
+      {
+        'label': 'Billing cadence',
+        'value':
+            '${sub.cadence} (every 1 ${sub.cadence.toLowerCase() == 'annual' ? 'year' : 'month'})',
+      },
       {
         'label': 'Current cycle',
-        'value': sub.cycle.contains('→') ? sub.cycle : '10.10.2026 → 10.11.2026'
+        'value': sub.cycle.contains('→')
+            ? sub.cycle
+            : '10.10.2026 → 10.11.2026',
       },
       {'label': 'Auto-renew', 'value': sub.renew.contains('On') ? 'On' : 'Off'},
       {'label': 'Customer since', 'value': '10.03.2026'},
@@ -201,7 +207,7 @@ class SubscriptionDetailsController extends GetxController {
         'The scheduled plan downgrade has been cancelled.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: AppColors.primaryDark,
-        colorText: Colors.white,
+        colorText: AppColors.lightSurface,
         margin: const EdgeInsets.all(16),
         borderRadius: AppRadius.input,
       );
@@ -217,7 +223,7 @@ class SubscriptionDetailsController extends GetxController {
         'Opening plan comparison modal...',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: AppColors.primaryDark,
-        colorText: Colors.white,
+        colorText: AppColors.lightSurface,
         margin: const EdgeInsets.all(16),
         borderRadius: AppRadius.input,
       );
@@ -233,7 +239,7 @@ class SubscriptionDetailsController extends GetxController {
         'Navigating to Invoices management screen...',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: AppColors.primaryDark,
-        colorText: Colors.white,
+        colorText: AppColors.lightSurface,
         margin: const EdgeInsets.all(16),
         borderRadius: AppRadius.input,
       );
@@ -249,7 +255,7 @@ class SubscriptionDetailsController extends GetxController {
         'Downloading PDF receipt for invoice ${item.id}...',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: AppColors.primaryDark,
-        colorText: Colors.white,
+        colorText: AppColors.lightSurface,
         margin: const EdgeInsets.all(16),
         borderRadius: AppRadius.input,
       );
@@ -265,7 +271,7 @@ class SubscriptionDetailsController extends GetxController {
         'Subscription ${item.id} has been cancelled.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: AppColors.dangerText,
-        colorText: Colors.white,
+        colorText: AppColors.lightSurface,
         margin: const EdgeInsets.all(16),
         borderRadius: AppRadius.input,
       );
@@ -281,7 +287,7 @@ class SubscriptionDetailsController extends GetxController {
         'Updating card details for ${item.customer}...',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: AppColors.primaryDark,
-        colorText: Colors.white,
+        colorText: AppColors.lightSurface,
         margin: const EdgeInsets.all(16),
         borderRadius: AppRadius.input,
       );
@@ -294,7 +300,7 @@ class SubscriptionDetailsController extends GetxController {
       'Navigating to profile for $customer...',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.primaryDark,
-      colorText: Colors.white,
+      colorText: AppColors.lightSurface,
       margin: const EdgeInsets.all(16),
       borderRadius: AppRadius.input,
     );

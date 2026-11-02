@@ -200,7 +200,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
               iconData: LucideIcons.plus,
               tooltip: isDesktop ? null : 'Create Manual Invoice',
               backgroundColor: AppColors.primaryDark,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.lightSurface,
               height: 44,
               padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
               onPressed: controller.createManualInvoice,
@@ -482,7 +482,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
   Widget _buildTableRow(BuildContext context, InvoiceItem inv) {
     return Container(
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF0F2F5))),
+        border: Border(bottom: BorderSide(color: AppColors.lightBorderSubtle)),
       ),
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(

@@ -30,8 +30,8 @@ class TeamTabView extends GetView<SettingsController> {
                   ),
                   CustomPrimaryButton(
                     text: '+ Invite member',
-                    backgroundColor: const Color(0xFF0A0A0A),
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.primaryDark,
+                    foregroundColor: AppColors.lightSurface,
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     onPressed: controller.openInviteModal,
@@ -126,11 +126,11 @@ class TeamTabView extends GetView<SettingsController> {
                               child: CustomStatusBadge(
                                 label: m.status,
                                 backgroundColor: m.isActive
-                                    ? const Color(0xFFE8F8EE)
-                                    : const Color(0xFFFFF0E6),
+                                    ? AppColors.successContainer
+                                    : AppColors.warningContainer,
                                 textColor: m.isActive
-                                    ? const Color(0xFF15803D)
-                                    : const Color(0xFFC2410C),
+                                    ? AppColors.successText
+                                    : AppColors.warningText,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                   vertical: 3,
@@ -157,7 +157,7 @@ class TeamTabView extends GetView<SettingsController> {
                                 if (m.role != 'Owner')
                                   CustomTextButton(
                                     text: 'Remove',
-                                    foregroundColor: const Color(0xFFB91C1C),
+                                    foregroundColor: AppColors.dangerText,
                                     height: 32,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
@@ -263,8 +263,8 @@ class TeamTabView extends GetView<SettingsController> {
                                   showDivider: false,
                                   padding: EdgeInsets.zero,
                                   activeTrackColor: isOwner
-                                      ? const Color(0xFF7B808C)
-                                      : const Color(0xFF0A0A0A),
+                                      ? AppColors.textSecondaryLight
+                                      : AppColors.primaryDark,
                                   onChanged: isOwner
                                       ? null
                                       : (_) => controller.togglePermission(

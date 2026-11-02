@@ -176,7 +176,8 @@ class CustomDrawerWidget extends StatefulWidget {
       context: context,
       barrierDismissible: barrierDismissible,
       barrierLabel: 'DrawerBarrier',
-      barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.45),
+      barrierColor:
+          barrierColor ?? AppColors.primaryDark.withValues(alpha: 0.45),
       transitionDuration: duration,
       pageBuilder: (ctx, anim, secondaryAnim) {
         return builder(ctx, () => Navigator.of(ctx).pop());
@@ -255,7 +256,7 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
     final effectiveWidth = math.min(widget.width, screenWidth * 0.95);
 
     final defaultBg = theme.colorScheme.surface;
-    final defaultBarrier = Colors.black.withValues(alpha: 0.45);
+    final defaultBarrier = AppColors.primaryDark.withValues(alpha: 0.45);
 
     final defaultRadius = widget.placement == CustomDrawerPlacement.right
         ? const BorderRadius.horizontal(left: Radius.circular(16))
@@ -263,7 +264,7 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
 
     final defaultShadow = [
       BoxShadow(
-        color: Colors.black.withValues(alpha: 0.12),
+        color: AppColors.primaryDark.withValues(alpha: 0.12),
         blurRadius: 30,
         offset: widget.placement == CustomDrawerPlacement.right
             ? const Offset(-6, 0)
