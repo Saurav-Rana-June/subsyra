@@ -13,6 +13,7 @@ abstract final class AppMethod {
   static const String _keyUserId = 'user_id';
   static const String _keyDarkMode = 'is_dark_mode';
   static const String _keySidebarCollapsed = 'sidebar_collapsed';
+  static const String _keyUserRole = 'current_user_role';
 
   // Auth & Token Management
   static String? getUserToken() => _box.read<String>(_keyToken);
@@ -41,6 +42,11 @@ abstract final class AppMethod {
       _box.read<bool>(_keySidebarCollapsed) ?? false;
   static Future<void> setSidebarCollapsed(bool collapsed) =>
       _box.write(_keySidebarCollapsed, collapsed);
+
+  // User Role (Prototype & RBAC)
+  static String getUserRole() => _box.read<String>(_keyUserRole) ?? 'Admin';
+  static Future<void> setUserRole(String role) =>
+      _box.write(_keyUserRole, role);
 
   // Session Cleanup
   static Future<void> clearSession() async {

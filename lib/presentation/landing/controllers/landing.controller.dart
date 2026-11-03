@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
+import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 
 /// Controller managing shell layout state, sidebar collapse state,
@@ -41,23 +42,26 @@ class LandingController extends GetxController {
 
   /// Resolves the human-readable page title for the topbar
   String getPageTitle(String route) {
+    final isCustomer = Get.isRegistered<GlobalController>() &&
+        GlobalController.to.isCustomer;
+
     switch (route) {
       case Routes.subscriptions:
-        return 'Subscriptions';
+        return isCustomer ? 'My Subscriptions' : 'Subscriptions';
       case Routes.plans:
-        return 'Plans & Pricing';
+        return isCustomer ? 'Plans & Pricing' : 'Plans Management';
       case Routes.customers:
         return 'Customers';
       case Routes.invoices:
-        return 'Invoices';
+        return isCustomer ? 'Billing & Invoices' : 'Invoices';
       case Routes.payments:
-        return 'Payments';
+        return isCustomer ? 'Payment History' : 'Payments';
       case Routes.analytics:
         return 'Analytics';
       case Routes.settings:
         return 'Settings';
       case Routes.profile:
-        return 'Profile';
+        return isCustomer ? 'My Profile' : 'Admin Profile';
       case Routes.dashboard:
       default:
         return 'Dashboard';
@@ -69,17 +73,38 @@ class LandingController extends GetxController {
 
   /// Resolves the optional subtitle description for the topbar
   String? getPageSubtitle(String route) {
+    final isCustomer = Get.isRegistered<GlobalController>() &&
+        GlobalController.to.isCustomer;
+
     switch (route) {
       case Routes.subscriptions:
-        return 'Manage your recurring plans, billing cycles, and payment methods.';
+        return isCustomer
+            ? 'Manage your active subscription, billing cycle, and plan changes.'
+            : 'Manage recurring plans, billing cycles, and platform subscriptions.';
+      case Routes.plans:
+        return isCustomer
+            ? 'Choose the right tier for your team with flexible billing intervals.'
+            : 'Create, configure, and archive subscription catalog plans.';
       case Routes.customers:
         return 'Subscriber profiles, payment methods & history';
       case Routes.invoices:
-        return 'Issued invoices, tax receipts & overdue items';
+        return isCustomer
+            ? 'View and download your past billing receipts and tax invoices.'
+            : 'Issued invoices, tax receipts & overdue items';
+      case Routes.payments:
+        return isCustomer
+            ? 'Inspect your payment transactions and settlement receipts.'
+            : 'Gateway transactions, settlements & refunds';
       case Routes.analytics:
         return 'Financial & SaaS intelligence overview';
       case Routes.profile:
-        return 'Your personal account, security & preferences';
+        return isCustomer
+            ? 'Your personal account details, credentials & security.'
+            : 'Platform administrator credentials and operational preferences.';
+      case Routes.dashboard:
+        return isCustomer
+            ? 'Overview of your active subscription and upcoming renewal.'
+            : null;
       default:
         return null;
     }

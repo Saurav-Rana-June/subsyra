@@ -79,8 +79,8 @@ class CustomSidebar extends StatelessWidget {
   /// Width when expanded (default: 240.0).
   final double expandedWidth;
 
-  /// Default Subsyra Subscription & Billing Navigation Suite
-  static const List<SidebarItem> defaultItems = [
+  /// Full Navigation Suite for Admin Role
+  static const List<SidebarItem> adminItems = [
     SidebarItem(
       title: 'Dashboard',
       icon: LucideIcons.layoutGrid,
@@ -130,6 +130,43 @@ class CustomSidebar extends StatelessWidget {
       tooltip: 'Billing configurations, tax rules & team access',
     ),
   ];
+
+  /// Simplified Navigation Suite for Customer Role
+  static const List<SidebarItem> customerItems = [
+    SidebarItem(
+      title: 'Dashboard',
+      icon: LucideIcons.layoutGrid,
+      route: Routes.dashboard,
+      tooltip: 'Personal subscription overview & billing summary',
+    ),
+    SidebarItem(
+      title: 'Plans',
+      icon: LucideIcons.layers,
+      route: Routes.plans,
+      tooltip: 'Browse available pricing plans & upgrades',
+    ),
+    SidebarItem(
+      title: 'My Subscriptions',
+      icon: LucideIcons.refreshCw,
+      route: Routes.subscriptions,
+      tooltip: 'Manage your active plan, upgrade or cancel',
+    ),
+    SidebarItem(
+      title: 'Invoices',
+      icon: LucideIcons.fileText,
+      route: Routes.invoices,
+      tooltip: 'Personal billing history, receipts & invoices',
+    ),
+    SidebarItem(
+      title: 'Profile',
+      icon: LucideIcons.user,
+      route: Routes.profile,
+      tooltip: 'Your account details, security & credentials',
+    ),
+  ];
+
+  /// Backwards-compatible default list (Admin suite)
+  static const List<SidebarItem> defaultItems = adminItems;
 
   @override
   Widget build(BuildContext context) {

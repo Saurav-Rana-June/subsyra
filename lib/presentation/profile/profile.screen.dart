@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/profile/controllers/profile.controller.dart';
 import 'package:subsyra/presentation/profile/views/danger_tab.view.dart';
@@ -176,11 +177,18 @@ class ProfileScreen extends GetView<ProfileController> {
                         runSpacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const CustomStatusBadge(
-                            label: 'Owner',
-                            backgroundColor: AppColors.badgeDarkBackground,
-                            textColor: AppColors.badgeDarkText,
-                            padding: EdgeInsets.symmetric(
+                          CustomStatusBadge(
+                            label: currentRole.value.toUpperCase(),
+                            backgroundColor:
+                                (Get.isRegistered<GlobalController>() &&
+                                        GlobalController.to.isCustomer)
+                                    ? AppColors.accentOrange
+                                    : AppColors.badgeDarkBackground,
+                            textColor: (Get.isRegistered<GlobalController>() &&
+                                    GlobalController.to.isCustomer)
+                                ? Colors.white
+                                : AppColors.badgeDarkText,
+                            padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 3,
                             ),

@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
+import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Subsyra Dashboard Screen.
@@ -37,6 +41,12 @@ class DashboardScreen extends GetView<DashboardController> {
     required bool isDesktop,
   }) {
     final theme = Theme.of(context);
+    final globalController = Get.isRegistered<GlobalController>()
+        ? GlobalController.to
+        : null;
+
+    final isCustomer = globalController?.isCustomer ?? false;
+
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
       child: SingleChildScrollView(
@@ -47,6 +57,10 @@ class DashboardScreen extends GetView<DashboardController> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (isCustomer) ...[
+              _buildCustomerSummaryHero(context, isDesktop: isDesktop),
+              const SizedBox(height: 24),
+            ],
             _buildOverviewHeaderRow(context),
             const SizedBox(height: 24),
             _buildKpiSection(context, isDesktop: isDesktop),
@@ -54,6 +68,108 @@ class DashboardScreen extends GetView<DashboardController> {
             _buildLowerSection(context, isDesktop: isDesktop),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCustomerSummaryHero(
+    BuildContext context, {
+    required bool isDesktop,
+  }) {
+    final theme = Theme.of(context);
+
+    return CustomPrimaryCard(
+      padding: EdgeInsets.all(isDesktop ? 24 : 16),
+      child: Wrap(
+        spacing: 20,
+        runSpacing: 16,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.accentOrange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  LucideIcons.sparkles,
+                  color: AppColors.accentOrange,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Growth Plan',
+                        style: AppTypography.h2.copyWith(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const CustomStatusBadge(
+                        label: 'ACTIVE',
+                        backgroundColor: AppColors.successContainer,
+                        textColor: AppColors.successText,
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Next billing · 24.11.2026 · ₹1,768.82 (via Razorpay)',
+                    style: AppTypography.r13.copyWith(
+                      color: AppColors.textSecondaryLight,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              CustomOutlinedButton(
+                text: 'View Invoices',
+                iconData: LucideIcons.fileText,
+                height: 42,
+                onPressed: () {
+                  if (Get.isRegistered<LandingController>()) {
+                    Get.find<LandingController>().onNavigate(Routes.invoices);
+                  }
+                },
+              ),
+              CustomPrimaryButton(
+                text: 'Manage Plan',
+                iconData: LucideIcons.arrowUpRight,
+                backgroundColor: AppColors.primaryDark,
+                foregroundColor: AppColors.lightSurface,
+                height: 42,
+                onPressed: () {
+                  if (Get.isRegistered<LandingController>()) {
+                    Get.find<LandingController>()
+                        .onNavigate(Routes.subscriptions);
+                  }
+                },
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

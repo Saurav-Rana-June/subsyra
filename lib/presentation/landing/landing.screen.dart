@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/customers/controllers/customer_details.controller.dart';
@@ -59,12 +60,16 @@ class LandingScreen extends GetView<LandingController> {
   // Master Shell Layout Builders
   // ---------------------------------------------------------------------------
   Widget _buildDrawer(BuildContext context) {
+    final globalController = Get.find<GlobalController>();
     return Drawer(
       child: Obx(
         () => CustomSidebar(
           isCollapsed: false,
           currentRoute: controller.currentRoute.value,
           onSupportPressed: controller.onSupportPressed,
+          items: globalController.isCustomer
+              ? CustomSidebar.customerItems
+              : CustomSidebar.adminItems,
           onItemSelected: (item) {
             controller.onNavigate(item.route);
             Navigator.of(context).pop();
@@ -85,12 +90,16 @@ class LandingScreen extends GetView<LandingController> {
   }
 
   Widget _buildSidebar(BuildContext context) {
+    final globalController = Get.find<GlobalController>();
     return Obx(
       () => CustomSidebar(
         isCollapsed: controller.isSidebarCollapsed.value,
         onToggleCollapse: controller.toggleSidebar,
         currentRoute: controller.currentRoute.value,
         onSupportPressed: controller.onSupportPressed,
+        items: globalController.isCustomer
+            ? CustomSidebar.customerItems
+            : CustomSidebar.adminItems,
         onItemSelected: (item) => controller.onNavigate(item.route),
       ),
     );
@@ -359,7 +368,10 @@ class LandingScreen extends GetView<LandingController> {
   }
 
   Widget _buildTopbarActions(BuildContext context, {required bool isDesktop}) {
+    final globalController = Get.find<GlobalController>();
+
     return Obx(() {
+      final isCustomer = globalController.isCustomer;
       final isSubscriptions =
           controller.currentRoute.value == Routes.subscriptions;
       final isCustomers = controller.currentRoute.value == Routes.customers;
@@ -381,22 +393,22 @@ class LandingScreen extends GetView<LandingController> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (isSubscriptions && !isDetailOrAdd) ...[
+          if (!isCustomer && isSubscriptions && !isDetailOrAdd) ...[
             _buildNewSubscriptionButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (isCustomerDetail) ...[
             _buildEditProfileButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
-          ] else if (isCustomers) ...[
+          ] else if (!isCustomer && isCustomers) ...[
             _buildAddCustomerButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (isInvoices) ...[
             _buildInvoicesTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
-          ] else if (isPayments) ...[
+          ] else if (!isCustomer && isPayments) ...[
             _buildPaymentsTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
-          ] else if (isAnalytics) ...[
+          ] else if (!isCustomer && isAnalytics) ...[
             _buildAnalyticsTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (isSettings) ...[
@@ -421,6 +433,8 @@ class LandingScreen extends GetView<LandingController> {
     final invController = Get.isRegistered<InvoicesController>()
         ? Get.find<InvoicesController>()
         : null;
+    final globalController = Get.find<GlobalController>();
+    final isCustomer = globalController.isCustomer;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -433,17 +447,19 @@ class LandingScreen extends GetView<LandingController> {
           padding: EdgeInsets.symmetric(horizontal: isDesktop ? 16 : 12),
           onPressed: () => invController?.exportCsv(),
         ),
-        const SizedBox(width: 12),
-        CustomPrimaryButton(
-          text: isDesktop ? 'Create Manual Invoice' : null,
-          iconData: LucideIcons.plus,
-          tooltip: isDesktop ? null : 'Create Manual Invoice',
-          backgroundColor: AppColors.primaryDark,
-          foregroundColor: AppColors.lightSurface,
-          height: 44,
-          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
-          onPressed: () => invController?.createManualInvoice(),
-        ),
+        if (!isCustomer) ...[
+          const SizedBox(width: 12),
+          CustomPrimaryButton(
+            text: isDesktop ? 'Create Manual Invoice' : null,
+            iconData: LucideIcons.plus,
+            tooltip: isDesktop ? null : 'Create Manual Invoice',
+            backgroundColor: AppColors.primaryDark,
+            foregroundColor: AppColors.lightSurface,
+            height: 44,
+            padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
+            onPressed: () => invController?.createManualInvoice(),
+          ),
+        ],
       ],
     );
   }
@@ -715,8 +731,11 @@ class LandingScreen extends GetView<LandingController> {
 
   Widget _buildAccountButton(BuildContext context) {
     final theme = Theme.of(context);
+    final globalController = Get.find<GlobalController>();
+
     return Obx(() {
       final isProfileActive = controller.currentRoute.value == Routes.profile;
+      final isAdmin = globalController.isAdmin;
 
       return InkWell(
         onTap: () {
@@ -730,17 +749,20 @@ class LandingScreen extends GetView<LandingController> {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: theme.colorScheme.primary,
+            color: isAdmin ? theme.colorScheme.primary : AppColors.accentOrange,
             borderRadius: BorderRadius.circular(AppRadius.input),
             border: isProfileActive
-                ? Border.all(color: AppColors.accentOrange, width: 2)
+                ? Border.all(color: AppColors.accentOrangeDark, width: 2)
                 : null,
           ),
           alignment: Alignment.center,
-          child: Icon(
-            LucideIcons.user,
-            size: 18,
-            color: theme.colorScheme.onPrimary,
+          child: Text(
+            isAdmin ? 'AD' : 'CU',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
           ),
         ),
       );
@@ -754,8 +776,36 @@ class LandingScreen extends GetView<LandingController> {
     BuildContext context, {
     required bool isDesktop,
   }) {
+    final globalController = Get.find<GlobalController>();
+
     return Obx(() {
       final route = controller.currentRoute.value;
+      final isCustomer = globalController.isCustomer;
+
+      // Role-Based Route Guard for Customer Prototyping
+      if (isCustomer) {
+        if (route == Routes.customers) {
+          return _buildRoleRestrictedView(
+            context,
+            title: 'Customer Directory is Admin-Only',
+            description:
+                'Subscriber management and platform-wide customer directories are reserved for platform operators.\nIn Customer mode, users manage their own personal subscriptions and profile.',
+            suggestedRoute: Routes.subscriptions,
+            suggestedLabel: 'Go to My Subscriptions',
+          );
+        }
+        if (route == Routes.analytics) {
+          return _buildRoleRestrictedView(
+            context,
+            title: 'Financial Analytics is Admin-Only',
+            description:
+                'Business MRR, ARR, churn forecasts, and payment gateway health metrics are restricted to Admin operators.\nIn Customer mode, view your personal billing receipts under Invoices.',
+            suggestedRoute: Routes.invoices,
+            suggestedLabel: 'View Billing & Invoices',
+          );
+        }
+      }
+
       switch (route) {
         case Routes.subscriptions:
           return const SubscriptionsScreen();
@@ -781,5 +831,82 @@ class LandingScreen extends GetView<LandingController> {
           return const DashboardScreen();
       }
     });
+  }
+
+  Widget _buildRoleRestrictedView(
+    BuildContext context, {
+    required String title,
+    required String description,
+    required String suggestedRoute,
+    required String suggestedLabel,
+  }) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: CustomPrimaryCard(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: const BoxDecoration(
+                    color: AppColors.warningContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    LucideIcons.shieldAlert,
+                    size: 32,
+                    color: AppColors.warningText,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.h2.copyWith(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  description,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.r14.copyWith(
+                    color: AppColors.textSecondaryLight,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    CustomPrimaryButton(
+                      text: suggestedLabel,
+                      iconData: LucideIcons.arrowRight,
+                      backgroundColor: AppColors.primaryDark,
+                      foregroundColor: AppColors.lightSurface,
+                      onPressed: () => controller.onNavigate(suggestedRoute),
+                    ),
+                    CustomOutlinedButton(
+                      text: 'Go to Dashboard',
+                      iconData: LucideIcons.layoutGrid,
+                      onPressed: () => controller.onNavigate(Routes.dashboard),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
