@@ -11,6 +11,9 @@ abstract final class AppMethod {
   static const String _keyToken = 'auth_token';
   static const String _keyRefreshToken = 'refresh_token';
   static const String _keyUserId = 'user_id';
+  static const String _keyUserEmail = 'user_email';
+  static const String _keyUserName = 'user_name';
+  static const String _keyUserData = 'user_data';
   static const String _keyDarkMode = 'is_dark_mode';
   static const String _keySidebarCollapsed = 'sidebar_collapsed';
   static const String _keyUserRole = 'current_user_role';
@@ -26,6 +29,19 @@ abstract final class AppMethod {
 
   static String? getUserId() => _box.read<String>(_keyUserId);
   static Future<void> setUserId(String id) => _box.write(_keyUserId, id);
+
+  static String? getUserEmail() => _box.read<String>(_keyUserEmail);
+  static Future<void> setUserEmail(String email) =>
+      _box.write(_keyUserEmail, email);
+
+  static String? getUserName() => _box.read<String>(_keyUserName);
+  static Future<void> setUserName(String name) =>
+      _box.write(_keyUserName, name);
+
+  static Map<String, dynamic>? getUserData() =>
+      _box.read<Map<String, dynamic>>(_keyUserData);
+  static Future<void> setUserData(Map<String, dynamic> data) =>
+      _box.write(_keyUserData, data);
 
   static bool hasToken() {
     final token = getUserToken();
@@ -53,5 +69,8 @@ abstract final class AppMethod {
     await _box.remove(_keyToken);
     await _box.remove(_keyRefreshToken);
     await _box.remove(_keyUserId);
+    await _box.remove(_keyUserEmail);
+    await _box.remove(_keyUserName);
+    await _box.remove(_keyUserData);
   }
 }

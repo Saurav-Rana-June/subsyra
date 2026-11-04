@@ -110,6 +110,7 @@ class LoginScreen extends GetView<LoginController> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildFormHeader(context),
+          _buildErrorBanner(),
           Spacing.s28.h,
           _buildEmailField(),
           Spacing.s20.h,
@@ -123,6 +124,22 @@ class LoginScreen extends GetView<LoginController> {
         ],
       ),
     );
+  }
+
+  Widget _buildErrorBanner() {
+    return Obx(() {
+      final error = controller.errorMessage.value;
+      if (error == null || error.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: CustomInfoBanner.danger(
+          title: error,
+          onClose: () => controller.errorMessage.value = null,
+        ),
+      );
+    });
   }
 
   Widget _buildFormHeader(BuildContext context) {
@@ -153,7 +170,9 @@ class LoginScreen extends GetView<LoginController> {
     return CustomTextField(
       label: 'Email',
       controller: controller.emailController,
+      validator: controller.validateEmail,
       keyboardType: TextInputType.emailAddress,
+      textInputAction: TextInputAction.next,
       hintText: 'name@company.com',
       prefixIconData: AppIcons.email,
     );
@@ -164,6 +183,9 @@ class LoginScreen extends GetView<LoginController> {
       () => CustomTextField(
         label: 'Password',
         controller: controller.passwordController,
+        validator: controller.validatePassword,
+        textInputAction: TextInputAction.done,
+        onFieldSubmitted: (_) => controller.onLoginPressed(),
         obscureText: !controller.isPasswordVisible.value,
         hintText: 'Enter your password',
         prefixIconData: AppIcons.lock,

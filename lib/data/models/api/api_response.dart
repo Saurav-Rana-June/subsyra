@@ -18,13 +18,20 @@ class ApiResponse<T> {
     Map<String, dynamic> json,
     T Function(Object? json)? fromJsonT,
   ) {
+    final dynamic rawStatus = json['status'];
+    final int? code = rawStatus is int
+        ? rawStatus
+        : (json['status_code'] as int? ?? json['statusCode'] as int?);
+    final bool isSuccess = json['success'] as bool? ??
+        (code != null ? (code >= 200 && code < 300) : rawStatus == 'success');
+
     return ApiResponse<T>(
-      success: json['success'] as bool? ?? (json['status'] == 'success'),
+      success: isSuccess,
       message: json['message'] as String?,
       data: json['data'] != null && fromJsonT != null
           ? fromJsonT(json['data'])
           : json['data'] as T?,
-      statusCode: json['status_code'] as int? ?? json['statusCode'] as int?,
+      statusCode: code,
       errors: json['errors'] ?? json['detail'],
     );
   }

@@ -1,7 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:subsyra/data/methods/app_method.dart';
+import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/data/services/auth_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/theme/app_colors.dart';
 
 /// Data model representing a progress metric column in the login showcase.
 class ShowcaseMetricItem {
@@ -11,8 +14,10 @@ class ShowcaseMetricItem {
   const ShowcaseMetricItem({required this.label, required this.fillPercent});
 }
 
-/// Controller handling state, form validation, and actions for [LoginScreen].
+/// Controller handling state, form validation, and real authentication API calls for [LoginScreen].
 class LoginController extends GetxController {
+  final AuthService _authService = AuthService();
+
   // Brand Logo Assets
   static const String svgLogoAsset = 'assets/logos/subsyra_full_ logo.svg';
   static const String pngLogoAsset = 'assets/logos/subsyra_full_logo_light.png';
@@ -40,6 +45,7 @@ class LoginController extends GetxController {
   final RxBool isPasswordVisible = false.obs;
   final RxBool rememberMe = true.obs;
   final RxBool isLoading = false.obs;
+  final RxnString errorMessage = RxnString(null);
 
   @override
   void onClose() {
@@ -82,13 +88,55 @@ class LoginController extends GetxController {
     return null;
   }
 
-  /// UI-only demo submit handler (No API calls per instructions, validation bypassed for prototype)
-  void onLoginPressed() {
+  /// Submits the login form and authenticates with POST /api/users/login
+  Future<void> onLoginPressed() async {
+    errorMessage.value = null;
+
+    if (formKey.currentState == null || !formKey.currentState!.validate()) {
+      return;
+    }
+
     isLoading.value = true;
-    Future.delayed(const Duration(milliseconds: 600), () {
+
+    try {
+      final response = await _authService.login(
+        email: emailController.text.trim(),
+        password: passwordController.text,
+      );
+
+      if (response.success && response.data != null) {
+        if (Get.isRegistered<GlobalController>()) {
+          GlobalController.to.isAuthenticated.value = true;
+        }
+
+        Get.snackbar(
+          'Login Successful',
+          'Welcome back, ${response.data!.user.fullName}!',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: AppColors.success,
+          colorText: Colors.white,
+          margin: const EdgeInsets.all(16),
+          borderRadius: 12,
+          duration: const Duration(seconds: 2),
+        );
+
+        Get.offAllNamed(Routes.dashboard);
+      } else {
+        errorMessage.value = response.message ?? 'Login failed. Please try again.';
+      }
+    } catch (e) {
+      String msg = 'Invalid email or password. Please verify your credentials.';
+      if (e is DioException) {
+        final resData = e.response?.data;
+        if (resData is Map<String, dynamic> && resData['message'] != null) {
+          msg = resData['message'].toString();
+        } else if (e.message != null && e.message!.isNotEmpty) {
+          msg = e.message!;
+        }
+      }
+      errorMessage.value = msg;
+    } finally {
       isLoading.value = false;
-      AppMethod.setUserToken('demo_token');
-      Get.offAllNamed(Routes.dashboard);
-    });
+    }
   }
 }
