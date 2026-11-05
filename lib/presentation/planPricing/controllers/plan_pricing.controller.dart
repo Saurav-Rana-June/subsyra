@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/data/methods/app_method.dart';
+import 'package:subsyra/data/models/plans/plans_dto.dart';
+import 'package:subsyra/data/services/plan_pricing_service.dart';
+import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Data model representing a subscription tier in the Plans & Pricing catalog.
@@ -16,6 +20,8 @@ class PlanTierModel {
     this.isPopular = false,
     this.badgeText,
     this.iconData = LucideIcons.layers,
+    this.monthlyPlanId,
+    this.yearlyPlanId,
   });
 
   final String id;
@@ -28,6 +34,38 @@ class PlanTierModel {
   final bool isPopular;
   final String? badgeText;
   final dynamic iconData;
+  final int? monthlyPlanId;
+  final int? yearlyPlanId;
+
+  PlanTierModel copyWith({
+    String? id,
+    String? name,
+    String? tagline,
+    int? monthPrice,
+    int? yearPrice,
+    int? trialDays,
+    List<String>? features,
+    bool? isPopular,
+    String? badgeText,
+    dynamic iconData,
+    int? monthlyPlanId,
+    int? yearlyPlanId,
+  }) {
+    return PlanTierModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      tagline: tagline ?? this.tagline,
+      monthPrice: monthPrice ?? this.monthPrice,
+      yearPrice: yearPrice ?? this.yearPrice,
+      trialDays: trialDays ?? this.trialDays,
+      features: features ?? this.features,
+      isPopular: isPopular ?? this.isPopular,
+      badgeText: badgeText ?? this.badgeText,
+      iconData: iconData ?? this.iconData,
+      monthlyPlanId: monthlyPlanId ?? this.monthlyPlanId,
+      yearlyPlanId: yearlyPlanId ?? this.yearlyPlanId,
+    );
+  }
 }
 
 /// Data model for an individual row in the feature comparison matrix.
@@ -104,6 +142,7 @@ class PlanChangeModalData {
     required this.effective,
     required this.cancelLabel,
     required this.confirmLabel,
+    this.isLoading = false,
   });
 
   final String kind;
@@ -116,16 +155,15 @@ class PlanChangeModalData {
   final String effective;
   final String cancelLabel;
   final String confirmLabel;
+  final bool isLoading;
 }
 
-/// Controller managing Plans & Pricing reactive state, simulation previews,
+/// Controller managing Plans & Pricing reactive state, live backend API synchronization,
 /// proration calculations, cadence switching, FAQ accordion states, and enterprise inquiries.
-///
-/// Adheres strictly to clean_code.mdc:
-/// - Strictly encapsulates business logic and pricing calculations.
-/// - Manages text editing controllers with full disposal in [onClose].
-/// - Pure reactive state without side-effects in build trees.
 class PlanPricingController extends GetxController {
+  final PlanPricingService _planService = PlanPricingService();
+  final SubscriptionService _subscriptionService = SubscriptionService();
+
   // ---------------------------------------------------------------------------
   // Reactive State
   // ---------------------------------------------------------------------------
@@ -133,8 +171,8 @@ class PlanPricingController extends GetxController {
   /// Active billing interval ('month' vs 'year').
   final RxString cadence = 'month'.obs;
 
-  /// Simulated perspective: 'none' (New visitor) | 'starter-trial' | 'growth' | 'enterprise'.
-  final RxString viewAs = 'growth'.obs;
+  /// Simulated / live perspective: 'auto' (Real logged in user) | 'none' | 'starter-trial' | 'growth' | 'enterprise'.
+  final RxString viewAs = 'auto'.obs;
 
   /// Target plan index for modal (0: Starter, 1: Growth, 2: Enterprise, null: closed).
   final RxnInt modalPlanIndex = RxnInt();
@@ -154,6 +192,28 @@ class PlanPricingController extends GetxController {
   /// Indicates whether the enterprise contact form is submitting.
   final RxBool isSubmittingContact = false.obs;
 
+  /// Indicates whether active plans are loading from backend.
+  final RxBool isLoadingPlans = false.obs;
+
+  /// Indicates whether user subscriptions are loading.
+  final RxBool isLoadingSubscription = false.obs;
+
+  /// Indicates whether proration preview calculation is loading from API.
+  final RxBool isLoadingProration = false.obs;
+
+  /// Indicates whether a plan change execution is in progress.
+  final RxBool isSubmittingChange = false.obs;
+
+  /// Active plans fetched from GET /api/plans.
+  final RxList<PlanPricingDto> apiPlans = <PlanPricingDto>[].obs;
+
+  /// Active user subscription fetched from GET /api/subscription.
+  final Rxn<SubscriptionDto> activeSubscription = Rxn<SubscriptionDto>();
+
+  /// Proration calculation preview fetched from GET /api/subscription/{id}/preview-change.
+  final Rxn<ProrationPreviewDto> activeProrationPreview =
+      Rxn<ProrationPreviewDto>();
+
   // ---------------------------------------------------------------------------
   // Text Editing Controllers (Enterprise Inquiries)
   // ---------------------------------------------------------------------------
@@ -171,6 +231,10 @@ class PlanPricingController extends GetxController {
     contactCompanyController = TextEditingController();
     contactVolumeController = TextEditingController();
     contactMessageController = TextEditingController();
+
+    // Fetch live backend data
+    fetchActivePlans();
+    fetchActiveSubscription();
   }
 
   @override
@@ -184,8 +248,53 @@ class PlanPricingController extends GetxController {
   }
 
   // ---------------------------------------------------------------------------
-  // Static Plan Catalog & Feature Data (Reflected 1-to-1 from design specification)
+  // API Operations
   // ---------------------------------------------------------------------------
+
+  /// Fetches all active pricing plan tiers via GET /api/plans
+  Future<void> fetchActivePlans() async {
+    isLoadingPlans.value = true;
+    final response = await _planService.getActivePlans();
+    isLoadingPlans.value = false;
+
+    if (response.success && response.data != null) {
+      apiPlans.assignAll(response.data!);
+    }
+  }
+
+  /// Fetches the authenticated user's active subscription via GET /api/subscription
+  Future<void> fetchActiveSubscription() async {
+    final token = AppMethod.getUserToken();
+    if (token == null || token.isEmpty) {
+      activeSubscription.value = null;
+      if (viewAs.value == 'auto') viewAs.value = 'none';
+      return;
+    }
+
+    isLoadingSubscription.value = true;
+    final response = await _subscriptionService.getMySubscriptions();
+    isLoadingSubscription.value = false;
+
+    if (response.success && response.data != null && response.data!.isNotEmpty) {
+      // Find active or trialing subscription, or take the latest
+      final activeSub = response.data!.firstWhereOrNull(
+        (s) => s.status == 'ACTIVE' || s.status == 'TRIALING',
+      );
+      activeSubscription.value = activeSub ?? response.data!.first;
+
+      // When auto mode is active, set perspective to real subscription
+      if (viewAs.value == 'auto' || viewAs.value == 'none') {
+        viewAs.value = 'auto';
+      }
+    } else {
+      activeSubscription.value = null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Dynamic Catalog Mapping
+  // ---------------------------------------------------------------------------
+
   static const List<PlanTierModel> defaultTiers = [
     PlanTierModel(
       id: 'starter',
@@ -245,6 +354,62 @@ class PlanPricingController extends GetxController {
       ],
     ),
   ];
+
+  /// Merges backend API plan records into rich frontend UI models.
+  List<PlanTierModel> get tiers {
+    if (apiPlans.isEmpty) return defaultTiers;
+
+    PlanPricingDto? findPlan(String tierKeyword, String interval) {
+      return apiPlans.firstWhereOrNull(
+        (p) =>
+            p.name.toLowerCase().contains(tierKeyword.toLowerCase()) &&
+            p.billingInterval == interval,
+      );
+    }
+
+    final starterMonthly = findPlan('starter', 'month');
+    final starterYearly = findPlan('starter', 'year');
+    final growthMonthly = findPlan('growth', 'month');
+    final growthYearly = findPlan('growth', 'year');
+    final entMonthly = findPlan('enterprise', 'month');
+    final entYearly = findPlan('enterprise', 'year');
+
+    return [
+      defaultTiers[0].copyWith(
+        monthPrice: starterMonthly != null
+            ? starterMonthly.priceAmount ~/ 100
+            : defaultTiers[0].monthPrice,
+        yearPrice: starterYearly != null
+            ? starterYearly.priceAmount ~/ 100
+            : defaultTiers[0].yearPrice,
+        trialDays: starterMonthly?.trialPeriodDays ?? defaultTiers[0].trialDays,
+        monthlyPlanId: starterMonthly?.id,
+        yearlyPlanId: starterYearly?.id,
+      ),
+      defaultTiers[1].copyWith(
+        monthPrice: growthMonthly != null
+            ? growthMonthly.priceAmount ~/ 100
+            : defaultTiers[1].monthPrice,
+        yearPrice: growthYearly != null
+            ? growthYearly.priceAmount ~/ 100
+            : defaultTiers[1].yearPrice,
+        trialDays: growthMonthly?.trialPeriodDays ?? defaultTiers[1].trialDays,
+        monthlyPlanId: growthMonthly?.id,
+        yearlyPlanId: growthYearly?.id,
+      ),
+      defaultTiers[2].copyWith(
+        monthPrice: entMonthly != null
+            ? entMonthly.priceAmount ~/ 100
+            : defaultTiers[2].monthPrice,
+        yearPrice: entYearly != null
+            ? entYearly.priceAmount ~/ 100
+            : defaultTiers[2].yearPrice,
+        trialDays: entMonthly?.trialPeriodDays ?? defaultTiers[2].trialDays,
+        monthlyPlanId: entMonthly?.id,
+        yearlyPlanId: entYearly?.id,
+      ),
+    ];
+  }
 
   static const List<ComparisonCategoryModel> defaultComparisonCategories = [
     ComparisonCategoryModel(
@@ -396,17 +561,27 @@ class PlanPricingController extends GetxController {
   ];
 
   // ---------------------------------------------------------------------------
-  // Getters & Simulation Resolvers
+  // Getters & Perspective Resolvers
   // ---------------------------------------------------------------------------
-  List<PlanTierModel> get tiers => defaultTiers;
   List<ComparisonCategoryModel> get comparisonCategories =>
       defaultComparisonCategories;
   List<FaqItemModel> get faqs => defaultFaqs;
 
   bool get isMonthly => cadence.value == 'month';
 
-  /// Resolves simulated active plan index (-1 for new visitor, 0 for starter, 1 for growth, 2 for enterprise).
+  /// Resolves active subscriber plan index (-1: none, 0: starter, 1: growth, 2: enterprise).
   int get curIdx {
+    if (viewAs.value == 'auto') {
+      final sub = activeSubscription.value;
+      if (sub == null) return -1;
+
+      final planName = sub.plan?.name.toLowerCase() ?? '';
+      if (planName.contains('starter')) return 0;
+      if (planName.contains('growth')) return 1;
+      if (planName.contains('enterprise')) return 2;
+      return -1;
+    }
+
     switch (viewAs.value) {
       case 'none':
         return -1;
@@ -422,15 +597,46 @@ class PlanPricingController extends GetxController {
   }
 
   /// Whether current active perspective is on a free trial.
-  bool get isTrial => viewAs.value == 'starter-trial';
+  bool get isTrial {
+    if (viewAs.value == 'auto') {
+      return activeSubscription.value?.status == 'TRIALING';
+    }
+    return viewAs.value == 'starter-trial';
+  }
 
-  /// Effective price function for plan based on cadence.
+  /// Effective price for tier based on current cadence.
   int getPrice(PlanTierModel plan) =>
       isMonthly ? plan.monthPrice : plan.yearPrice;
 
-  String get todayRenewal => isMonthly ? '10.11.2026' : '15.05.2027';
-  int get remainingDays => isMonthly ? 16 : 200;
-  int get cycleDays => isMonthly ? 31 : 365;
+  /// Returns target plan ID from backend for current tier and cadence.
+  int? getPlanIdForTier(PlanTierModel plan) =>
+      isMonthly ? plan.monthlyPlanId : plan.yearlyPlanId;
+
+  String get todayRenewal {
+    final end = activeSubscription.value?.currentPeriodEnd;
+    if (end != null) {
+      return '${end.day.toString().padLeft(2, '0')}.${end.month.toString().padLeft(2, '0')}.${end.year}';
+    }
+    return isMonthly ? '10.11.2026' : '15.05.2027';
+  }
+
+  int get remainingDays {
+    final preview = activeProrationPreview.value;
+    if (preview != null) return preview.daysRemainingInPeriod;
+
+    final end = activeSubscription.value?.currentPeriodEnd;
+    if (end != null) {
+      final diff = end.difference(DateTime.now()).inDays;
+      return diff > 0 ? diff : 0;
+    }
+    return isMonthly ? 16 : 200;
+  }
+
+  int get cycleDays {
+    final preview = activeProrationPreview.value;
+    if (preview != null) return preview.totalDaysInPeriod;
+    return isMonthly ? 30 : 365;
+  }
 
   /// Savings string against monthly rate.
   String getSavingText(PlanTierModel plan) {
@@ -450,6 +656,99 @@ class PlanPricingController extends GetxController {
     final cur = tiers[curIdx];
     final isUpgrade = targetIndex > curIdx;
 
+    if (isLoadingProration.value) {
+      return PlanChangeModalData(
+        kind: isUpgrade ? 'upgrade' : 'downgrade',
+        isTrial: isTrial,
+        title: '${isUpgrade ? "Upgrade" : "Downgrade"} to ${target.name}',
+        subtitle: 'Calculating exact prorated adjustment with billing gateway...',
+        lines: const [],
+        totalLabel: 'Total',
+        total: '...',
+        effective: 'Calculating...',
+        cancelLabel: 'Cancel',
+        confirmLabel: 'Please wait...',
+        isLoading: true,
+      );
+    }
+
+    final preview = activeProrationPreview.value;
+
+    // Use live API proration data if available
+    if (preview != null) {
+      if (preview.changeType == 'UPGRADE') {
+        final credit = preview.unusedCredit / 100.0;
+        final charge = preview.newPlanCharge / 100.0;
+        final net = preview.netAmountDue / 100.0;
+        final gst = net * 0.18;
+        final total = net + gst;
+
+        return PlanChangeModalData(
+          kind: 'upgrade',
+          isTrial: isTrial,
+          title: 'Upgrade to ${target.name}',
+          subtitle:
+              'Review the prorated charge for the remaining ${preview.daysRemainingInPeriod} days of this billing period.',
+          lines: [
+            ModalBreakdownLine(
+              label:
+                  'Unused credit from ${cur.name} (${preview.daysRemainingInPeriod} days)',
+              value: '− ${formatCurrencyWithDecimals(credit)}',
+              color: AppColors.successText,
+            ),
+            ModalBreakdownLine(
+              label:
+                  '${target.name} for the remaining ${preview.daysRemainingInPeriod} days',
+              value: formatCurrencyWithDecimals(charge),
+            ),
+            ModalBreakdownLine(
+              label: 'Net amount',
+              value: formatCurrencyWithDecimals(net),
+            ),
+            ModalBreakdownLine(
+              label: 'GST (18%)',
+              value: formatCurrencyWithDecimals(gst),
+            ),
+          ],
+          totalLabel: 'Pay today',
+          total: formatCurrencyWithDecimals(total),
+          effective: 'Takes effect immediately',
+          cancelLabel: 'Cancel',
+          confirmLabel: 'Pay & Upgrade Now',
+        );
+      } else {
+        // Downgrade
+        return PlanChangeModalData(
+          kind: 'downgrade',
+          isTrial: false,
+          title: 'Downgrade to ${target.name}',
+          subtitle:
+              'Your current plan stays active until the end of this billing period.',
+          lines: [
+            ModalBreakdownLine(
+              label: 'Current plan',
+              value: '${cur.name} · ${formatCurrencyNoDecimals(getPrice(cur))}',
+            ),
+            ModalBreakdownLine(
+              label: 'New plan',
+              value:
+                  '${target.name} · ${formatCurrencyNoDecimals(getPrice(target))}',
+            ),
+            ModalBreakdownLine(
+              label: 'Charge today',
+              value: formatCurrencyWithDecimals(0),
+            ),
+          ],
+          totalLabel: 'New price from renewal',
+          total: formatCurrencyNoDecimals(getPrice(target)),
+          effective: 'Effective on next renewal ($todayRenewal)',
+          cancelLabel: 'Cancel',
+          confirmLabel: 'Schedule Downgrade',
+        );
+      }
+    }
+
+    // Fallback simulation if offline or pending API response
     if (isTrial) {
       final base = getPrice(target).toDouble();
       final gst = base * 0.18;
@@ -559,32 +858,112 @@ class PlanPricingController extends GetxController {
     cadence.value = newCadence;
   }
 
-  /// Sets the simulated customer perspective ('none', 'starter-trial', 'growth', 'enterprise').
+  /// Sets perspective ('auto', 'none', 'starter-trial', 'growth', 'enterprise').
   void setViewAs(String key) {
     viewAs.value = key;
     modalPlanIndex.value = null;
     notice.value = null;
+    activeProrationPreview.value = null;
   }
 
-  /// Opens the plan change modal for target tier index.
-  void openChangeModal(int planIndex) {
+  /// Opens the plan change modal for target tier index and triggers API proration preview.
+  Future<void> openChangeModal(int planIndex) async {
     modalPlanIndex.value = planIndex;
     notice.value = null;
+    activeProrationPreview.value = null;
+
+    final target = tiers[planIndex];
+    final targetPlanId = getPlanIdForTier(target);
+
+    // If customer has a live subscription, calculate proration via API
+    if (activeSubscription.value != null && targetPlanId != null) {
+      isLoadingProration.value = true;
+      final response = await _subscriptionService.previewPlanChange(
+        subscriptionId: activeSubscription.value!.id,
+        newPlanId: targetPlanId,
+      );
+      isLoadingProration.value = false;
+
+      if (response.success && response.data != null) {
+        activeProrationPreview.value = response.data;
+      }
+    }
   }
 
   /// Closes the plan change modal without committing.
   void closeChangeModal() {
     modalPlanIndex.value = null;
+    activeProrationPreview.value = null;
   }
 
-  /// Confirms the plan change / proration payment.
-  void confirmChange() {
+  /// Confirms the plan change / proration payment via POST /api/subscription/{id}/change-plan
+  Future<void> confirmChange() async {
     final targetIndex = modalPlanIndex.value;
     if (targetIndex == null) return;
 
     final target = tiers[targetIndex];
+    final targetPlanId = getPlanIdForTier(target);
     final modal = activeModalData;
 
+    isSubmittingChange.value = true;
+
+    // 1. Live customer with an existing subscription
+    if (activeSubscription.value != null && targetPlanId != null) {
+      final response = await _subscriptionService.changePlan(
+        subscriptionId: activeSubscription.value!.id,
+        newPlanId: targetPlanId,
+      );
+
+      isSubmittingChange.value = false;
+      modalPlanIndex.value = null;
+      activeProrationPreview.value = null;
+
+      if (response.success) {
+        if (modal?.kind == 'downgrade') {
+          notice.value = PlanPricingNotice(
+            bg: AppColors.infoContainer,
+            fg: AppColors.infoText,
+            title: 'Downgrade scheduled',
+            text:
+                'Your plan will change to ${target.name} on $todayRenewal. Nothing was charged today.',
+          );
+        } else {
+          notice.value = PlanPricingNotice(
+            bg: AppColors.successContainer,
+            fg: AppColors.successText,
+            title: 'You are now on ${target.name}',
+            text:
+                'Your plan was upgraded and the prorated amount has been charged.',
+          );
+        }
+        await fetchActiveSubscription();
+      }
+      return;
+    }
+
+    // 2. New subscriber without an active subscription
+    if (targetPlanId != null) {
+      final response = await _subscriptionService.createSubscription(
+        planId: targetPlanId,
+      );
+
+      isSubmittingChange.value = false;
+      modalPlanIndex.value = null;
+
+      if (response.success) {
+        notice.value = PlanPricingNotice(
+          bg: AppColors.successContainer,
+          fg: AppColors.successText,
+          title: 'Subscribed to ${target.name}',
+          text: response.message ?? 'Subscription initiated successfully.',
+        );
+        await fetchActiveSubscription();
+      }
+      return;
+    }
+
+    // Fallback simulation
+    isSubmittingChange.value = false;
     modalPlanIndex.value = null;
 
     if (modal?.kind == 'downgrade') {
@@ -602,8 +981,7 @@ class PlanPricingController extends GetxController {
         bg: AppColors.successContainer,
         fg: AppColors.successText,
         title: 'You are now on ${target.name}',
-        text:
-            'Your plan was upgraded and the prorated amount has been charged.',
+        text: 'Your plan was upgraded and the prorated amount has been charged.',
       );
     }
   }
@@ -639,28 +1017,60 @@ class PlanPricingController extends GetxController {
     showContactSalesModal.value = false;
   }
 
-  /// Submits the enterprise inquiry form.
-  void submitContactSales() async {
+  /// Submits the enterprise inquiry form via POST /api/inquiries
+  Future<void> submitContactSales() async {
+    final name = contactNameController.text.trim();
+    final email = contactEmailController.text.trim();
+
+    if (name.isEmpty || email.isEmpty) {
+      Get.snackbar(
+        'Required Fields',
+        'Please enter your full name and work email address.',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: AppColors.danger,
+        colorText: AppColors.lightSurface,
+        margin: const EdgeInsets.all(16),
+      );
+      return;
+    }
+
     isSubmittingContact.value = true;
-    await Future.delayed(const Duration(milliseconds: 650));
+    final response = await _planService.submitEnterpriseInquiry(
+      EnterpriseInquiryRequestDto(
+        fullName: name,
+        email: email,
+        companyName: contactCompanyController.text.trim().isNotEmpty
+            ? contactCompanyController.text.trim()
+            : null,
+        monthlyVolume: contactVolumeController.text.trim().isNotEmpty
+            ? contactVolumeController.text.trim()
+            : null,
+        message: contactMessageController.text.trim().isNotEmpty
+            ? contactMessageController.text.trim()
+            : null,
+      ),
+    );
     isSubmittingContact.value = false;
 
-    showContactSalesModal.value = false;
-    contactNameController.clear();
-    contactEmailController.clear();
-    contactCompanyController.clear();
-    contactVolumeController.clear();
-    contactMessageController.clear();
+    if (response.success) {
+      showContactSalesModal.value = false;
+      contactNameController.clear();
+      contactEmailController.clear();
+      contactCompanyController.clear();
+      contactVolumeController.clear();
+      contactMessageController.clear();
 
-    Get.snackbar(
-      'Inquiry Received',
-      'Our enterprise solutions architect will reach out within 2 business hours.',
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: AppColors.primaryDark,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      duration: const Duration(seconds: 4),
-    );
+      Get.snackbar(
+        'Inquiry Received',
+        response.message ??
+            'Our enterprise solutions architect will reach out within 2 business hours.',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: AppColors.primaryDark,
+        colorText: AppColors.lightSurface,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 4),
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------

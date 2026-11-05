@@ -141,6 +141,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
     return Obx(() {
       final currentView = controller.viewAs.value;
       const options = [
+        ('auto', 'My Account'),
         ('none', 'New visitor'),
         ('starter-trial', 'Starter trial'),
         ('growth', 'Growth'),
@@ -350,6 +351,14 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
     required bool isTablet,
   }) {
     return Obx(() {
+      if (controller.isLoadingPlans.value && controller.apiPlans.isEmpty) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 48),
+            child: CircularProgressIndicator(),
+          ),
+        );
+      }
       final curIdx = controller.curIdx;
       final isTrial = controller.isTrial;
       final tiers = controller.tiers;
@@ -1325,60 +1334,70 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                   color: AppColors.lightInputBackground,
                   borderRadius: BorderRadius.circular(AppRadius.input),
                 ),
-                child: Column(
-                  children: [
-                    ...data.lines.map((line) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                line.label,
-                                style: AppTypography.r13.copyWith(
-                                  color: AppColors.textSecondaryLight,
+                child: data.isLoading
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    : Column(
+                        children: [
+                          ...data.lines.map((line) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      line.label,
+                                      style: AppTypography.r13.copyWith(
+                                        color: AppColors.textSecondaryLight,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    line.value,
+                                    style: AppTypography.r13.copyWith(
+                                      fontWeight: FontWeight.w500,
+                                      color: line.color ??
+                                          AppColors.textPrimaryLight,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                          const Divider(
+                              color: AppColors.lightBorder, height: 20),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                data.totalLabel,
+                                style: AppTypography.r14.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimaryLight,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              line.value,
-                              style: AppTypography.r13.copyWith(
-                                fontWeight: FontWeight.w500,
-                                color: line.color ?? AppColors.textPrimaryLight,
+                              Text(
+                                data.total,
+                                style: AppTypography.h3.copyWith(
+                                  fontSize: AppScale.font(20),
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.3,
+                                  color: AppColors.textPrimaryLight,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                    const Divider(color: AppColors.lightBorder, height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          data.totalLabel,
-                          style: AppTypography.r14.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimaryLight,
+                            ],
                           ),
-                        ),
-                        Text(
-                          data.total,
-                          style: AppTypography.h3.copyWith(
-                            fontSize: AppScale.font(20),
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.3,
-                            color: AppColors.textPrimaryLight,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                        ],
+                      ),
               ),
               const SizedBox(height: 16),
 
@@ -1429,10 +1448,17 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: CustomPrimaryButton(
-                      text: data.confirmLabel,
-                      height: 48,
-                      onPressed: controller.confirmChange,
+                    child: Obx(
+                      () => CustomPrimaryButton(
+                        text: controller.isSubmittingChange.value
+                            ? 'Processing...'
+                            : data.confirmLabel,
+                        height: 48,
+                        onPressed: data.isLoading ||
+                                controller.isSubmittingChange.value
+                            ? null
+                            : controller.confirmChange,
+                      ),
                     ),
                   ),
                 ],
