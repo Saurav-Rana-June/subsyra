@@ -106,7 +106,10 @@ class LoginController extends GetxController {
 
       if (response.success && response.data != null) {
         if (Get.isRegistered<GlobalController>()) {
-          GlobalController.to.isAuthenticated.value = true;
+          final gc = GlobalController.to;
+          gc.isAuthenticated.value = true;
+          gc.currentUser.value = response.data!.user;
+          currentRole = response.data!.user.role;
         }
 
         Get.snackbar(

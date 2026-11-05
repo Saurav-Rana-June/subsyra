@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:subsyra/data/enums/user_role.enum.dart';
 import 'package:subsyra/data/methods/app_method.dart';
+import 'package:subsyra/data/models/auth/user_model.dart';
+import 'package:subsyra/data/services/auth_service.dart';
+import 'package:subsyra/infrastructure/navigation/routes.dart';
 
 // =============================================================================
 // PROTOTYPE ROLE CONFIGURATION
 // =============================================================================
-/// Manually set the active prototype role here using the [UserRole] enum:
+/// Manually set or dynamically track active user role using the [UserRole] enum:
 ///
 /// - UserRole.admin    : Full platform administration, plan management, customer
 ///                       directory, invoices ledger, payments/refunds, and analytics.
@@ -20,6 +23,8 @@ UserRole currentRole = UserRole.admin;
 class GlobalController extends GetxController {
   static GlobalController get to => Get.find<GlobalController>();
 
+  final AuthService _authService = AuthService();
+
   // Theme state
   final RxBool isDarkMode = false.obs;
 
@@ -29,17 +34,48 @@ class GlobalController extends GetxController {
   // User auth state
   final RxBool isAuthenticated = false.obs;
 
+  // Authenticated user profile state
+  final Rxn<UserModel> currentUser = Rxn<UserModel>();
+  final RxBool isLoadingProfile = false.obs;
+  final RxnString profileError = RxnString(null);
+
+  // Logout state
+  final RxBool isLoggingOut = false.obs;
+
+  /// Typed [UserRole] representation
+  UserRole get role => currentUser.value?.role ?? currentRole;
+
   /// Whether current active role is Admin
-  bool get isAdmin => currentRole == UserRole.admin;
+  bool get isAdmin => role == UserRole.admin;
 
   /// Whether current active role is Customer
-  bool get isCustomer => currentRole == UserRole.customer;
-
-  /// Typed [UserRole] representation of [currentRole]
-  UserRole get role => currentRole;
+  bool get isCustomer => role == UserRole.customer;
 
   /// String value of active role ('Admin' or 'Customer')
-  String get roleValue => currentRole.value;
+  String get roleValue => role.value;
+
+  /// Display name of current user
+  String get displayName =>
+      currentUser.value?.fullName.trim().isNotEmpty == true
+      ? currentUser.value!.fullName
+      : (AppMethod.getUserName() ?? 'User');
+
+  /// Email of current user
+  String get userEmail =>
+      currentUser.value?.emailAddress.trim().isNotEmpty == true
+      ? currentUser.value!.emailAddress
+      : (AppMethod.getUserEmail() ?? '');
+
+  /// Initials generated from display name (e.g. 'SR')
+  String get userInitials {
+    final name = displayName.trim();
+    if (name.isEmpty) return 'U';
+    final parts =
+        name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'U';
+    if (parts.length == 1) return parts[0][0].toUpperCase();
+    return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+  }
 
   @override
   void onInit() {
@@ -55,6 +91,77 @@ class GlobalController extends GetxController {
 
     isSidebarCollapsed.value = AppMethod.getSidebarCollapsed();
     isAuthenticated.value = AppMethod.hasToken();
+
+    // Restore cached user profile if available
+    final cachedData = AppMethod.getUserData();
+    if (cachedData != null) {
+      try {
+        final cachedUser = UserModel.fromJson(cachedData);
+        currentUser.value = cachedUser;
+        currentRole = cachedUser.role;
+      } catch (_) {}
+    }
+
+    // Automatically fetch latest profile details if authenticated
+    if (isAuthenticated.value) {
+      fetchProfileDetails(silent: true);
+    }
+  }
+
+  /// Fetches the authenticated user profile from GET /api/users/me
+  Future<UserModel?> fetchProfileDetails({bool silent = false}) async {
+    if (!AppMethod.hasToken()) {
+      isAuthenticated.value = false;
+      currentUser.value = null;
+      return null;
+    }
+
+    try {
+      if (!silent) isLoadingProfile.value = true;
+      profileError.value = null;
+
+      final response = await _authService.getCurrentUser();
+      if (response != null && response.data != null) {
+        final user = response.data!;
+        currentUser.value = user;
+        currentRole = user.role;
+        isAuthenticated.value = true;
+
+        // Persist session user metadata
+        await AppMethod.setUserId(user.id.toString());
+        await AppMethod.setUserEmail(user.emailAddress);
+        await AppMethod.setUserName(user.fullName);
+        await AppMethod.setUserData(user.toJson());
+        await AppMethod.setUserRole(user.role.value);
+
+        return user;
+      } else {
+        profileError.value =
+            response?.message ?? 'Failed to load profile details.';
+      }
+    } catch (e) {
+      profileError.value = e.toString();
+    } finally {
+      if (!silent) isLoadingProfile.value = false;
+    }
+    return null;
+  }
+
+  /// Invalidates active token with DELETE /api/users/logout, purges local session, and navigates to login
+  Future<void> logout() async {
+    try {
+      isLoggingOut.value = true;
+      await _authService.logout();
+    } catch (_) {
+      // Local session is always cleared regardless of network error
+    } finally {
+      isAuthenticated.value = false;
+      currentUser.value = null;
+      currentRole = UserRole.admin;
+      await AppMethod.clearSession();
+      isLoggingOut.value = false;
+      Get.offAllNamed(Routes.login);
+    }
   }
 
   /// Toggle dark mode and persist preference

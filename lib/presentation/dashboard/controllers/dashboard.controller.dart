@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/data/models/dashboard/dashboard_dto.dart';
+import 'package:subsyra/data/services/dashboard_service.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Data model representing a row in the Subscription Summary table.
@@ -58,9 +60,10 @@ class KpiMetricItem {
 /// Controller managing business logic, state, and datasets for [DashboardScreen].
 class DashboardController extends GetxController {
   final Logger logger = Logger();
+  final DashboardService _dashboardService = DashboardService();
 
   // ---------------------------------------------------------------------------
-  // KPI Datasets
+  // Fallback Datasets (Used during initial state or offline fallback)
   // ---------------------------------------------------------------------------
   static const List<KpiMetricItem> kpiMetrics = [
     KpiMetricItem(
@@ -69,7 +72,7 @@ class DashboardController extends GetxController {
       badgeBg: AppColors.successContainer,
       badgeFg: AppColors.successText,
       title: 'Monthly Recurring Revenue',
-      mainValue: '\$ 50,000',
+      mainValue: '₹ 50,000',
     ),
     KpiMetricItem(
       icon: LucideIcons.refreshCw,
@@ -100,9 +103,6 @@ class DashboardController extends GetxController {
     ),
   ];
 
-  // ---------------------------------------------------------------------------
-  // Subscription Table Datasets
-  // ---------------------------------------------------------------------------
   static const List<SubscriptionRow> subscriptionRows = [
     SubscriptionRow(
       name: 'Northwind Labs',
@@ -121,30 +121,16 @@ class DashboardController extends GetxController {
     SubscriptionRow(
       name: 'Brightloop Co.',
       date: '01.11.2026',
-      status: 'Renewing',
+      status: 'Trialing',
       bg: AppColors.infoContainer,
       fg: AppColors.infoText,
     ),
     SubscriptionRow(
-      name: 'Kestrel Analytics',
-      date: '07.12.2026',
-      status: 'Active',
-      bg: AppColors.successContainer,
-      fg: AppColors.successText,
-    ),
-    SubscriptionRow(
       name: 'Orbit Health',
       date: '19.11.2026',
-      status: 'Paused',
-      bg: AppColors.warningContainer,
-      fg: AppColors.warningText,
-    ),
-    SubscriptionRow(
-      name: 'Pinecrest Retail',
-      date: '26.12.2026',
-      status: 'Active',
-      bg: AppColors.successContainer,
-      fg: AppColors.successText,
+      status: 'Past Due',
+      bg: AppColors.dangerContainer,
+      fg: AppColors.dangerText,
     ),
     SubscriptionRow(
       name: 'Lumen Media',
@@ -153,22 +139,12 @@ class DashboardController extends GetxController {
       bg: AppColors.dangerContainer,
       fg: AppColors.dangerText,
     ),
-    SubscriptionRow(
-      name: 'Vantage Cloud',
-      date: '30.11.2026',
-      status: 'Renewing',
-      bg: AppColors.infoContainer,
-      fg: AppColors.infoText,
-    ),
   ];
 
-  // ---------------------------------------------------------------------------
-  // Chart Status Bar Datasets
-  // ---------------------------------------------------------------------------
   static const List<StatusBarItem> statusBars = [
     StatusBarItem(heightFactor: 0.72, percentage: '72%', label: 'Active'),
-    StatusBarItem(heightFactor: 0.14, percentage: '14%', label: 'Renewing'),
-    StatusBarItem(heightFactor: 0.08, percentage: '8%', label: 'Paused'),
+    StatusBarItem(heightFactor: 0.14, percentage: '14%', label: 'Trialing'),
+    StatusBarItem(heightFactor: 0.08, percentage: '8%', label: 'Past Due'),
     StatusBarItem(heightFactor: 0.06, percentage: '6%', label: 'Cancelled'),
   ];
 
@@ -181,9 +157,6 @@ class DashboardController extends GetxController {
     '0',
   ];
 
-  // ---------------------------------------------------------------------------
-  // Filter Options Datasets
-  // ---------------------------------------------------------------------------
   static const List<String> periodOptions = [
     'Last 7 Days',
     'Last 30 Days',
@@ -202,8 +175,8 @@ class DashboardController extends GetxController {
   static const List<String> statusOptions = [
     'All',
     'Active',
-    'Renewing',
-    'Paused',
+    'Trialing',
+    'Past Due',
     'Cancelled',
   ];
 
@@ -218,10 +191,111 @@ class DashboardController extends GetxController {
   final RxString selectedStatusFilter = 'All'.obs;
   final RxInt selectedNavIndex = 0.obs;
 
+  /// Dynamic API payload observable
+  final Rxn<DashboardDataDto> dashboardData = Rxn<DashboardDataDto>();
+  final RxnString errorMessage = RxnString(null);
+
+  // ---------------------------------------------------------------------------
+  // Dynamic Getters for UI
+  // ---------------------------------------------------------------------------
+  CustomerHeroDto? get customerHero => dashboardData.value?.customerHero;
+
+  List<String> get dynamicPeriodOptions =>
+      dashboardData.value?.periodOptions ?? periodOptions;
+
+  List<String> get dynamicPlanOptions =>
+      dashboardData.value?.subscriptionSummary.planOptions ?? planOptions;
+
+  List<String> get dynamicStatusOptions =>
+      dashboardData.value?.subscriptionStatusChart.statusOptions ??
+      statusOptions;
+
+  List<String> get dynamicChartYAxisLabels =>
+      dashboardData.value?.subscriptionStatusChart.yAxisLabels ??
+      chartYAxisLabels;
+
+  List<KpiMetricItem> get currentKpis {
+    final metrics = dashboardData.value?.kpiMetrics;
+    if (metrics != null && metrics.isNotEmpty) {
+      return metrics.map((m) {
+        return KpiMetricItem(
+          icon: m.iconData,
+          badgeText: m.badgeText,
+          badgeBg: m.badgeBg,
+          badgeFg: m.badgeFg,
+          title: m.title,
+          mainValue: m.mainValue,
+          subValue: m.subValue,
+        );
+      }).toList();
+    }
+    return kpiMetrics;
+  }
+
+  List<SubscriptionRow> get currentSubscriptionRows {
+    final rows = dashboardData.value?.subscriptionSummary.rows;
+    if (rows != null && rows.isNotEmpty) {
+      return rows.map((r) {
+        return SubscriptionRow(
+          name: r.customerName,
+          date: r.formattedDate,
+          status: r.displayStatus,
+          bg: r.statusBg,
+          fg: r.statusFg,
+        );
+      }).toList();
+    }
+    return subscriptionRows;
+  }
+
+  List<StatusBarItem> get currentStatusBars {
+    final bars = dashboardData.value?.subscriptionStatusChart.bars;
+    if (bars != null && bars.isNotEmpty) {
+      return bars.map((b) {
+        return StatusBarItem(
+          heightFactor: b.heightFactor,
+          percentage: b.percentage,
+          label: b.label,
+        );
+      }).toList();
+    }
+    return statusBars;
+  }
+
   @override
   void onInit() {
     super.onInit();
     logger.i('DashboardController initialized');
+    fetchDashboardData();
+  }
+
+  // ---------------------------------------------------------------------------
+  // API Integration: Fetch Dashboard Data
+  // ---------------------------------------------------------------------------
+  Future<void> fetchDashboardData() async {
+    try {
+      isLoading.value = true;
+      errorMessage.value = null;
+
+      final response = await _dashboardService.getDashboardData(
+        period: selectedPeriod.value,
+        planFilter: selectedPlanFilter.value,
+        statusFilter: selectedStatusFilter.value,
+      );
+
+      if (response.success && response.data != null) {
+        dashboardData.value = response.data;
+        logger.i('Dashboard data fetched successfully for role: ${response.data!.role}');
+      } else {
+        errorMessage.value = response.message ?? 'Failed to load dashboard data';
+        logger.w('Dashboard fetch warning: ${response.message}');
+      }
+    } catch (e, stack) {
+      logger.e('Error loading dashboard data: $e', error: e, stackTrace: stack);
+      errorMessage.value = 'Failed to load dashboard data: $e';
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void toggleSidebar() {
@@ -235,13 +309,16 @@ class DashboardController extends GetxController {
 
   void onPeriodFilterChanged(String period) {
     selectedPeriod.value = period;
+    fetchDashboardData();
   }
 
   void onPlanFilterChanged(String plan) {
     selectedPlanFilter.value = plan;
+    fetchDashboardData();
   }
 
   void onStatusFilterChanged(String status) {
     selectedStatusFilter.value = status;
+    fetchDashboardData();
   }
 }

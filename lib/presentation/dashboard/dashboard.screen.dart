@@ -78,100 +78,117 @@ class DashboardScreen extends GetView<DashboardController> {
   }) {
     final theme = Theme.of(context);
 
-    return CustomPrimaryCard(
-      padding: EdgeInsets.all(isDesktop ? 24 : 16),
-      child: Wrap(
-        spacing: 20,
-        runSpacing: 16,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
+    return Obx(() {
+      final hero = controller.customerHero;
+      final planName = hero?.planName.isNotEmpty == true ? hero!.planName : 'Growth Plan';
+      final statusLabel = hero?.status.isNotEmpty == true ? hero!.status : 'ACTIVE';
+      final statusBg = hero?.statusBg ?? AppColors.successContainer;
+      final statusFg = hero?.statusFg ?? AppColors.successText;
+      final billingSubtitle = hero?.billingSubtitle ??
+          'Next billing · 24.11.2026 · ₹1,768.82 (via Razorpay)';
+
+      return CustomPrimaryCard(
+        width: double.infinity,
+        padding: EdgeInsets.all(isDesktop ? 24 : 16),
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 20,
+            runSpacing: 16,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.accentOrange.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  LucideIcons.sparkles,
-                  color: AppColors.accentOrange,
-                  size: 26,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentOrange.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      LucideIcons.sparkles,
+                      color: AppColors.accentOrange,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        'Growth Plan',
-                        style: AppTypography.h2.copyWith(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.onSurface,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            planName,
+                            style: AppTypography.h2.copyWith(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          CustomStatusBadge(
+                            label: statusLabel,
+                            backgroundColor: statusBg,
+                            textColor: statusFg,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      const CustomStatusBadge(
-                        label: 'ACTIVE',
-                        backgroundColor: AppColors.successContainer,
-                        textColor: AppColors.successText,
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      const SizedBox(height: 4),
+                      Text(
+                        billingSubtitle,
+                        style: AppTypography.r13.copyWith(
+                          color: AppColors.textSecondaryLight,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Next billing · 24.11.2026 · ₹1,768.82 (via Razorpay)',
-                    style: AppTypography.r13.copyWith(
-                      color: AppColors.textSecondaryLight,
-                    ),
+                ],
+              ),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  CustomOutlinedButton(
+                    text: 'View Invoices',
+                    iconData: LucideIcons.fileText,
+                    height: 42,
+                    onPressed: () {
+                      if (Get.isRegistered<LandingController>()) {
+                        Get.find<LandingController>().onNavigate(Routes.invoices);
+                      }
+                    },
+                  ),
+                  CustomPrimaryButton(
+                    text: 'Manage Plan',
+                    iconData: LucideIcons.arrowUpRight,
+                    backgroundColor: AppColors.primaryDark,
+                    foregroundColor: AppColors.lightSurface,
+                    height: 42,
+                    onPressed: () {
+                      if (Get.isRegistered<LandingController>()) {
+                        Get.find<LandingController>().onNavigate(
+                          Routes.subscriptions,
+                        );
+                      }
+                    },
                   ),
                 ],
               ),
             ],
           ),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              CustomOutlinedButton(
-                text: 'View Invoices',
-                iconData: LucideIcons.fileText,
-                height: 42,
-                onPressed: () {
-                  if (Get.isRegistered<LandingController>()) {
-                    Get.find<LandingController>().onNavigate(Routes.invoices);
-                  }
-                },
-              ),
-              CustomPrimaryButton(
-                text: 'Manage Plan',
-                iconData: LucideIcons.arrowUpRight,
-                backgroundColor: AppColors.primaryDark,
-                foregroundColor: AppColors.lightSurface,
-                height: 42,
-                onPressed: () {
-                  if (Get.isRegistered<LandingController>()) {
-                    Get.find<LandingController>()
-                        .onNavigate(Routes.subscriptions);
-                  }
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+        ),
+      );
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -202,7 +219,7 @@ class DashboardScreen extends GetView<DashboardController> {
     return Obx(
       () => CustomFilterButton<String>(
         value: controller.selectedPeriod.value,
-        items: DashboardController.periodOptions,
+        items: controller.dynamicPeriodOptions,
         onSelected: controller.onPeriodFilterChanged,
         spacing: 24,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -214,62 +231,69 @@ class DashboardScreen extends GetView<DashboardController> {
   // KPI Section Helper Methods
   // ---------------------------------------------------------------------------
   Widget _buildKpiSection(BuildContext context, {required bool isDesktop}) {
-    final kpiCards = DashboardController.kpiMetrics
-        .map((item) => _buildKpiCard(context, item))
-        .toList();
+    return Obx(() {
+      final metrics = controller.currentKpis;
+      final kpiCards = metrics
+          .map((item) => _buildKpiCard(context, item))
+          .toList();
 
-    if (isDesktop) {
-      return Row(
-        children: [
-          Expanded(child: kpiCards[0]),
-          const SizedBox(width: 16),
-          Expanded(child: kpiCards[1]),
-          const SizedBox(width: 16),
-          Expanded(child: kpiCards[2]),
-          const SizedBox(width: 16),
-          Expanded(child: kpiCards[3]),
-        ],
-      );
-    }
+      if (kpiCards.isEmpty) {
+        return const SizedBox.shrink();
+      }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isTablet = constraints.maxWidth >= 540;
-        if (isTablet) {
-          return Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(child: kpiCards[0]),
-                  const SizedBox(width: 16),
-                  Expanded(child: kpiCards[1]),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(child: kpiCards[2]),
-                  const SizedBox(width: 16),
-                  Expanded(child: kpiCards[3]),
-                ],
-              ),
-            ],
-          );
-        }
-
-        return Column(
+      if (isDesktop) {
+        return Row(
           children: [
-            kpiCards[0],
-            const SizedBox(height: 16),
-            kpiCards[1],
-            const SizedBox(height: 16),
-            kpiCards[2],
-            const SizedBox(height: 16),
-            kpiCards[3],
+            for (int i = 0; i < kpiCards.length; i++) ...[
+              if (i > 0) const SizedBox(width: 16),
+              Expanded(child: kpiCards[i]),
+            ],
           ],
         );
-      },
-    );
+      }
+
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final isTablet = constraints.maxWidth >= 540;
+          if (isTablet) {
+            final firstRow = kpiCards.take(2).toList();
+            final secondRow = kpiCards.skip(2).toList();
+            return Column(
+              children: [
+                Row(
+                  children: [
+                    for (int i = 0; i < firstRow.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 16),
+                      Expanded(child: firstRow[i]),
+                    ],
+                  ],
+                ),
+                if (secondRow.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      for (int i = 0; i < secondRow.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 16),
+                        Expanded(child: secondRow[i]),
+                      ],
+                    ],
+                  ),
+                ],
+              ],
+            );
+          }
+
+          return Column(
+            children: [
+              for (int i = 0; i < kpiCards.length; i++) ...[
+                if (i > 0) const SizedBox(height: 16),
+                kpiCards[i],
+              ],
+            ],
+          );
+        },
+      );
+    });
   }
 
   Widget _buildKpiCard(BuildContext context, KpiMetricItem item) {
@@ -362,7 +386,7 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
     return Obx(
       () => CustomFilterButton<String>(
         value: controller.selectedPlanFilter.value,
-        items: DashboardController.planOptions,
+        items: controller.dynamicPlanOptions,
         onSelected: controller.onPlanFilterChanged,
       ),
     );
@@ -420,15 +444,18 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
   }
 
   Widget _buildTableRows(BuildContext context) {
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: DashboardController.subscriptionRows.length,
-      itemBuilder: (context, index) {
-        final row = DashboardController.subscriptionRows[index];
-        return _buildTableRowItem(context, row);
-      },
-    );
+    return Obx(() {
+      final rows = controller.currentSubscriptionRows;
+      return ListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: rows.length,
+        itemBuilder: (context, index) {
+          final row = rows[index];
+          return _buildTableRowItem(context, row);
+        },
+      );
+    });
   }
 
   Widget _buildTableRowItem(BuildContext context, SubscriptionRow row) {
@@ -531,24 +558,27 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
     return Obx(
       () => CustomFilterButton<String>(
         value: controller.selectedStatusFilter.value,
-        items: DashboardController.statusOptions,
+        items: controller.dynamicStatusOptions,
         onSelected: controller.onStatusFilterChanged,
       ),
     );
   }
 
   Widget _buildChartBody(BuildContext context) {
-    return CustomBarChart(
-      items: DashboardController.statusBars
-          .map(
-            (bar) => CustomBarChartItem(
-              heightFactor: bar.heightFactor,
-              label: bar.label,
-              valueLabel: bar.percentage,
-            ),
-          )
-          .toList(),
-      yAxisLabels: DashboardController.chartYAxisLabels,
-    );
+    return Obx(() {
+      final bars = controller.currentStatusBars;
+      return CustomBarChart(
+        items: bars
+            .map(
+              (bar) => CustomBarChartItem(
+                heightFactor: bar.heightFactor,
+                label: bar.label,
+                valueLabel: bar.percentage,
+              ),
+            )
+            .toList(),
+        yAxisLabels: controller.dynamicChartYAxisLabels,
+      );
+    });
   }
 }

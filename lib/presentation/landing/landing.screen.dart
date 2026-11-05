@@ -736,32 +736,37 @@ class LandingScreen extends GetView<LandingController> {
     return Obx(() {
       final isProfileActive = controller.currentRoute.value == Routes.profile;
       final isAdmin = globalController.isAdmin;
+      final initials = globalController.userInitials;
 
-      return InkWell(
-        onTap: () {
-          if (!Get.isRegistered<ProfileController>()) {
-            Get.put(ProfileController());
-          }
-          controller.onNavigate(Routes.profile);
-        },
-        borderRadius: BorderRadius.circular(AppRadius.input),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: isAdmin ? theme.colorScheme.primary : AppColors.accentOrange,
-            borderRadius: BorderRadius.circular(AppRadius.input),
-            border: isProfileActive
-                ? Border.all(color: AppColors.accentOrangeDark, width: 2)
-                : null,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            isAdmin ? 'AD' : 'CU',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
+      return Tooltip(
+        message: globalController.displayName,
+        child: InkWell(
+          onTap: () {
+            if (!Get.isRegistered<ProfileController>()) {
+              Get.put(ProfileController());
+            }
+            controller.onNavigate(Routes.profile);
+          },
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color:
+                  isAdmin ? theme.colorScheme.primary : AppColors.accentOrange,
+              borderRadius: BorderRadius.circular(AppRadius.input),
+              border: isProfileActive
+                  ? Border.all(color: AppColors.accentOrangeDark, width: 2)
+                  : null,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initials,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
             ),
           ),
         ),

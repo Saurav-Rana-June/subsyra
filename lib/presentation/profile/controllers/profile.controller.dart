@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/data/models/auth/user_model.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 
 /// Active device session model
@@ -42,7 +44,7 @@ class ProfileController extends GetxController {
   late final TextEditingController phoneController;
 
   final RxString countryCode = '+91'.obs;
-  final String savedEmail = 'saurav@subsyra.example';
+  String savedEmail = 'saurav@subsyra.example';
   final RxBool isEmailVerified = true.obs;
   final RxBool isEmailChanged = false.obs;
 
@@ -243,12 +245,26 @@ class ProfileController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    firstNameController = TextEditingController(text: 'Saurav');
-    lastNameController = TextEditingController(text: 'Kumar');
-    displayNameController = TextEditingController(text: 'Saurav K.');
-    jobTitleController = TextEditingController(text: 'Head of Finance');
-    emailController = TextEditingController(text: savedEmail);
-    phoneController = TextEditingController(text: '90000 00000');
+
+    final user = Get.isRegistered<GlobalController>()
+        ? GlobalController.to.currentUser.value
+        : null;
+
+    final initialEmail = user?.emailAddress ?? savedEmail;
+    savedEmail = initialEmail;
+
+    final nameParts = (user?.fullName ?? 'Saurav Kumar').trim().split(RegExp(r'\s+'));
+    final first = nameParts.isNotEmpty ? nameParts.first : '';
+    final last = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+
+    firstNameController = TextEditingController(text: first);
+    lastNameController = TextEditingController(text: last);
+    displayNameController = TextEditingController(text: user?.fullName ?? 'Saurav K.');
+    jobTitleController = TextEditingController(
+      text: user?.isAdmin == true ? 'Platform Admin' : 'Subscriber',
+    );
+    emailController = TextEditingController(text: initialEmail);
+    phoneController = TextEditingController(text: user?.mobileNumber ?? '90000 00000');
 
     currentPasswordController = TextEditingController();
     newPasswordController = TextEditingController();
@@ -265,6 +281,32 @@ class ProfileController extends GetxController {
       _markDirty();
     });
     phoneController.addListener(_markDirty);
+
+    if (Get.isRegistered<GlobalController>()) {
+      ever<UserModel?>(GlobalController.to.currentUser, (updatedUser) {
+        if (updatedUser != null && !isDirty.value) {
+          _populateFromUser(updatedUser);
+        }
+      });
+
+      if (GlobalController.to.currentUser.value == null) {
+        GlobalController.to.fetchProfileDetails(silent: true);
+      }
+    }
+  }
+
+  void _populateFromUser(UserModel user) {
+    savedEmail = user.emailAddress;
+    final nameParts = user.fullName.trim().split(RegExp(r'\s+'));
+    final first = nameParts.isNotEmpty ? nameParts.first : '';
+    final last = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+    firstNameController.text = first;
+    lastNameController.text = last;
+    displayNameController.text = user.fullName;
+    jobTitleController.text = user.isAdmin ? 'Platform Admin' : 'Subscriber';
+    emailController.text = user.emailAddress;
+    phoneController.text = user.mobileNumber;
+    isDirty.value = false;
   }
 
   void _markDirty() {
@@ -347,7 +389,11 @@ class ProfileController extends GetxController {
   }
 
   void signOut() {
-    showNotice('Signed out. Subsyra session terminated.', isSuccess: false);
+    if (Get.isRegistered<GlobalController>()) {
+      GlobalController.to.logout();
+    } else {
+      showNotice('Signed out. Subsyra session terminated.', isSuccess: false);
+    }
   }
 
   // Security actions
