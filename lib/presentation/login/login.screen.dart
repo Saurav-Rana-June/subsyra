@@ -110,7 +110,6 @@ class LoginScreen extends GetView<LoginController> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildFormHeader(context),
-          _buildErrorBanner(),
           Spacing.s28.h,
           _buildEmailField(),
           Spacing.s20.h,
@@ -124,22 +123,6 @@ class LoginScreen extends GetView<LoginController> {
         ],
       ),
     );
-  }
-
-  Widget _buildErrorBanner() {
-    return Obx(() {
-      final error = controller.errorMessage.value;
-      if (error == null || error.isEmpty) {
-        return const SizedBox.shrink();
-      }
-      return Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: CustomInfoBanner.danger(
-          title: error,
-          onClose: () => controller.errorMessage.value = null,
-        ),
-      );
-    });
   }
 
   Widget _buildFormHeader(BuildContext context) {
@@ -167,14 +150,20 @@ class LoginScreen extends GetView<LoginController> {
   }
 
   Widget _buildEmailField() {
-    return CustomTextField(
-      label: 'Email',
-      controller: controller.emailController,
-      validator: controller.validateEmail,
-      keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.next,
-      hintText: 'name@company.com',
-      prefixIconData: AppIcons.email,
+    return Obx(
+      () => CustomTextField(
+        label: 'Email',
+        controller: controller.emailController,
+        validator: controller.validateEmail,
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.next,
+        hintText: 'name@company.com',
+        prefixIconData: AppIcons.email,
+        showSuggestions: controller.showEmailSuggestions.value,
+        suggestions: controller.emailSuggestions,
+        onSuggestionSelected: controller.selectEmailSuggestion,
+        onTap: controller.onEmailFieldTapped,
+      ),
     );
   }
 
@@ -210,52 +199,26 @@ class LoginScreen extends GetView<LoginController> {
       children: [
         // Remember Me Toggle
         Flexible(
-          child: InkWell(
-            onTap: controller.toggleRememberMe,
-            borderRadius: BorderRadius.circular(AppRadius.chip),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Obx(
-                    () => Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: controller.rememberMe.value
-                            ? theme.colorScheme.primary
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(AppRadius.checkbox),
-                        border: Border.all(
-                          color: controller.rememberMe.value
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.outline,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: controller.rememberMe.value
-                          ? Icon(
-                              Icons.check,
-                              size: 13,
-                              color: theme.colorScheme.onPrimary,
-                            )
-                          : null,
-                    ),
-                  ),
-                  Spacing.s8.w,
-                  Flexible(
-                    child: Text(
-                      'Remember me',
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.r13.copyWith(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Obx(
+                () => CustomCheckbox(
+                  value: controller.rememberMe.value,
+                  onChanged: (_) => controller.toggleRememberMe(),
+                ),
               ),
-            ),
+              Spacing.s8.w,
+              Flexible(
+                child: Text(
+                  'Remember me',
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.r13.copyWith(
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(width: 8),

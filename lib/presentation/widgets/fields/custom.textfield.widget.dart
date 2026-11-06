@@ -66,6 +66,12 @@ class CustomTextField extends StatelessWidget {
     this.inputFormatters,
     this.autovalidateMode,
     this.bottomSpacing,
+    this.showSuggestions = false,
+    this.suggestions = const [],
+    this.onSuggestionSelected,
+    this.suggestionItemBuilder,
+    this.suggestionsMaxHeight = 180.0,
+    this.suggestionsDecoration,
   });
 
   /// Optional controller to manage text value.
@@ -217,6 +223,25 @@ class CustomTextField extends StatelessWidget {
 
   /// Spacing below the field (default `null`).
   final double? bottomSpacing;
+
+  /// Whether to display the suggestions box beneath the input field.
+  final bool showSuggestions;
+
+  /// List of suggestion strings displayed in the dropdown box.
+  final List<String> suggestions;
+
+  /// Callback invoked when a user taps a suggestion item.
+  final ValueChanged<String>? onSuggestionSelected;
+
+  /// Optional custom builder for suggestion items.
+  final Widget Function(BuildContext context, String suggestion)?
+      suggestionItemBuilder;
+
+  /// Maximum height for the suggestions scrollable box.
+  final double suggestionsMaxHeight;
+
+  /// Optional decoration override for the suggestions box container.
+  final BoxDecoration? suggestionsDecoration;
 
   @override
   Widget build(BuildContext context) {
@@ -377,9 +402,91 @@ class CustomTextField extends StatelessWidget {
           ),
         ),
 
+        // Suggestion Box Widget
+        if (showSuggestions && suggestions.isNotEmpty) ...[
+          Spacing.s6.h,
+          _buildSuggestionBox(context),
+        ],
+
         // Optional bottom spacing
         if (bottomSpacing != null) SizedBox(height: bottomSpacing),
       ],
+    );
+  }
+
+  Widget _buildSuggestionBox(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      constraints: BoxConstraints(maxHeight: suggestionsMaxHeight),
+      decoration: suggestionsDecoration ??
+          BoxDecoration(
+            color: AppColors.lightSurface,
+            borderRadius: BorderRadius.circular(AppRadius.input),
+            border: Border.all(color: AppColors.lightBorder, width: 1.0),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        child: Material(
+          color: Colors.transparent,
+          child: ListView.separated(
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            itemCount: suggestions.length,
+            separatorBuilder: (_, __) => const Divider(
+              height: 1,
+              thickness: 1,
+              color: AppColors.lightBorderSubtle,
+            ),
+            itemBuilder: (context, index) {
+              final suggestion = suggestions[index];
+              if (suggestionItemBuilder != null) {
+                return suggestionItemBuilder!(context, suggestion);
+              }
+              return InkWell(
+                onTap: () {
+                  if (controller != null) {
+                    controller!.text = suggestion;
+                    controller!.selection = TextSelection.fromPosition(
+                      TextPosition(offset: suggestion.length),
+                    );
+                  }
+                  onSuggestionSelected?.call(suggestion);
+                },
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.history,
+                        size: 16,
+                        color: AppColors.textMutedLight,
+                      ),
+                      Spacing.s10.w,
+                      Expanded(
+                        child: Text(
+                          suggestion,
+                          style: AppTypography.r13.copyWith(
+                            color: AppColors.textPrimaryLight,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

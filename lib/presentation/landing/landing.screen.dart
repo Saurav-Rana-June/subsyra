@@ -743,7 +743,7 @@ class LandingScreen extends GetView<LandingController> {
         child: InkWell(
           onTap: () {
             if (!Get.isRegistered<ProfileController>()) {
-              Get.put(ProfileController());
+              Get.put(ProfileController(), permanent: true);
             }
             controller.onNavigate(Routes.profile);
           },
@@ -828,7 +828,7 @@ class LandingScreen extends GetView<LandingController> {
           return const SettingsScreen();
         case Routes.profile:
           if (!Get.isRegistered<ProfileController>()) {
-            Get.put(ProfileController());
+            Get.put(ProfileController(), permanent: true);
           }
           return const ProfileScreen();
         case Routes.dashboard:

@@ -47,6 +47,7 @@ class ProfileController extends GetxController {
   String savedEmail = 'saurav@subsyra.example';
   final RxBool isEmailVerified = true.obs;
   final RxBool isEmailChanged = false.obs;
+  Worker? _userWorker;
 
   bool get emailChanged => isEmailChanged.value;
 
@@ -276,14 +277,11 @@ class ProfileController extends GetxController {
     lastNameController.addListener(_markDirty);
     displayNameController.addListener(_markDirty);
     jobTitleController.addListener(_markDirty);
-    emailController.addListener(() {
-      isEmailChanged.value = emailController.text.trim() != savedEmail;
-      _markDirty();
-    });
+    emailController.addListener(_onEmailChanged);
     phoneController.addListener(_markDirty);
 
     if (Get.isRegistered<GlobalController>()) {
-      ever<UserModel?>(GlobalController.to.currentUser, (updatedUser) {
+      _userWorker = ever<UserModel?>(GlobalController.to.currentUser, (updatedUser) {
         if (updatedUser != null && !isDirty.value) {
           _populateFromUser(updatedUser);
         }
@@ -293,6 +291,11 @@ class ProfileController extends GetxController {
         GlobalController.to.fetchProfileDetails(silent: true);
       }
     }
+  }
+
+  void _onEmailChanged() {
+    isEmailChanged.value = emailController.text.trim() != savedEmail;
+    _markDirty();
   }
 
   void _populateFromUser(UserModel user) {
@@ -315,16 +318,33 @@ class ProfileController extends GetxController {
 
   @override
   void onClose() {
-    firstNameController.dispose();
-    lastNameController.dispose();
-    displayNameController.dispose();
-    jobTitleController.dispose();
-    emailController.dispose();
-    phoneController.dispose();
-    currentPasswordController.dispose();
-    newPasswordController.dispose();
-    confirmPasswordController.dispose();
-    deletePasswordController.dispose();
+    _userWorker?.dispose();
+    firstNameController.removeListener(_markDirty);
+    lastNameController.removeListener(_markDirty);
+    displayNameController.removeListener(_markDirty);
+    jobTitleController.removeListener(_markDirty);
+    emailController.removeListener(_onEmailChanged);
+    phoneController.removeListener(_markDirty);
+
+    final controllers = [
+      firstNameController,
+      lastNameController,
+      displayNameController,
+      jobTitleController,
+      emailController,
+      phoneController,
+      currentPasswordController,
+      newPasswordController,
+      confirmPasswordController,
+      deletePasswordController,
+    ];
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in controllers) {
+        c.dispose();
+      }
+    });
+
     super.onClose();
   }
 

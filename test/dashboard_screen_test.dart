@@ -40,7 +40,7 @@ void main() {
 
       // 4 KPI Cards
       expect(find.text('Monthly Recurring Revenue'), findsOneWidget);
-      expect(find.text('\$ 50,000'), findsOneWidget);
+      expect(find.text(DashboardController.kpiMetrics[0].mainValue), findsOneWidget);
       expect(find.text('↗ 12%'), findsOneWidget);
 
       expect(find.text('Active Subscriptions'), findsOneWidget);

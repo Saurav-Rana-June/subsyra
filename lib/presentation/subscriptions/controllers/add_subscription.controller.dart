@@ -176,11 +176,18 @@ class AddSubscriptionController extends GetxController {
 
   @override
   void onClose() {
-    customerSearchCtrl.dispose();
-    upiCtrl.dispose();
-    cardNoCtrl.dispose();
-    cardExpCtrl.dispose();
-    cardCvvCtrl.dispose();
+    final controllers = [
+      customerSearchCtrl,
+      upiCtrl,
+      cardNoCtrl,
+      cardExpCtrl,
+      cardCvvCtrl,
+    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in controllers) {
+        c.dispose();
+      }
+    });
     super.onClose();
   }
 

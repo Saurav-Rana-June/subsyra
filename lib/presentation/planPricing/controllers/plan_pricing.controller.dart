@@ -239,11 +239,18 @@ class PlanPricingController extends GetxController {
 
   @override
   void onClose() {
-    contactNameController.dispose();
-    contactEmailController.dispose();
-    contactCompanyController.dispose();
-    contactVolumeController.dispose();
-    contactMessageController.dispose();
+    final controllers = [
+      contactNameController,
+      contactEmailController,
+      contactCompanyController,
+      contactVolumeController,
+      contactMessageController,
+    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in controllers) {
+        c.dispose();
+      }
+    });
     super.onClose();
   }
 

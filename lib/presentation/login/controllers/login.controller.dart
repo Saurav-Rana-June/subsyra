@@ -2,9 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/services/auth_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
-import 'package:subsyra/infrastructure/theme/app_colors.dart';
+import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Data model representing a progress metric column in the login showcase.
 class ShowcaseMetricItem {
@@ -47,8 +48,24 @@ class LoginController extends GetxController {
   final RxBool isLoading = false.obs;
   final RxnString errorMessage = RxnString(null);
 
+  // Email suggestions state
+  final RxBool showEmailSuggestions = false.obs;
+  final RxList<String> emailSuggestions = <String>[].obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    final saved = AppMethod.getSavedEmails();
+    emailSuggestions.assignAll(saved);
+    if (saved.isNotEmpty) {
+      emailController.text = saved.first;
+    }
+    emailController.addListener(_onEmailInputChanged);
+  }
+
   @override
   void onClose() {
+    emailController.removeListener(_onEmailInputChanged);
     final email = emailController;
     final password = passwordController;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -56,6 +73,46 @@ class LoginController extends GetxController {
       password.dispose();
     });
     super.onClose();
+  }
+
+  void _onEmailInputChanged() {
+    final query = emailController.text.trim().toLowerCase();
+    final allSaved = AppMethod.getSavedEmails();
+    if (query.isEmpty) {
+      emailSuggestions.assignAll(allSaved);
+      showEmailSuggestions.value = allSaved.isNotEmpty;
+    } else {
+      final filtered = allSaved
+          .where((e) => e.toLowerCase().contains(query))
+          .toList();
+      emailSuggestions.assignAll(filtered);
+      showEmailSuggestions.value =
+          filtered.isNotEmpty && !filtered.contains(emailController.text.trim());
+    }
+  }
+
+  void onEmailFieldTapped() {
+    final allSaved = AppMethod.getSavedEmails();
+    if (allSaved.isNotEmpty) {
+      final query = emailController.text.trim().toLowerCase();
+      if (query.isEmpty) {
+        emailSuggestions.assignAll(allSaved);
+      } else {
+        final filtered = allSaved
+            .where((e) => e.toLowerCase().contains(query))
+            .toList();
+        emailSuggestions.assignAll(filtered.isNotEmpty ? filtered : allSaved);
+      }
+      showEmailSuggestions.value = emailSuggestions.isNotEmpty;
+    }
+  }
+
+  void selectEmailSuggestion(String email) {
+    emailController.text = email;
+    emailController.selection = TextSelection.fromPosition(
+      TextPosition(offset: email.length),
+    );
+    showEmailSuggestions.value = false;
   }
 
   void togglePasswordVisibility() {
@@ -91,6 +148,7 @@ class LoginController extends GetxController {
   /// Submits the login form and authenticates with POST /api/users/login
   Future<void> onLoginPressed() async {
     errorMessage.value = null;
+    showEmailSuggestions.value = false;
 
     if (formKey.currentState == null || !formKey.currentState!.validate()) {
       return;
@@ -105,6 +163,11 @@ class LoginController extends GetxController {
       );
 
       if (response.success && response.data != null) {
+        // Save email locally if Remember Me is checked
+        if (rememberMe.value) {
+          await AppMethod.saveLoginEmail(emailController.text.trim());
+        }
+
         if (Get.isRegistered<GlobalController>()) {
           final gc = GlobalController.to;
           gc.isAuthenticated.value = true;
@@ -112,20 +175,19 @@ class LoginController extends GetxController {
           currentRole = response.data!.user.role;
         }
 
-        Get.snackbar(
-          'Login Successful',
-          'Welcome back, ${response.data!.user.fullName}!',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.success,
-          colorText: Colors.white,
-          margin: const EdgeInsets.all(16),
-          borderRadius: 12,
-          duration: const Duration(seconds: 2),
+        CustomSnackbar.showSuccess(
+          title: 'Login Successful',
+          message: 'Welcome back, ${response.data!.user.fullName}!',
         );
 
         Get.offAllNamed(Routes.dashboard);
       } else {
-        errorMessage.value = response.message ?? 'Login failed. Please try again.';
+        final errorMsg = response.message ?? 'Login failed. Please try again.';
+        errorMessage.value = errorMsg;
+        CustomSnackbar.showFailure(
+          title: 'Login Failed',
+          message: errorMsg,
+        );
       }
     } catch (e) {
       String msg = 'Invalid email or password. Please verify your credentials.';
@@ -138,6 +200,10 @@ class LoginController extends GetxController {
         }
       }
       errorMessage.value = msg;
+      CustomSnackbar.showFailure(
+        title: 'Authentication Error',
+        message: msg,
+      );
     } finally {
       isLoading.value = false;
     }

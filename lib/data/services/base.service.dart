@@ -1,10 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
-import 'package:subsyra/infrastructure/theme/app_colors.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Base service providing shared error extraction, auth validation, and notification handlers.
 abstract class BaseService {
@@ -21,14 +20,9 @@ abstract class BaseService {
         // Clear session and redirect to login
         AppMethod.clearSession();
         Get.offAllNamed(Routes.login);
-        Get.snackbar(
-          'Session Expired',
-          'Please sign in again to continue.',
-          backgroundColor: AppColors.warning,
-          colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
-          margin: const EdgeInsets.all(16),
-          borderRadius: 12,
+        CustomSnackbar.showWarning(
+          title: 'Session Expired',
+          message: 'Please sign in again to continue.',
         );
         return;
       }
@@ -48,27 +42,17 @@ abstract class BaseService {
     }
 
     logger.e('Service Error: $message');
-    Get.snackbar(
-      'Error',
-      message,
-      backgroundColor: AppColors.danger,
-      colorText: Colors.white,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      borderRadius: 12,
+    CustomSnackbar.showFailure(
+      title: 'Request Failed',
+      message: message,
     );
   }
 
   /// Displays a success notification banner.
   void showSuccess(String message, {String title = 'Success'}) {
-    Get.snackbar(
-      title,
-      message,
-      backgroundColor: AppColors.success,
-      colorText: Colors.white,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      borderRadius: 12,
+    CustomSnackbar.showSuccess(
+      title: title,
+      message: message,
     );
   }
 }

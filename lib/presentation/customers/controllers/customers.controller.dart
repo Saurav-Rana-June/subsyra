@@ -261,11 +261,18 @@ class CustomersController extends GetxController {
   @override
   void onClose() {
     searchController.removeListener(_onSearchInputChanged);
-    searchController.dispose();
-    fullNameController.dispose();
-    emailController.dispose();
-    mobileController.dispose();
-    passwordController.dispose();
+    final controllers = [
+      searchController,
+      fullNameController,
+      emailController,
+      mobileController,
+      passwordController,
+    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in controllers) {
+        c.dispose();
+      }
+    });
     super.onClose();
   }
 

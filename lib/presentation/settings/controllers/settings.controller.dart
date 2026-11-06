@@ -714,9 +714,11 @@ class SettingsController extends GetxController {
       newKeyNameController,
       dangerConfirmInputController,
     ];
-    for (final c in controllers) {
-      c.dispose();
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in controllers) {
+        c.dispose();
+      }
+    });
     super.onClose();
   }
 

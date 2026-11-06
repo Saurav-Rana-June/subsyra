@@ -526,12 +526,19 @@ class CustomerDetailsController extends GetxController {
 
   @override
   void onClose() {
-    editNameController.dispose();
-    editEmailController.dispose();
-    editMobileController.dispose();
-    editAddressController.dispose();
-    refundAmountController.dispose();
-    refundReasonController.dispose();
+    final controllers = [
+      editNameController,
+      editEmailController,
+      editMobileController,
+      editAddressController,
+      refundAmountController,
+      refundReasonController,
+    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in controllers) {
+        c.dispose();
+      }
+    });
     super.onClose();
   }
 

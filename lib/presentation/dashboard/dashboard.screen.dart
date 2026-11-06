@@ -79,6 +79,9 @@ class DashboardScreen extends GetView<DashboardController> {
     final theme = Theme.of(context);
 
     return Obx(() {
+      if (controller.isLoading.value) {
+        return CustomCustomerHeroLoader(isDesktop: isDesktop);
+      }
       final hero = controller.customerHero;
       final planName = hero?.planName.isNotEmpty == true ? hero!.planName : 'Growth Plan';
       final statusLabel = hero?.status.isNotEmpty == true ? hero!.status : 'ACTIVE';
@@ -232,6 +235,9 @@ class DashboardScreen extends GetView<DashboardController> {
   // ---------------------------------------------------------------------------
   Widget _buildKpiSection(BuildContext context, {required bool isDesktop}) {
     return Obx(() {
+      if (controller.isLoading.value) {
+        return CustomKpiCardLoader.section(isDesktop: isDesktop);
+      }
       final metrics = controller.currentKpis;
       final kpiCards = metrics
           .map((item) => _buildKpiCard(context, item))
@@ -343,23 +349,28 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPrimaryCard(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(context),
-          const SizedBox(height: 12),
-          if (isDesktop)
-            _buildTableContent(context)
-          else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(width: 440, child: _buildTableContent(context)),
-            ),
-        ],
-      ),
-    );
+    return Obx(() {
+      if (controller.isLoading.value) {
+        return CustomSubscriptionSummaryLoader(isDesktop: isDesktop);
+      }
+      return CustomPrimaryCard(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(context),
+            const SizedBox(height: 12),
+            if (isDesktop)
+              _buildTableContent(context)
+            else
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(width: 440, child: _buildTableContent(context)),
+              ),
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -522,16 +533,21 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPrimaryCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(context),
-          const SizedBox(height: 16),
-          _buildChartBody(context),
-        ],
-      ),
-    );
+    return Obx(() {
+      if (controller.isLoading.value) {
+        return const CustomStatusChartLoader();
+      }
+      return CustomPrimaryCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(context),
+            const SizedBox(height: 16),
+            _buildChartBody(context),
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildHeader(BuildContext context) {
