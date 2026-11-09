@@ -111,6 +111,8 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
+      controller.viewAs.value = 'growth';
+
       await tester.pumpWidget(
         const GetMaterialApp(
           home: PlanPricingScreen(),

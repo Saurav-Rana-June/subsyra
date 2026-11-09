@@ -148,55 +148,58 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
         ('enterprise', 'Enterprise'),
       ];
 
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            'Preview as',
-            style: AppTypography.r12.copyWith(
-              color: AppColors.textSecondaryLight,
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Preview as',
+              style: AppTypography.r12.copyWith(
+                color: AppColors.textSecondaryLight,
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: AppColors.lightInputBackground,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: options.map((opt) {
-                final isSelected = currentView == opt.$1;
-                return InkWell(
-                  onTap: () => controller.setViewAs(opt.$1),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.primaryDark
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      opt.$2,
-                      style: AppTypography.r12.copyWith(
-                        fontWeight: FontWeight.w500,
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.lightInputBackground,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: options.map((opt) {
+                  final isSelected = currentView == opt.$1;
+                  return InkWell(
+                    onTap: () => controller.setViewAs(opt.$1),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.lightSurface
-                            : AppColors.textPrimaryLight,
+                            ? AppColors.primaryDark
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        opt.$2,
+                        style: AppTypography.r12.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: isSelected
+                              ? AppColors.lightSurface
+                              : AppColors.textPrimaryLight,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     });
   }
@@ -352,11 +355,9 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
   }) {
     return Obx(() {
       if (controller.isLoadingPlans.value && controller.apiPlans.isEmpty) {
-        return const Center(
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 48),
-            child: CircularProgressIndicator(),
-          ),
+        return CustomPlanCardLoader.section(
+          isDesktop: isDesktop,
+          isTablet: isTablet,
         );
       }
       final curIdx = controller.curIdx;
@@ -739,78 +740,85 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
     BuildContext context, {
     required bool isDesktop,
   }) {
-    final theme = Theme.of(context);
+    return Obx(() {
+      if (controller.isLoadingPlans.value && controller.apiPlans.isEmpty) {
+        return CustomPlanComparisonLoader(isDesktop: isDesktop);
+      }
+      final theme = Theme.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Section Header
-        Center(
-          child: Column(
-            children: [
-              Text(
-                'Compare plans',
-                textAlign: TextAlign.center,
-                style: AppTypography.h2.copyWith(
-                  fontSize: AppScale.font(26),
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                  color: AppColors.textPrimaryLight,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Everything included in each tier. Select a group to collapse it.',
-                textAlign: TextAlign.center,
-                style: AppTypography.r14.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        // Comparison Table Container
-        CustomPrimaryCard(
-          backgroundColor: theme.colorScheme.surface,
-          borderColor: theme.colorScheme.outline,
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final tableWidth = constraints.maxWidth > 720.0
-                  ? constraints.maxWidth
-                  : 720.0;
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: tableWidth,
-                  child: Column(
-                    children: [
-                      // Table Column Headers Row
-                      _buildComparisonHeaderRow(context),
-
-                      // Categories & Collapsible Rows
-                      ...List.generate(controller.comparisonCategories.length, (
-                        idx,
-                      ) {
-                        final category = controller.comparisonCategories[idx];
-                        return _buildComparisonCategoryGroup(
-                          context,
-                          category: category,
-                          groupIndex: idx,
-                        );
-                      }),
-                    ],
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Section Header
+          Center(
+            child: Column(
+              children: [
+                Text(
+                  'Compare plans',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.h2.copyWith(
+                    fontSize: AppScale.font(26),
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.3,
+                    color: AppColors.textPrimaryLight,
                   ),
                 ),
-              );
-            },
+                const SizedBox(height: 6),
+                Text(
+                  'Everything included in each tier. Select a group to collapse it.',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.r14.copyWith(
+                    color: AppColors.textSecondaryLight,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
-    );
+          const SizedBox(height: 20),
+
+          // Comparison Table Container
+          CustomPrimaryCard(
+            backgroundColor: theme.colorScheme.surface,
+            borderColor: theme.colorScheme.outline,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final tableWidth = constraints.maxWidth > 720.0
+                    ? constraints.maxWidth
+                    : 720.0;
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: tableWidth,
+                    child: Column(
+                      children: [
+                        // Table Column Headers Row
+                        _buildComparisonHeaderRow(context),
+
+                        // Categories & Collapsible Rows
+                        ...List.generate(
+                          controller.comparisonCategories.length,
+                          (idx) {
+                            final category =
+                                controller.comparisonCategories[idx];
+                            return _buildComparisonCategoryGroup(
+                              context,
+                              category: category,
+                              groupIndex: idx,
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      );
+    });
   }
 
   Widget _buildComparisonHeaderRow(BuildContext context) {
@@ -1230,6 +1238,9 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
   // ---------------------------------------------------------------------------
   Widget _buildFaqSection(BuildContext context, {required bool isDesktop}) {
     return Obx(() {
+      if (controller.isLoadingPlans.value && controller.apiPlans.isEmpty) {
+        return const CustomFaqLoader();
+      }
       return CustomFaqSection(
         title: 'Frequently Asked Questions',
         titleStyle: AppTypography.h2.copyWith(
@@ -1337,9 +1348,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                 child: data.isLoading
                     ? const Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
-                          child: CircularProgressIndicator(),
-                        ),
+                        child: Center(child: CircularProgressIndicator()),
                       )
                     : Column(
                         children: [
@@ -1363,7 +1372,8 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                                     line.value,
                                     style: AppTypography.r13.copyWith(
                                       fontWeight: FontWeight.w500,
-                                      color: line.color ??
+                                      color:
+                                          line.color ??
                                           AppColors.textPrimaryLight,
                                     ),
                                   ),
@@ -1372,7 +1382,9 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                             );
                           }),
                           const Divider(
-                              color: AppColors.lightBorder, height: 20),
+                            color: AppColors.lightBorder,
+                            height: 20,
+                          ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -1454,7 +1466,8 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                             ? 'Processing...'
                             : data.confirmLabel,
                         height: 48,
-                        onPressed: data.isLoading ||
+                        onPressed:
+                            data.isLoading ||
                                 controller.isSubmittingChange.value
                             ? null
                             : controller.confirmChange,

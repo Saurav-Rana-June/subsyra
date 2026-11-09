@@ -40,3 +40,7 @@ export 'loaders/custom.customer.hero.loader.dart';
 export 'loaders/custom.kpi.card.loader.dart';
 export 'loaders/custom.subscription.summary.loader.dart';
 export 'loaders/custom.status.chart.loader.dart';
+export 'loaders/custom.plan.card.loader.dart';
+export 'loaders/custom.plan.comparison.loader.dart';
+export 'loaders/custom.enterprise.banner.loader.dart';
+export 'loaders/custom.faq.loader.dart';
