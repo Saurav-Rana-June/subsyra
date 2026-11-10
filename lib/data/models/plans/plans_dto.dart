@@ -300,3 +300,157 @@ class EnterpriseInquiryResponseDto {
   final DateTime? updatedAt;
 }
 
+/// Data Transfer Object representing an invoice returned from /api/invoices or /details.
+class InvoiceDto {
+  const InvoiceDto({
+    required this.id,
+    required this.invoiceNumber,
+    required this.userId,
+    required this.subscriptionId,
+    this.paymentId,
+    required this.subtotal,
+    this.taxAmount = 0,
+    required this.totalAmount,
+    this.currency = 'INR',
+    required this.status,
+    required this.billingReason,
+    this.paidAt,
+    required this.createdAt,
+  });
+
+  final int id;
+  final String invoiceNumber;
+  final int userId;
+  final int subscriptionId;
+  final int? paymentId;
+  final int subtotal;
+  final int taxAmount;
+  final int totalAmount;
+  final String currency;
+  final String status;
+  final String billingReason;
+  final DateTime? paidAt;
+  final DateTime createdAt;
+
+  factory InvoiceDto.fromJson(Map<String, dynamic> json) {
+    return InvoiceDto(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      invoiceNumber: json['invoice_number'] as String? ?? '',
+      userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      subscriptionId: (json['subscription_id'] as num?)?.toInt() ?? 0,
+      paymentId: (json['payment_id'] as num?)?.toInt(),
+      subtotal: (json['subtotal'] as num?)?.toInt() ?? 0,
+      taxAmount: (json['tax_amount'] as num?)?.toInt() ?? 0,
+      totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
+      currency: json['currency'] as String? ?? 'INR',
+      status: json['status'] as String? ?? 'PAID',
+      billingReason: json['billing_reason'] as String? ?? 'SUBSCRIPTION_CREATE',
+      paidAt: json['paid_at'] != null
+          ? DateTime.tryParse(json['paid_at'].toString())
+          : null,
+      createdAt: json['created_at'] != null
+          ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
+          : DateTime.now(),
+    );
+  }
+}
+
+/// Data Transfer Object representing a subscription's stored or derived payment method.
+class PaymentMethodDto {
+  const PaymentMethodDto({
+    required this.methodType,
+    required this.label,
+    this.last4,
+    this.expiry,
+    this.updatedAt,
+  });
+
+  final String methodType;
+  final String label;
+  final String? last4;
+  final String? expiry;
+  final DateTime? updatedAt;
+
+  factory PaymentMethodDto.fromJson(Map<String, dynamic> json) {
+    return PaymentMethodDto(
+      methodType: json['method_type'] as String? ?? 'CARD',
+      label: json['label'] as String? ?? 'Razorpay',
+      last4: json['last4'] as String?,
+      expiry: json['expiry'] as String?,
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'].toString())
+          : null,
+    );
+  }
+}
+
+/// Data Transfer Object representing an activity timeline entry for a subscription.
+class SubscriptionActivityDto {
+  const SubscriptionActivityDto({
+    required this.id,
+    required this.action,
+    required this.title,
+    required this.description,
+    required this.timestamp,
+    this.variant = 'neutral',
+  });
+
+  final String id;
+  final String action;
+  final String title;
+  final String description;
+  final DateTime timestamp;
+  final String variant;
+
+  factory SubscriptionActivityDto.fromJson(Map<String, dynamic> json) {
+    return SubscriptionActivityDto(
+      id: json['id']?.toString() ?? '',
+      action: json['action'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      timestamp: json['timestamp'] != null
+          ? (DateTime.tryParse(json['timestamp'].toString()) ?? DateTime.now())
+          : DateTime.now(),
+      variant: json['variant'] as String? ?? 'neutral',
+    );
+  }
+}
+
+/// Consolidated DTO returned from GET /api/subscription/{id}/details.
+class SubscriptionDetailsDto {
+  const SubscriptionDetailsDto({
+    required this.subscription,
+    this.invoices = const [],
+    this.latestPayment,
+    this.paymentMethod,
+    this.activity = const [],
+  });
+
+  final SubscriptionDto subscription;
+  final List<InvoiceDto> invoices;
+  final Map<String, dynamic>? latestPayment;
+  final PaymentMethodDto? paymentMethod;
+  final List<SubscriptionActivityDto> activity;
+
+  factory SubscriptionDetailsDto.fromJson(Map<String, dynamic> json) {
+    final subMap = json['subscription'] as Map<String, dynamic>? ?? {};
+    final rawInvoices = json['invoices'] as List<dynamic>? ?? const [];
+    final rawActivity = json['activity'] as List<dynamic>? ?? const [];
+    final rawPm = json['payment_method'] as Map<String, dynamic>?;
+
+    return SubscriptionDetailsDto(
+      subscription: SubscriptionDto.fromJson(subMap),
+      invoices: rawInvoices
+          .whereType<Map<String, dynamic>>()
+          .map(InvoiceDto.fromJson)
+          .toList(),
+      latestPayment: json['latest_payment'] as Map<String, dynamic>?,
+      paymentMethod: rawPm != null ? PaymentMethodDto.fromJson(rawPm) : null,
+      activity: rawActivity
+          .whereType<Map<String, dynamic>>()
+          .map(SubscriptionActivityDto.fromJson)
+          .toList(),
+    );
+  }
+}
+

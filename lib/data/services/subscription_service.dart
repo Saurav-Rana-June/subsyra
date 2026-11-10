@@ -282,4 +282,82 @@ class SubscriptionService extends BaseService {
       );
     }
   }
+
+  /// Fetches consolidated subscription details, invoices, payment method, and activity via GET /api/subscription/{id}/details.
+  Future<ApiResponse<SubscriptionDetailsDto>> getSubscriptionDetails(
+    int subscriptionId,
+  ) async {
+    try {
+      final response = await _apiClient.dio.get(
+        '/subscription/$subscriptionId/details',
+      );
+
+      return ApiResponse<SubscriptionDetailsDto>.fromJson(
+        _asMap(response.data),
+        (json) => SubscriptionDetailsDto.fromJson(_asMap(json)),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to load subscription details');
+      return ApiResponse<SubscriptionDetailsDto>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
+
+  /// Fetches chronological subscription activity via GET /api/subscription/{id}/activity.
+  Future<ApiResponse<List<SubscriptionActivityDto>>> getSubscriptionActivity(
+    int subscriptionId,
+  ) async {
+    try {
+      final response = await _apiClient.dio.get(
+        '/subscription/$subscriptionId/activity',
+      );
+
+      return ApiResponse<List<SubscriptionActivityDto>>.fromJson(
+        _asMap(response.data),
+        (json) => (json as List<dynamic>? ?? [])
+            .map((e) => SubscriptionActivityDto.fromJson(_asMap(e)))
+            .toList(),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to fetch subscription activity');
+      return ApiResponse<List<SubscriptionActivityDto>>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
+
+  /// Updates the saved payment method metadata via POST /api/subscription/{id}/payment-method.
+  Future<ApiResponse<PaymentMethodDto>> updatePaymentMethod({
+    required int subscriptionId,
+    required String methodType,
+    required String label,
+    String? last4,
+    String? expiry,
+  }) async {
+    try {
+      final response = await _apiClient.dio.post(
+        '/subscription/$subscriptionId/payment-method',
+        data: {
+          'method_type': methodType,
+          'label': label,
+          if (last4 != null && last4.isNotEmpty) 'last4': last4,
+          if (expiry != null && expiry.isNotEmpty) 'expiry': expiry,
+        },
+      );
+
+      return ApiResponse<PaymentMethodDto>.fromJson(
+        _asMap(response.data),
+        (json) => PaymentMethodDto.fromJson(_asMap(json)),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to update payment method');
+      return ApiResponse<PaymentMethodDto>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
 }

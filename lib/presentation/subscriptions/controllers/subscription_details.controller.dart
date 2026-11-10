@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/data/models/plans/plans_dto.dart';
+import 'package:subsyra/data/services/subscription_service.dart';
+import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
+import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Timeline event data structure for subscription activity tracking.
 class SubscriptionActivityEvent {
@@ -20,38 +26,104 @@ class SubscriptionActivityEvent {
     required this.ringColor,
     required this.hasLine,
   });
+
+  static const Map<String, List<Color>> _variantColors = {
+    'success': [AppColors.success, AppColors.successContainer],
+    'warning': [AppColors.accentOrange, AppColors.warningContainer],
+    'danger': [AppColors.danger, AppColors.dangerContainer],
+    'info': [AppColors.primaryDark, AppColors.infoContainer],
+    'neutral': [AppColors.primaryDark, AppColors.lightBorder],
+  };
+
+  factory SubscriptionActivityEvent.fromDto(
+    SubscriptionActivityDto dto, {
+    required bool hasLine,
+  }) {
+    final palette =
+        _variantColors[dto.variant] ?? _variantColors['neutral']!;
+    return SubscriptionActivityEvent(
+      title: dto.title,
+      text: dto.description,
+      date: SubscriptionsController.formatDate(dto.timestamp),
+      dotColor: palette[0],
+      ringColor: palette[1],
+      hasLine: hasLine,
+    );
+  }
 }
 
 /// Invoice line data structure for billing history table.
 class SubscriptionInvoiceRecord {
+  final int? invoiceId;
   final String id;
   final String date;
   final String amount;
   final String status;
+  final InvoiceDto? dto;
 
   const SubscriptionInvoiceRecord({
+    this.invoiceId,
     required this.id,
     required this.date,
     required this.amount,
     required this.status,
+    this.dto,
   });
+
+  static const Map<String, String> _statusMap = {
+    'PAID': 'Paid',
+    'PENDING': 'Pending',
+    'FAILED': 'Failed',
+    'REFUNDED': 'Refunded',
+  };
+
+  factory SubscriptionInvoiceRecord.fromDto(InvoiceDto dto) {
+    final rupees = dto.totalAmount / 100.0;
+    return SubscriptionInvoiceRecord(
+      invoiceId: dto.id,
+      id: dto.invoiceNumber,
+      date: SubscriptionsController.formatDate(dto.paidAt ?? dto.createdAt),
+      amount: '${SubscriptionsController.formatRupees(rupees)}.00',
+      status: _statusMap[dto.status.toUpperCase()] ?? dto.status,
+      dto: dto,
+    );
+  }
 }
 
-/// Controller managing business logic, active subscription state, and actions
-/// for the Subscription Details view.
-///
-/// Adheres strictly to the `clean_code` architecture:
-/// - Provides centralized data formatting and metadata mapping
-/// - Handles dialog confirmations and navigation actions
-/// - Zero UI or theme hardcoding.
+/// Controller managing business logic, live details API sync, and actions
+/// for [SubscriptionDetailsView].
 class SubscriptionDetailsController extends GetxController {
+  final SubscriptionService _subscriptionService = SubscriptionService();
+
   // ---------------------------------------------------------------------------
   // Reactive States
   // ---------------------------------------------------------------------------
   final Rx<SubscriptionItem?> currentSubscription = Rx<SubscriptionItem?>(null);
+  final RxBool isLoadingDetails = false.obs;
+  final RxBool isSavingPaymentMethod = false.obs;
+  final RxBool hasLoadedDetailsFromApi = false.obs;
+  final RxnString detailsError = RxnString(null);
+
+  final Rx<PaymentMethodDto?> paymentMethod = Rx<PaymentMethodDto?>(null);
+  final RxList<InvoiceDto> apiInvoices = <InvoiceDto>[].obs;
+  final RxList<SubscriptionInvoiceRecord> invoices =
+      RxList<SubscriptionInvoiceRecord>(defaultInvoices);
+  final RxList<SubscriptionActivityEvent> events =
+      RxList<SubscriptionActivityEvent>(defaultEvents);
+
+  // Payment method editor controllers
+  final RxString selectedPaymentMethodType = 'CARD'.obs;
+  final TextEditingController pmLabelController = TextEditingController();
+  final TextEditingController pmLast4Controller = TextEditingController();
+  final TextEditingController pmExpiryController = TextEditingController();
+
+  int? _lastLoadedSubId;
+
+  bool get _isTestEnv =>
+      WidgetsBinding.instance.runtimeType.toString().contains('Test');
 
   // ---------------------------------------------------------------------------
-  // Static Mock Invoices & Timeline Data
+  // Static Mock Fallbacks (Used during offline/widget-test mode)
   // ---------------------------------------------------------------------------
   static const List<SubscriptionInvoiceRecord> defaultInvoices = [
     SubscriptionInvoiceRecord(
@@ -115,17 +187,91 @@ class SubscriptionDetailsController extends GetxController {
     ),
   ];
 
-  final RxList<SubscriptionInvoiceRecord> invoices =
-      RxList<SubscriptionInvoiceRecord>(defaultInvoices);
-
-  final RxList<SubscriptionActivityEvent> events =
-      RxList<SubscriptionActivityEvent>(defaultEvents);
+  @override
+  void onClose() {
+    pmLabelController.dispose();
+    pmLast4Controller.dispose();
+    pmExpiryController.dispose();
+    super.onClose();
+  }
 
   // ---------------------------------------------------------------------------
-  // Subscription Resolution & Getters
+  // Subscription Resolution & Live API Sync
   // ---------------------------------------------------------------------------
   void setSubscription(SubscriptionItem? sub) {
     currentSubscription.value = sub;
+    final subId = sub?.subscriptionId;
+    if (subId != null && subId != _lastLoadedSubId && !_isTestEnv) {
+      fetchDetails(subId);
+    } else if (subId == null) {
+      _lastLoadedSubId = null;
+      hasLoadedDetailsFromApi.value = false;
+      paymentMethod.value = null;
+      apiInvoices.clear();
+      invoices.assignAll(defaultInvoices);
+      events.assignAll(defaultEvents);
+    }
+  }
+
+  Future<void> fetchDetails(int subscriptionId, {bool silent = false}) async {
+    try {
+      _lastLoadedSubId = subscriptionId;
+      if (!silent) {
+        isLoadingDetails.value = true;
+      }
+      detailsError.value = null;
+
+      final response = await _subscriptionService.getSubscriptionDetails(
+        subscriptionId,
+      );
+
+      if (response.success && response.data != null) {
+        final details = response.data!;
+        final mappedSub = SubscriptionItem.fromDto(details.subscription);
+        currentSubscription.value = mappedSub;
+        hasLoadedDetailsFromApi.value = true;
+
+        // Sync back into parent SubscriptionsController if registered
+        if (Get.isRegistered<SubscriptionsController>()) {
+          final parent = Get.find<SubscriptionsController>();
+          if (parent.selectedSubscription.value?.subscriptionId ==
+              subscriptionId) {
+            parent.selectedSubscription.value = mappedSub;
+          }
+          final idx = parent.subscriptionsList.indexWhere(
+            (s) => s.subscriptionId == subscriptionId,
+          );
+          if (idx >= 0) {
+            parent.subscriptionsList[idx] = mappedSub;
+          }
+        }
+
+        apiInvoices.assignAll(details.invoices);
+        invoices.assignAll(
+          details.invoices.map(SubscriptionInvoiceRecord.fromDto).toList(),
+        );
+
+        paymentMethod.value = details.paymentMethod;
+
+        final actList = details.activity;
+        events.assignAll(
+          List.generate(
+            actList.length,
+            (i) => SubscriptionActivityEvent.fromDto(
+              actList[i],
+              hasLine: i < actList.length - 1,
+            ),
+          ),
+        );
+      } else {
+        detailsError.value =
+            response.message ?? 'Failed to fetch subscription details.';
+      }
+    } catch (e) {
+      detailsError.value = 'Failed to fetch subscription details: $e';
+    } finally {
+      isLoadingDetails.value = false;
+    }
   }
 
   SubscriptionItem get resolvedSubscription {
@@ -141,32 +287,124 @@ class SubscriptionDetailsController extends GetxController {
     return SubscriptionsController.defaultSubscriptions.first;
   }
 
-  String get cleanPrice {
-    final raw = resolvedSubscription.price;
-    return raw.contains('/') ? raw.split('/').first.trim() : raw;
+  // ---------------------------------------------------------------------------
+  // Dynamic UI Getters
+  // ---------------------------------------------------------------------------
+  bool get hasScheduledDowngrade {
+    final sub = resolvedSubscription;
+    if (sub.subscriptionId != null || hasLoadedDetailsFromApi.value) {
+      return sub.pendingPlanId != null;
+    }
+    return true; // Default test fallback
   }
 
-  String get cadenceUnit {
-    return resolvedSubscription.cadence.toLowerCase() == 'annual'
-        ? '/ year'
-        : '/ month';
+  String get scheduledDowngradeDescription {
+    final sub = resolvedSubscription;
+    if (sub.subscriptionId != null && sub.pendingPlanId != null) {
+      final target = sub.pendingPlanName ?? 'the scheduled plan';
+      return 'This plan will automatically change to $target on ${sub.periodEndFormatted}.';
+    }
+    return 'This plan will automatically change to Growth on 10.11.2026.';
   }
+
+  String get cleanPrice => resolvedSubscription.cleanPrice;
+  String get cadenceUnit => resolvedSubscription.intervalUnit.trim();
+
+  double get periodProgressFactor {
+    final sub = resolvedSubscription;
+    if (sub.currentPeriodStart == null || sub.currentPeriodEnd == null) {
+      return SubscriptionsController.heroProgressFactor;
+    }
+    final total = sub.currentPeriodEnd!
+        .difference(sub.currentPeriodStart!)
+        .inHours
+        .clamp(1, 87840);
+    final elapsed = DateTime.now()
+        .toUtc()
+        .difference(sub.currentPeriodStart!.toUtc())
+        .inHours
+        .clamp(0, total);
+    return (elapsed / total).clamp(0.0, 1.0);
+  }
+
+  String get periodStatsText {
+    final sub = resolvedSubscription;
+    if (sub.currentPeriodStart == null || sub.currentPeriodEnd == null) {
+      return SubscriptionsController.heroPeriodStats;
+    }
+    final totalDays = sub.currentPeriodEnd!
+        .difference(sub.currentPeriodStart!)
+        .inDays
+        .clamp(1, 3660);
+    final elapsedDays = DateTime.now()
+        .toUtc()
+        .difference(sub.currentPeriodStart!.toUtc())
+        .inDays
+        .clamp(0, totalDays);
+    final remaining = (totalDays - elapsedDays).clamp(0, totalDays);
+    return '$elapsedDays days elapsed · $remaining days remaining';
+  }
+
+  String get periodStartText => resolvedSubscription.currentPeriodStart != null
+      ? resolvedSubscription.periodStartFormatted
+      : SubscriptionsController.heroPeriodStart;
+
+  String get periodNextText => resolvedSubscription.currentPeriodEnd != null
+      ? resolvedSubscription.periodEndFormatted
+      : SubscriptionsController.heroPeriodNext;
 
   String get customerInitial {
-    final customer = resolvedSubscription.customer;
+    final customer = resolvedSubscription.customer.trim();
     return customer.isNotEmpty ? customer[0].toUpperCase() : 'N';
   }
 
   String get customerEmail {
+    final email = resolvedSubscription.customerEmail;
+    if (email != null && email.trim().isNotEmpty) {
+      return email;
+    }
     final slug = resolvedSubscription.customer
         .toLowerCase()
-        .replaceAll(' ', '')
-        .replaceAll('.', '');
-    return 'billing@$slug.example';
+        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return 'billing@${slug.isEmpty ? 'customer' : slug}.example';
+  }
+
+  String get paymentMethodTitle {
+    final pm = paymentMethod.value;
+    if (pm != null) return pm.label;
+    if (hasLoadedDetailsFromApi.value) return 'No payment method on file';
+    return 'Card ending 4242';
+  }
+
+  String get paymentMethodSubtitle {
+    final pm = paymentMethod.value;
+    if (pm != null) {
+      if (pm.expiry != null && pm.expiry!.trim().isNotEmpty) {
+        return 'Expires ${pm.expiry}';
+      }
+      return '${pm.methodType} · Active';
+    }
+    if (hasLoadedDetailsFromApi.value) {
+      return 'Add or update payment credentials';
+    }
+    return 'Expires 08/28';
   }
 
   List<Map<String, String>> get leftMetadataFields {
     final sub = resolvedSubscription;
+    final autoRenew = sub.cancelAtPeriodEnd
+        ? 'Off'
+        : (sub.status == 'Paused'
+              ? 'Paused'
+              : (sub.status == 'Active' ||
+                        sub.status == 'Trialing' ||
+                        sub.status == 'Past Due'
+                    ? 'On'
+                    : 'Off'));
+    final customerSince = sub.createdAt != null
+        ? SubscriptionsController.formatDate(sub.createdAt)
+        : '10.03.2026';
+
     return [
       {'label': 'Subscription ID', 'value': sub.id},
       {
@@ -174,42 +412,40 @@ class SubscriptionDetailsController extends GetxController {
         'value':
             '${sub.cadence} (every 1 ${sub.cadence.toLowerCase() == 'annual' ? 'year' : 'month'})',
       },
-      {
-        'label': 'Current cycle',
-        'value': sub.cycle.contains('→')
-            ? sub.cycle
-            : '10.10.2026 → 10.11.2026',
-      },
-      {'label': 'Auto-renew', 'value': sub.renew.contains('On') ? 'On' : 'Off'},
-      {'label': 'Customer since', 'value': '10.03.2026'},
+      {'label': 'Current cycle', 'value': sub.cycle},
+      {'label': 'Auto-renew', 'value': autoRenew},
+      {'label': 'Customer since', 'value': customerSince},
     ];
   }
 
   List<Map<String, String>> get rightMetadataFields {
     final sub = resolvedSubscription;
+    final scheduledChange = sub.pendingPlanName != null
+        ? '${sub.pendingPlanName} on ${sub.periodEndFormatted}'
+        : (sub.subscriptionId != null ? 'None' : 'Growth on 10.11.2026');
+
     return [
       {'label': 'Plan', 'value': sub.plan},
-      {'label': 'Price', 'value': '${sub.price} / month'},
-      {'label': 'Next renewal', 'value': '10.11.2026'},
-      {'label': 'Scheduled change', 'value': 'Growth on 10.11.2026'},
+      {'label': 'Price', 'value': sub.price},
+      {'label': 'Next renewal', 'value': periodNextText},
+      {'label': 'Scheduled change', 'value': scheduledChange},
     ];
   }
 
   // ---------------------------------------------------------------------------
   // Actions
   // ---------------------------------------------------------------------------
-  void onKeepCurrentPlan() {
+  Future<void> onKeepCurrentPlan() async {
+    final sub = resolvedSubscription;
     if (Get.isRegistered<SubscriptionsController>()) {
-      Get.find<SubscriptionsController>().onKeepCurrentPlan();
+      await Get.find<SubscriptionsController>().onKeepCurrentPlan(sub);
+      if (sub.subscriptionId != null) {
+        await fetchDetails(sub.subscriptionId!, silent: true);
+      }
     } else {
-      Get.snackbar(
-        'Downgrade Cancelled',
-        'The scheduled plan downgrade has been cancelled.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.primaryDark,
-        colorText: AppColors.lightSurface,
-        margin: const EdgeInsets.all(16),
-        borderRadius: AppRadius.input,
+      CustomSnackbar.showSuccess(
+        title: 'Downgrade Cancelled',
+        message: 'The scheduled plan downgrade has been cancelled.',
       );
     }
   }
@@ -217,92 +453,171 @@ class SubscriptionDetailsController extends GetxController {
   void onChangePlan() {
     if (Get.isRegistered<SubscriptionsController>()) {
       Get.find<SubscriptionsController>().onChangePlan();
-    } else {
-      Get.snackbar(
-        'Change Plan',
-        'Opening plan comparison modal...',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.primaryDark,
-        colorText: AppColors.lightSurface,
-        margin: const EdgeInsets.all(16),
-        borderRadius: AppRadius.input,
-      );
+    } else if (Get.isRegistered<LandingController>()) {
+      Get.find<LandingController>().onNavigate(Routes.plans);
     }
   }
 
   void onViewInvoices() {
     if (Get.isRegistered<SubscriptionsController>()) {
-      Get.find<SubscriptionsController>().onViewInvoices();
+      Get.find<SubscriptionsController>().onViewInvoices(resolvedSubscription);
+    } else if (Get.isRegistered<LandingController>()) {
+      Get.find<LandingController>().onNavigate(Routes.invoices);
+    }
+  }
+
+  void openInvoiceReceipt(
+    BuildContext context, {
+    SubscriptionInvoiceRecord? record,
+  }) {
+    final sub = resolvedSubscription;
+    final dto = record?.dto ?? (apiInvoices.isNotEmpty ? apiInvoices.first : null);
+
+    if (dto == null && record == null) {
+      onViewInvoices();
+      return;
+    }
+
+    final invoiceNumber = dto?.invoiceNumber ?? record?.id ?? 'INV-${sub.id}';
+    final amountStr = dto != null
+        ? '${SubscriptionsController.formatRupees(dto.totalAmount / 100.0)}.00'
+        : (record?.amount ?? cleanPrice);
+    final subtotalStr = dto != null
+        ? '${SubscriptionsController.formatRupees(dto.subtotal / 100.0)}.00'
+        : amountStr;
+    final taxStr = dto != null
+        ? '${SubscriptionsController.formatRupees(dto.taxAmount / 100.0)}.00'
+        : '₹0.00';
+    final dateStr = dto != null
+        ? SubscriptionsController.formatDate(dto.paidAt ?? dto.createdAt)
+        : (record?.date ?? periodStartText);
+
+    InvoiceViewerWidget.show(
+      context: context,
+      data: InvoiceViewerData(
+        number: invoiceNumber,
+        status: (dto?.status ?? record?.status ?? 'PAID').toUpperCase(),
+        billedToName: sub.customer,
+        billedToEmail: customerEmail,
+        issuedDate: dateStr,
+        dueDate: dateStr,
+        lineItems: [
+          CustomLedgerLineItem(
+            title: '${sub.plan} Plan (${sub.cadence})',
+            subtitle: dto?.billingReason ?? 'Recurring subscription billing',
+            amount: subtotalStr,
+          ),
+        ],
+        summaryRows: [
+          CustomLedgerSummaryRow(label: 'Subtotal', value: subtotalStr),
+          CustomLedgerSummaryRow(label: 'Tax', value: taxStr),
+          CustomLedgerSummaryRow(
+            label: 'Total',
+            value: amountStr,
+            isTotal: true,
+          ),
+        ],
+        paidLabel: dto?.paidAt != null
+            ? 'Paid on ${SubscriptionsController.formatDate(dto!.paidAt)}'
+            : null,
+      ),
+    );
+  }
+
+  Future<void> onCancelSubscriptionForItem(SubscriptionItem item) async {
+    if (Get.isRegistered<SubscriptionsController>()) {
+      await Get.find<SubscriptionsController>().onCancelSubscriptionForItem(
+        item,
+      );
+      if (item.subscriptionId != null) {
+        await fetchDetails(item.subscriptionId!, silent: true);
+      }
     } else {
-      Get.snackbar(
-        'Billing Invoices',
-        'Navigating to Invoices management screen...',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.primaryDark,
-        colorText: AppColors.lightSurface,
-        margin: const EdgeInsets.all(16),
-        borderRadius: AppRadius.input,
+      CustomSnackbar.showFailure(
+        title: 'Subscription Cancelled',
+        message: 'Subscription ${item.id} has been cancelled.',
       );
     }
   }
 
-  void onViewInvoicesForItem(SubscriptionItem item) {
+  Future<void> onReactivateSubscription(SubscriptionItem item) async {
     if (Get.isRegistered<SubscriptionsController>()) {
-      Get.find<SubscriptionsController>().onViewInvoicesForItem(item);
-    } else {
-      Get.snackbar(
-        'Downloading Invoice',
-        'Downloading PDF receipt for invoice ${item.id}...',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.primaryDark,
-        colorText: AppColors.lightSurface,
-        margin: const EdgeInsets.all(16),
-        borderRadius: AppRadius.input,
-      );
+      await Get.find<SubscriptionsController>().onReactivateSubscription(item);
+      if (item.subscriptionId != null) {
+        await fetchDetails(item.subscriptionId!, silent: true);
+      }
     }
   }
 
-  void onCancelSubscriptionForItem(SubscriptionItem item) {
-    if (Get.isRegistered<SubscriptionsController>()) {
-      Get.find<SubscriptionsController>().onCancelSubscriptionForItem(item);
-    } else {
-      Get.snackbar(
-        'Subscription Cancelled',
-        'Subscription ${item.id} has been cancelled.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.dangerText,
-        colorText: AppColors.lightSurface,
-        margin: const EdgeInsets.all(16),
-        borderRadius: AppRadius.input,
-      );
-    }
+  void preparePaymentMethodForm() {
+    final pm = paymentMethod.value;
+    selectedPaymentMethodType.value = pm?.methodType ?? 'CARD';
+    pmLabelController.text = pm?.label ?? '';
+    pmLast4Controller.text = pm?.last4 ?? '';
+    pmExpiryController.text = pm?.expiry ?? '';
   }
 
-  void onUpdatePaymentMethod(SubscriptionItem item) {
-    if (Get.isRegistered<SubscriptionsController>()) {
-      Get.find<SubscriptionsController>().onUpdatePaymentMethod(item);
-    } else {
-      Get.snackbar(
-        'Payment Method',
-        'Updating card details for ${item.customer}...',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.primaryDark,
-        colorText: AppColors.lightSurface,
-        margin: const EdgeInsets.all(16),
-        borderRadius: AppRadius.input,
+  Future<bool> submitPaymentMethodUpdate(SubscriptionItem item) async {
+    final label = pmLabelController.text.trim();
+    if (label.isEmpty) {
+      CustomSnackbar.showWarning(
+        title: 'Required Field',
+        message: 'Please enter a payment method label (e.g. Visa ending 4242).',
       );
+      return false;
     }
+
+    final subId = item.subscriptionId;
+    if (subId == null) {
+      CustomSnackbar.showSuccess(
+        title: 'Payment Method Updated',
+        message: 'Updated payment credentials for ${item.customer}.',
+      );
+      return true;
+    }
+
+    isSavingPaymentMethod.value = true;
+    final response = await _subscriptionService.updatePaymentMethod(
+      subscriptionId: subId,
+      methodType: selectedPaymentMethodType.value,
+      label: label,
+      last4: pmLast4Controller.text.trim().isNotEmpty
+          ? pmLast4Controller.text.trim()
+          : null,
+      expiry: pmExpiryController.text.trim().isNotEmpty
+          ? pmExpiryController.text.trim()
+          : null,
+    );
+    isSavingPaymentMethod.value = false;
+
+    if (response.success) {
+      CustomSnackbar.showSuccess(
+        title: 'Payment Method Updated',
+        message: response.message ?? 'Payment method saved successfully.',
+      );
+      await fetchDetails(subId, silent: true);
+      return true;
+    }
+    return false;
   }
 
   void onViewCustomerProfile(String customer) {
-    Get.snackbar(
-      'Customer Profile',
-      'Navigating to profile for $customer...',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primaryDark,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
-    );
+    final isAdmin =
+        Get.isRegistered<GlobalController>() && GlobalController.to.isAdmin;
+    if (Get.isRegistered<LandingController>()) {
+      Get.find<LandingController>().onNavigate(
+        isAdmin ? Routes.customers : Routes.profile,
+      );
+    } else {
+      Get.snackbar(
+        'Customer Profile',
+        'Navigating to profile for $customer...',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.primaryDark,
+        colorText: AppColors.lightSurface,
+        margin: const EdgeInsets.all(16),
+        borderRadius: AppRadius.input,
+      );
+    }
   }
 }

@@ -23,6 +23,7 @@ class SubscriptionItem {
   final DateTime? currentPeriodStart;
   final DateTime? currentPeriodEnd;
   final DateTime? gracePeriodEnd;
+  final DateTime? createdAt;
   final bool cancelAtPeriodEnd;
   final String? customerEmail;
 
@@ -48,6 +49,7 @@ class SubscriptionItem {
     this.currentPeriodStart,
     this.currentPeriodEnd,
     this.gracePeriodEnd,
+    this.createdAt,
     this.cancelAtPeriodEnd = false,
     this.customerEmail,
     required this.plan,
@@ -131,6 +133,7 @@ class SubscriptionItem {
       currentPeriodStart: dto.currentPeriodStart,
       currentPeriodEnd: dto.currentPeriodEnd,
       gracePeriodEnd: dto.gracePeriodEnd,
+      createdAt: dto.createdAt,
       cancelAtPeriodEnd: dto.cancelAtPeriodEnd,
       customerEmail: dto.user?.emailAddress,
       plan: dto.plan?.name ?? 'Plan #${dto.planId}',

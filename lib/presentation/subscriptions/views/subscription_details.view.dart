@@ -10,10 +10,10 @@ import 'package:subsyra/presentation/widgets/widgets.dart';
 ///
 /// Adheres strictly to the `clean_code` UI architecture:
 /// - Pure declarative UI composition extending [GetView<SubscriptionDetailsController>].
-/// - All business logic, mock data collections, and calculations live in [SubscriptionDetailsController].
+/// - Live data sync, calculations, and lifecycle mutations live in [SubscriptionDetailsController].
 /// - Incorporates standard reusable components ([CustomPrimaryCard], [CustomPrimaryButton],
-///   [CustomOutlinedButton], [CustomStatusBadge], [CustomInfoBanner], [CustomProgressBar], [CustomConfirmationModal]).
-/// - Top-level theme driven: zero raw hex literals or hardcoded font/radius styling.
+///   [CustomOutlinedButton], [CustomStatusBadge], [CustomInfoBanner], [CustomProgressBar],
+///   [CustomConfirmationModal], [CustomModalWidget]).
 class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
   const SubscriptionDetailsView({
     super.key,
@@ -23,7 +23,6 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
   });
 
   /// The subscription item to inspect.
-  /// When supplied, syncs into [SubscriptionDetailsController.currentSubscription].
   final SubscriptionItem? item;
 
   /// Optional back navigation callback.
@@ -48,59 +47,88 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
     final isDesktop = screenWidth > 960;
     final theme = Theme.of(context);
 
-    // Ensure controller is registered and sync active item if provided
-    if (item != null) {
-      controller.setSubscription(item);
+    // Sync active item cleanly outside the synchronous build phase
+    if (item != null &&
+        (controller.currentSubscription.value?.id != item!.id ||
+            controller.currentSubscription.value?.subscriptionId !=
+                item!.subscriptionId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.setSubscription(item);
+      });
     }
-
-    final subscription = controller.resolvedSubscription;
 
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: isDesktop ? 32 : 16,
-          vertical: isDesktop ? 24 : 16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (showStandaloneHeader) ...[
-              _buildStandaloneHeader(context, subscription),
-              const SizedBox(height: 16),
-            ],
-            _buildDowngradeNotice(context, subscription),
-            const SizedBox(height: 16),
-            _buildSummaryCard(context, subscription, isDesktop: isDesktop),
-            const SizedBox(height: 16),
-            if (isDesktop)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 15,
-                    child: _buildLeftColumn(context, subscription),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    flex: 10,
-                    child: _buildRightColumn(context, subscription),
-                  ),
+      child: Obx(() {
+        final subscription =
+            controller.currentSubscription.value ??
+            item ??
+            controller.resolvedSubscription;
+
+        return RefreshIndicator(
+          onRefresh: () async {
+            final id = subscription.subscriptionId;
+            if (id != null) {
+              await controller.fetchDetails(id);
+            }
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.symmetric(
+              horizontal: isDesktop ? 32 : 16,
+              vertical: isDesktop ? 24 : 16,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (controller.isLoadingDetails.value) ...[
+                  const LinearProgressIndicator(minHeight: 2),
+                  const SizedBox(height: 12),
                 ],
-              )
-            else ...[
-              _buildLeftColumn(context, subscription),
-              const SizedBox(height: 16),
-              _buildRightColumn(context, subscription),
-            ],
-          ],
-        ),
-      ),
+                if (showStandaloneHeader) ...[
+                  _buildStandaloneHeader(context, subscription),
+                  const SizedBox(height: 16),
+                ],
+                if (controller.detailsError.value != null) ...[
+                  _buildErrorNotice(context, subscription),
+                  const SizedBox(height: 16),
+                ],
+                if (controller.hasScheduledDowngrade) ...[
+                  _buildDowngradeNotice(context, subscription),
+                  const SizedBox(height: 16),
+                ],
+                _buildSummaryCard(context, subscription, isDesktop: isDesktop),
+                const SizedBox(height: 16),
+                if (isDesktop)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 15,
+                        child: _buildLeftColumn(context, subscription),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        flex: 10,
+                        child: _buildRightColumn(context, subscription),
+                      ),
+                    ],
+                  )
+                else ...[
+                  _buildLeftColumn(context, subscription),
+                  const SizedBox(height: 16),
+                  _buildRightColumn(context, subscription),
+                ],
+              ],
+            ),
+          ),
+        );
+      }),
     );
   }
 
   // ---------------------------------------------------------------------------
-  // 0. Standalone Header (Fallback when viewed outside LandingScreen)
+  // 0. Standalone Header & Error Banner
   // ---------------------------------------------------------------------------
   Widget _buildStandaloneHeader(
     BuildContext context,
@@ -148,6 +176,26 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
     );
   }
 
+  Widget _buildErrorNotice(
+    BuildContext context,
+    SubscriptionItem subscription,
+  ) {
+    return CustomInfoBanner.danger(
+      title: 'Could not refresh subscription details',
+      description: controller.detailsError.value ?? '',
+      action: CustomOutlinedButton(
+        text: 'Retry',
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        onPressed: () {
+          if (subscription.subscriptionId != null) {
+            controller.fetchDetails(subscription.subscriptionId!);
+          }
+        },
+      ),
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // 1. Scheduled Downgrade Notice Banner
   // ---------------------------------------------------------------------------
@@ -155,10 +203,10 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
     BuildContext context,
     SubscriptionItem subscription,
   ) {
+    final targetPlan = subscription.pendingPlanName ?? 'Growth';
     return CustomInfoBanner.info(
       title: 'Downgrade scheduled',
-      description:
-          'This plan will automatically change to Growth on 10.11.2026.',
+      description: controller.scheduledDowngradeDescription,
       iconData: LucideIcons.calendar,
       action: CustomOutlinedButton(
         text: 'Keep Current Plan',
@@ -171,7 +219,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
             context: context,
             title: 'Keep Current Plan',
             message:
-                'Are you sure you want to cancel the scheduled downgrade to Growth and continue with the ${subscription.plan} Plan?',
+                'Are you sure you want to cancel the scheduled downgrade to $targetPlan and continue with the ${subscription.plan} Plan?',
             confirmText: 'Keep Current Plan',
             cancelText: 'Dismiss',
             iconData: LucideIcons.calendar,
@@ -195,6 +243,10 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
     final theme = Theme.of(context);
     final cleanPrice = controller.cleanPrice;
     final cadenceUnit = controller.cadenceUnit;
+    final isCancelledOrExpired =
+        subscription.status == 'Cancelled' ||
+        subscription.status == 'Expired' ||
+        subscription.cancelAtPeriodEnd;
 
     return CustomPrimaryCard(
       padding: const EdgeInsets.all(24),
@@ -209,7 +261,6 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Left: Plan icon + details
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -236,23 +287,22 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                '${subscription.plan} Plan',
-                                style: AppTypography.h2.copyWith(
-                                  fontSize: AppScale.font(22),
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: -0.2,
-                                  color: theme.colorScheme.onSurface,
+                              Flexible(
+                                child: Text(
+                                  subscription.plan.toLowerCase().contains('plan')
+                                      ? subscription.plan
+                                      : '${subscription.plan} Plan',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.h2.copyWith(
+                                    fontSize: AppScale.font(22),
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.2,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              CustomStatusBadge.success(
-                                label: subscription.status,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 4,
-                                ),
-                              ),
+                              _buildStatusBadge(subscription.status),
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -269,7 +319,6 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                 ),
               ),
               const SizedBox(width: 16),
-              // Right: Price
               RichText(
                 textAlign: TextAlign.right,
                 text: TextSpan(
@@ -296,7 +345,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
           ),
           const SizedBox(height: 24),
 
-          // Middle: Billing period progress
+          // Middle: Dynamic Billing period progress
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -311,7 +360,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                     ),
                   ),
                   Text(
-                    '15 days elapsed · 16 days remaining',
+                    controller.periodStatsText,
                     style: AppTypography.r12.copyWith(
                       color: AppColors.textSecondaryLight,
                     ),
@@ -319,9 +368,8 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                 ],
               ),
               const SizedBox(height: 10),
-              // Progress Bar using CustomProgressBar
               CustomProgressBar(
-                value: 0.48,
+                value: controller.periodProgressFactor,
                 height: 10,
                 progressColor: AppColors.accentOrange,
                 trackColor: AppColors.lightInputBackground,
@@ -341,7 +389,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                           ),
                         ),
                         TextSpan(
-                          text: '10.10.2026',
+                          text: controller.periodStartText,
                           style: AppTypography.r13.copyWith(
                             fontWeight: FontWeight.w500,
                             color: theme.colorScheme.onSurface,
@@ -360,7 +408,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                           ),
                         ),
                         TextSpan(
-                          text: '10.11.2026',
+                          text: controller.periodNextText,
                           style: AppTypography.r13.copyWith(
                             fontWeight: FontWeight.w500,
                             color: theme.colorScheme.onSurface,
@@ -385,7 +433,6 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
             ),
             child: Row(
               children: [
-                // Change Plan button
                 CustomPrimaryButton(
                   text: 'Change Plan',
                   height: 44,
@@ -406,7 +453,6 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                   },
                 ),
                 const SizedBox(width: 12),
-                // Download Latest Invoice button
                 CustomOutlinedButton(
                   text: 'Download Latest Invoice',
                   height: 44,
@@ -414,50 +460,117 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                   borderColor: theme.colorScheme.outline,
                   backgroundColor: theme.colorScheme.surface,
                   foregroundColor: theme.colorScheme.onSurface,
-                  onPressed: () =>
-                      controller.onViewInvoicesForItem(subscription),
+                  onPressed: () => controller.openInvoiceReceipt(context),
                 ),
                 const Spacer(),
-                // Cancel Subscription link
-                InkWell(
-                  onTap: () async {
-                    final confirmed = await CustomConfirmationModal.show(
-                      context: context,
-                      title: 'Cancel Subscription',
-                      message:
-                          'Are you sure you want to cancel the ${subscription.plan} subscription for ${subscription.customer} (${subscription.id})?',
-                      confirmText: 'Yes, Cancel',
-                      cancelText: 'Keep Subscription',
-                      isDestructive: true,
-                      iconData: LucideIcons.alertTriangle,
-                    );
-                    if (confirmed == true) {
-                      controller.onCancelSubscriptionForItem(subscription);
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 10,
-                    ),
-                    child: Text(
-                      'Cancel Subscription',
-                      style: AppTypography.r13.copyWith(
-                        color: AppColors.dangerText,
-                        fontWeight: FontWeight.w500,
-                        decoration: TextDecoration.underline,
-                        decorationColor: AppColors.dangerText,
+                if (subscription.status == 'Cancelled' ||
+                    subscription.cancelAtPeriodEnd)
+                  CustomTextButton(
+                    text: 'Reactivate Subscription',
+                    onPressed: () async {
+                      final confirmed = await CustomConfirmationModal.show(
+                        context: context,
+                        title: 'Reactivate Subscription',
+                        message:
+                            'Restore auto-renewal for ${subscription.customer} (${subscription.id})?',
+                        confirmText: 'Reactivate',
+                        cancelText: 'Cancel',
+                        iconData: LucideIcons.refreshCw,
+                      );
+                      if (confirmed == true) {
+                        controller.onReactivateSubscription(subscription);
+                      }
+                    },
+                    foregroundColor: AppColors.successText,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    underline: true,
+                    fontWeight: FontWeight.w500,
+                  )
+                else if (!isCancelledOrExpired)
+                  InkWell(
+                    onTap: () async {
+                      final confirmed = await CustomConfirmationModal.show(
+                        context: context,
+                        title: 'Cancel Subscription',
+                        message:
+                            'Are you sure you want to cancel the ${subscription.plan} subscription for ${subscription.customer} (${subscription.id})?',
+                        confirmText: 'Yes, Cancel',
+                        cancelText: 'Keep Subscription',
+                        isDestructive: true,
+                        iconData: LucideIcons.alertTriangle,
+                      );
+                      if (confirmed == true) {
+                        controller.onCancelSubscriptionForItem(subscription);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
+                      child: Text(
+                        'Cancel Subscription',
+                        style: AppTypography.r13.copyWith(
+                          color: AppColors.dangerText,
+                          fontWeight: FontWeight.w500,
+                          decoration: TextDecoration.underline,
+                          decorationColor: AppColors.dangerText,
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildStatusBadge(String status) {
+    switch (status) {
+      case 'Active':
+      case 'Paid':
+        return CustomStatusBadge.success(
+          label: status,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        );
+      case 'Trialing':
+        return const CustomStatusBadge.info(
+          label: 'Trialing',
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        );
+      case 'Past Due':
+      case 'Failed':
+        return CustomStatusBadge.danger(
+          label: status,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        );
+      case 'Paused':
+      case 'Pending':
+      case 'Pending Payment':
+        return CustomStatusBadge.warning(
+          label: status,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        );
+      case 'Cancelled':
+        return const CustomStatusBadge(
+          label: 'Cancelled',
+          backgroundColor: AppColors.lightInputBackground,
+          textColor: AppColors.textSecondaryLight,
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        );
+      case 'Expired':
+        return const CustomStatusBadge(
+          label: 'Expired',
+          backgroundColor: AppColors.primaryCharcoal,
+          textColor: AppColors.lightSurface,
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        );
+      default:
+        return CustomStatusBadge.fromStatus(status);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -474,9 +587,6 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 3.1 Subscription Information Card
-  // ---------------------------------------------------------------------------
   Widget _buildSubscriptionInfoCard(
     BuildContext context,
     SubscriptionItem subscription,
@@ -536,7 +646,6 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
             );
           }
 
-          // Single column fallback for narrow containers
           final allItems = [...itemsLeft, ...itemsRight];
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -594,7 +703,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
     SubscriptionItem subscription,
   ) {
     final theme = Theme.of(context);
-    final mockInvoices = controller.invoices;
+    final invoiceRows = controller.invoices;
 
     return CustomPrimaryCard(
       title: 'Billing history',
@@ -619,6 +728,17 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
       child: CustomPaginatedTable(
         minTableWidth: 580.0,
         showFooter: false,
+        emptyState: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Center(
+            child: Text(
+              'No billing invoices generated for this subscription yet.',
+              style: AppTypography.r13.copyWith(
+                color: AppColors.textSecondaryLight,
+              ),
+            ),
+          ),
+        ),
         columns: const [
           CustomTableColumn(label: 'Invoice', flex: 14),
           CustomTableColumn(label: 'Date', flex: 10),
@@ -631,7 +751,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
             headerAlignment: TextAlign.right,
           ),
         ],
-        rows: mockInvoices.map((inv) {
+        rows: invoiceRows.map((inv) {
           return Container(
             constraints: const BoxConstraints(minHeight: 56),
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -674,13 +794,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                   flex: 10,
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: CustomStatusBadge.success(
-                      label: inv.status,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                    ),
+                    child: _buildStatusBadge(inv.status),
                   ),
                 ),
                 Expanded(
@@ -690,7 +804,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                     child: IconButton(
                       icon: const Icon(LucideIcons.download, size: 18),
                       color: theme.colorScheme.onSurface,
-                      tooltip: 'Download receipt',
+                      tooltip: 'View & download receipt',
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
                         minWidth: 44,
@@ -698,7 +812,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
                       ),
                       splashRadius: 22,
                       onPressed: () =>
-                          controller.onViewInvoicesForItem(subscription),
+                          controller.openInvoiceReceipt(context, record: inv),
                     ),
                   ),
                 ),
@@ -731,9 +845,6 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 4.1 Customer Card
-  // ---------------------------------------------------------------------------
   Widget _buildCustomerCard(
     BuildContext context,
     SubscriptionItem subscription,
@@ -849,14 +960,16 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Card ending 4242',
+                  controller.paymentMethodTitle,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTypography.r14.copyWith(
                     fontWeight: FontWeight.w500,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
                 Text(
-                  'Expires 08/28',
+                  controller.paymentMethodSubtitle,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTypography.r12.copyWith(
                     color: AppColors.textSecondaryLight,
                   ),
@@ -864,6 +977,7 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
               ],
             ),
           ),
+          const SizedBox(width: 8),
           CustomOutlinedButton(
             text: 'Update',
             height: 38,
@@ -871,23 +985,119 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
             backgroundColor: AppColors.lightInputBackground,
             borderColor: Colors.transparent,
             foregroundColor: theme.colorScheme.onSurface,
-            onPressed: () async {
-              final confirmed = await CustomConfirmationModal.show(
-                context: context,
-                title: 'Update Payment Method',
-                message:
-                    'Update the payment method on file for ${subscription.customer} (${subscription.id})?',
-                confirmText: 'Update Card',
-                cancelText: 'Cancel',
-                iconData: LucideIcons.creditCard,
-              );
-              if (confirmed == true) {
-                controller.onUpdatePaymentMethod(subscription);
-              }
-            },
+            onPressed: () => _openUpdatePaymentMethodModal(context, subscription),
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _openUpdatePaymentMethodModal(
+    BuildContext context,
+    SubscriptionItem subscription,
+  ) async {
+    controller.preparePaymentMethodForm();
+
+    await CustomModalWidget.show(
+      context: context,
+      builder: (modalContext, close) {
+        return Obx(
+          () => CustomModalWidget(
+            isOverlay: false,
+            onClose: close,
+            title: 'Update Payment Method',
+            subtitle:
+                'Save or update billing credentials for ${subscription.customer} (${subscription.id}).',
+            headerLeading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.lightInputBackground,
+                borderRadius: BorderRadius.circular(AppRadius.input),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(LucideIcons.creditCard, size: 18),
+            ),
+            footer: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                CustomOutlinedButton(
+                  text: 'Cancel',
+                  height: 42,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  onPressed: close,
+                ),
+                CustomPrimaryButton(
+                  text: 'Save Method',
+                  height: 42,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  isLoading: controller.isSavingPaymentMethod.value,
+                  onPressed: () async {
+                    final saved = await controller.submitPaymentMethodUpdate(
+                      subscription,
+                    );
+                    if (saved) close();
+                  },
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Payment Type',
+                  style: AppTypography.r12.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondaryLight,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: ['CARD', 'UPI', 'NETBANKING'].map((type) {
+                    final isSelected =
+                        controller.selectedPaymentMethodType.value == type;
+                    return ChoiceChip(
+                      label: Text(type),
+                      selected: isSelected,
+                      onSelected: (_) =>
+                          controller.selectedPaymentMethodType.value = type,
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  controller: controller.pmLabelController,
+                  label: 'Card or Account Label',
+                  hintText: 'e.g. Visa ending 4242 or HDFC UPI',
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomTextField(
+                        controller: controller.pmLast4Controller,
+                        label: 'Last 4 Digits (Optional)',
+                        hintText: '4242',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
+                        controller: controller.pmExpiryController,
+                        label: 'Expiry (Optional)',
+                        hintText: '08/28',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -912,18 +1122,28 @@ class SubscriptionDetailsView extends GetView<SubscriptionDetailsController> {
       backgroundColor: theme.colorScheme.surface,
       borderColor: theme.colorScheme.outline,
       borderRadius: BorderRadius.circular(AppRadius.card),
-      child: CustomTimelineWidget(
-        items: events.map((event) {
-          return CustomTimelineItem(
-            title: event.title,
-            description: event.text,
-            timestamp: event.date,
-            dotColor: event.dotColor,
-            dotBorderColor: event.ringColor,
-            hasLine: event.hasLine,
-          );
-        }).toList(),
-      ),
+      child: events.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                'No activity recorded for this subscription yet.',
+                style: AppTypography.r13.copyWith(
+                  color: AppColors.textSecondaryLight,
+                ),
+              ),
+            )
+          : CustomTimelineWidget(
+              items: events.map((event) {
+                return CustomTimelineItem(
+                  title: event.title,
+                  description: event.text,
+                  timestamp: event.date,
+                  dotColor: event.dotColor,
+                  dotBorderColor: event.ringColor,
+                  hasLine: event.hasLine,
+                );
+              }).toList(),
+            ),
     );
   }
 }

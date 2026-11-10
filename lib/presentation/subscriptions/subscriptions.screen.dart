@@ -709,12 +709,12 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           label: 'Issue Refund',
         ),
         const CustomMoreActionItem.divider(),
-        if (item.status == 'Active' ||
-            item.status == 'Trialing' ||
-            isPaused)
+        if (item.status == 'Active' || item.status == 'Trialing' || isPaused)
           CustomMoreActionItem(
             value: 'pause_resume',
-            iconData: isPaused ? LucideIcons.playCircle : LucideIcons.pauseCircle,
+            iconData: isPaused
+                ? LucideIcons.playCircle
+                : LucideIcons.pauseCircle,
             label: isPaused ? 'Resume Subscription' : 'Pause Subscription',
           ),
         if (isCancelledOrPendingCancel)
@@ -788,9 +788,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           message: isPausing
               ? 'Are you sure you want to pause recurring billing for ${item.customer} (${item.id})? Automatic renewals will be suspended.'
               : 'Resume recurring billing and automated renewals for ${item.customer} (${item.id})?',
-          confirmText: isPausing
-              ? 'Pause Subscription'
-              : 'Resume Subscription',
+          confirmText: isPausing ? 'Pause Subscription' : 'Resume Subscription',
           cancelText: 'Cancel',
           iconData: isPausing
               ? LucideIcons.pauseCircle
@@ -918,10 +916,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
 
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              countText,
-              paginationControls,
-            ],
+            children: [countText, paginationControls],
           );
         },
       ),
