@@ -1,4 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
+import 'package:subsyra/data/models/auth/user_model.dart';
 
 part 'plans_dto.g.dart';
 
@@ -80,6 +81,7 @@ class SubscriptionDto {
     this.updatedAt,
     this.plan,
     this.pendingPlan,
+    this.user,
   });
 
   factory SubscriptionDto.fromJson(Map<String, dynamic> json) =>
@@ -145,6 +147,8 @@ class SubscriptionDto {
 
   @JsonKey(name: 'pending_plan')
   final PlanPricingDto? pendingPlan;
+
+  final UserModel? user;
 }
 
 /// Data Transfer Object representing the calculated proration preview for a plan switch.

@@ -87,6 +87,9 @@ SubscriptionDto _$SubscriptionDtoFromJson(Map<String, dynamic> json) =>
           : PlanPricingDto.fromJson(
               json['pending_plan'] as Map<String, dynamic>,
             ),
+      user: json['user'] == null
+          ? null
+          : UserModel.fromJson(json['user'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$SubscriptionDtoToJson(SubscriptionDto instance) =>
@@ -112,6 +115,7 @@ Map<String, dynamic> _$SubscriptionDtoToJson(SubscriptionDto instance) =>
       'updated_at': instance.updatedAt?.toIso8601String(),
       'plan': instance.plan,
       'pending_plan': instance.pendingPlan,
+      'user': instance.user?.toJson(),
     };
 
 ProrationPreviewDto _$ProrationPreviewDtoFromJson(Map<String, dynamic> json) =>

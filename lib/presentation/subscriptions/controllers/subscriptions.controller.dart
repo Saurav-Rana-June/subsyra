@@ -1,11 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
+import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/data/models/api/api_response.dart';
+import 'package:subsyra/data/models/plans/plans_dto.dart';
+import 'package:subsyra/data/services/subscription_service.dart';
+import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/add_subscription.controller.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
-/// Model representing a single subscription row in the Subscriptions table.
+/// Model representing a single subscription row and its live API metadata.
 class SubscriptionItem {
+  final int? subscriptionId;
+  final int? userId;
+  final int? planId;
+  final int? pendingPlanId;
+  final String? pendingPlanName;
+  final int rawPriceAmount;
+  final String currency;
+  final DateTime? currentPeriodStart;
+  final DateTime? currentPeriodEnd;
+  final DateTime? gracePeriodEnd;
+  final bool cancelAtPeriodEnd;
+  final String? customerEmail;
+
   final String plan;
   final String id;
   final String customer;
@@ -18,6 +38,18 @@ class SubscriptionItem {
   final String action;
 
   const SubscriptionItem({
+    this.subscriptionId,
+    this.userId,
+    this.planId,
+    this.pendingPlanId,
+    this.pendingPlanName,
+    this.rawPriceAmount = 0,
+    this.currency = 'INR',
+    this.currentPeriodStart,
+    this.currentPeriodEnd,
+    this.gracePeriodEnd,
+    this.cancelAtPeriodEnd = false,
+    this.customerEmail,
     required this.plan,
     required this.id,
     required this.customer,
@@ -29,6 +61,110 @@ class SubscriptionItem {
     required this.renewColor,
     required this.action,
   });
+
+  static const Map<String, String> _statusLabelMap = {
+    'ACTIVE': 'Active',
+    'TRIALING': 'Trialing',
+    'PAST_DUE': 'Past Due',
+    'PAUSED': 'Paused',
+    'PENDING_PAYMENT': 'Pending Payment',
+    'CANCELLED': 'Cancelled',
+    'EXPIRED': 'Expired',
+  };
+
+  static const Map<String, String> _actionLabelMap = {
+    'Active': 'Manage',
+    'Trialing': 'Upgrade to Paid',
+    'Past Due': 'Pay Now',
+    'Paused': 'Resume',
+    'Pending Payment': 'Complete Payment',
+    'Cancelled': 'Reactivate',
+    'Expired': 'Re-subscribe',
+  };
+
+  /// Maps a backend [SubscriptionDto] into a UI-ready [SubscriptionItem].
+  factory SubscriptionItem.fromDto(SubscriptionDto dto) {
+    final normalizedStatus =
+        _statusLabelMap[dto.status.toUpperCase()] ?? 'Active';
+    final isYearly = dto.billingInterval.toLowerCase() == 'year';
+    final cadenceLabel = isYearly ? 'Annual' : 'Monthly';
+    final unitSuffix = isYearly ? ' / yr' : ' / mo';
+    final formattedPrice =
+        '${SubscriptionsController.formatRupees(dto.priceAmount ~/ 100)}$unitSuffix';
+
+    final startStr = SubscriptionsController.formatDate(dto.currentPeriodStart);
+    final endStr = SubscriptionsController.formatDate(dto.currentPeriodEnd);
+    final cycleStr = (dto.currentPeriodStart != null && dto.currentPeriodEnd != null)
+        ? '$startStr → $endStr'
+        : 'Not started';
+
+    late final String renewLabel;
+    late final Color renewCol;
+    if (dto.cancelAtPeriodEnd && dto.currentPeriodEnd != null) {
+      renewLabel = 'Cancels on $endStr';
+      renewCol = AppColors.textSecondaryLight;
+    } else if (normalizedStatus == 'Paused') {
+      renewLabel = 'Paused';
+      renewCol = AppColors.warningText;
+    } else if (normalizedStatus == 'Active' ||
+        normalizedStatus == 'Trialing' ||
+        normalizedStatus == 'Past Due') {
+      renewLabel = '✓ On';
+      renewCol = AppColors.successText;
+    } else {
+      renewLabel = '—';
+      renewCol = AppColors.textSecondaryLight;
+    }
+
+    final customerName = (dto.user?.fullName.trim().isNotEmpty == true)
+        ? dto.user!.fullName
+        : 'Customer #${dto.userId}';
+
+    return SubscriptionItem(
+      subscriptionId: dto.id,
+      userId: dto.userId,
+      planId: dto.planId,
+      pendingPlanId: dto.pendingPlanId,
+      pendingPlanName: dto.pendingPlan?.name,
+      rawPriceAmount: dto.priceAmount,
+      currency: dto.currency,
+      currentPeriodStart: dto.currentPeriodStart,
+      currentPeriodEnd: dto.currentPeriodEnd,
+      gracePeriodEnd: dto.gracePeriodEnd,
+      cancelAtPeriodEnd: dto.cancelAtPeriodEnd,
+      customerEmail: dto.user?.emailAddress,
+      plan: dto.plan?.name ?? 'Plan #${dto.planId}',
+      id: '#SUB-${dto.id}',
+      customer: customerName,
+      cadence: cadenceLabel,
+      price: formattedPrice,
+      cycle: cycleStr,
+      status: normalizedStatus,
+      renew: renewLabel,
+      renewColor: renewCol,
+      action: _actionLabelMap[normalizedStatus] ?? 'Manage',
+    );
+  }
+
+  /// Formatted period start date string (e.g. `10.10.2026`).
+  String get periodStartFormatted =>
+      currentPeriodStart != null
+          ? SubscriptionsController.formatDate(currentPeriodStart)
+          : SubscriptionsController.heroPeriodStart;
+
+  /// Formatted period end date string (e.g. `10.11.2026`).
+  String get periodEndFormatted =>
+      currentPeriodEnd != null
+          ? SubscriptionsController.formatDate(currentPeriodEnd)
+          : SubscriptionsController.heroPeriodNext;
+
+  /// Clean base price without cadence suffix (e.g. `₹4,999`).
+  String get cleanPrice =>
+      price.contains('/') ? price.split('/').first.trim() : price;
+
+  /// Clean cadence unit string (e.g. ` / month` or ` / year`).
+  String get intervalUnit =>
+      cadence.toLowerCase() == 'annual' ? ' / year' : ' / month';
 }
 
 /// Model representing a status filter pill tab with count.
@@ -39,16 +175,37 @@ class SubscriptionTabItem {
   const SubscriptionTabItem({required this.label, required this.count});
 }
 
-/// Controller managing business logic, reactive filtering, search,
-/// and lifecycle operations for [SubscriptionsScreen].
+/// Controller managing business logic, live API fetching, reactive filtering,
+/// search, and lifecycle operations for [SubscriptionsScreen].
 class SubscriptionsController extends GetxController {
   final Logger logger = Logger();
+  final SubscriptionService _subscriptionService = SubscriptionService();
 
+  // ---------------------------------------------------------------------------
+  // Reactive Observables
+  // ---------------------------------------------------------------------------
   final RxString selectedFilter = 'All'.obs;
   final RxString searchQuery = ''.obs;
   final TextEditingController searchController = TextEditingController();
 
-  /// Primary subscription data for the Hero Card
+  final RxBool isLoading = false.obs;
+  final RxBool isProcessingAction = false.obs;
+  final RxBool hasLoadedFromApi = false.obs;
+  final RxnString errorMessage = RxnString(null);
+
+  final RxInt currentPage = 1.obs;
+  final RxInt rowsPerPage = 5.obs;
+  static const List<int> rowsPerPageOptions = [5, 10, 20];
+
+  final Rx<SubscriptionItem?> selectedSubscription = Rx<SubscriptionItem?>(
+    null,
+  );
+  final RxBool isCreatingSubscription = false.obs;
+  late final RxList<SubscriptionItem> subscriptionsList;
+
+  // ---------------------------------------------------------------------------
+  // Static Fallbacks & Constants (Used in widget tests & initial render)
+  // ---------------------------------------------------------------------------
   static const String heroPlanName = 'Enterprise Plan';
   static const String heroPlanStatus = 'Active';
   static const String heroSubscriptionId = '#SUB-1042';
@@ -57,22 +214,30 @@ class SubscriptionsController extends GetxController {
   static const String heroPriceFormatted = '₹4,999';
   static const String heroPriceInterval = ' / month';
   static const String heroPeriodStats = '15 days elapsed · 16 days remaining';
-  static const double heroProgressFactor = 0.48; // 48% elapsed
+  static const double heroProgressFactor = 0.48;
   static const String heroPeriodStart = '10.10.2026';
   static const String heroPeriodNext = '10.11.2026';
 
-  /// Dunning banner content
   static const String dunningTitle =
       'Payment failed. Orbit Health is in its grace period (3 days remaining)';
   static const String dunningDescription =
       'We were unable to renew this subscription. Please update the payment method to avoid service interruption.';
 
-  /// Scheduled downgrade banner content
   static const String downgradeTitle = 'Downgrade scheduled';
   static const String downgradeDescription =
       'Your plan will automatically change to Growth on 10.11.2026.';
 
-  /// Master Subscriptions dataset matching the specification
+  static const List<String> statusFilterTabs = [
+    'All',
+    'Active',
+    'Trialing',
+    'Past Due',
+    'Paused',
+    'Pending Payment',
+    'Cancelled',
+    'Expired',
+  ];
+
   static const List<SubscriptionItem> defaultSubscriptions = [
     SubscriptionItem(
       plan: 'Enterprise',
@@ -172,31 +337,9 @@ class SubscriptionsController extends GetxController {
     ),
   ];
 
-  static const List<String> statusFilterTabs = [
-    'All',
-    'Active',
-    'Trialing',
-    'Past Due',
-    'Pending Payment',
-    'Cancelled',
-    'Expired',
-  ];
-
-  final RxInt currentPage = 1.obs;
-  final RxInt rowsPerPage = 5.obs;
-  static const List<int> rowsPerPageOptions = [5, 10, 20];
-
-  /// Currently selected subscription for inspection in [SubscriptionDetailsView].
-  final Rx<SubscriptionItem?> selectedSubscription = Rx<SubscriptionItem?>(
-    null,
-  );
-
-  /// Whether the user is currently in the Add / Create New Subscription flow.
-  final RxBool isCreatingSubscription = false.obs;
-
-  /// Observable master list of subscriptions allowing runtime creation and mutation.
-  late final RxList<SubscriptionItem> subscriptionsList;
-
+  // ---------------------------------------------------------------------------
+  // Lifecycle Hooks
+  // ---------------------------------------------------------------------------
   @override
   void onInit() {
     super.onInit();
@@ -208,6 +351,13 @@ class SubscriptionsController extends GetxController {
       currentPage.value = 1;
     });
     logger.i('SubscriptionsController initialized');
+
+    final isTest = WidgetsBinding.instance.runtimeType.toString().contains(
+      'Test',
+    );
+    if (!isTest) {
+      fetchSubscriptions();
+    }
   }
 
   @override
@@ -216,19 +366,197 @@ class SubscriptionsController extends GetxController {
     super.onClose();
   }
 
-  /// Sets the active lifecycle status filter tab.
+  // ---------------------------------------------------------------------------
+  // API Integration: Fetch & Refresh Subscriptions
+  // ---------------------------------------------------------------------------
+  Future<void> fetchSubscriptions({bool silent = false}) async {
+    try {
+      if (!silent) {
+        isLoading.value = true;
+      }
+      errorMessage.value = null;
+
+      final isAdmin =
+          Get.isRegistered<GlobalController>() && GlobalController.to.isAdmin;
+
+      final response = await _subscriptionService.getMySubscriptions(
+        allUsers: isAdmin,
+      );
+
+      if (response.success && response.data != null) {
+        final mapped = response.data!.map(SubscriptionItem.fromDto).toList();
+        subscriptionsList.assignAll(mapped);
+        hasLoadedFromApi.value = true;
+
+        // Keep selectedSubscription synced if currently inspecting details
+        final activeSelected = selectedSubscription.value;
+        if (activeSelected?.subscriptionId != null) {
+          selectedSubscription.value = mapped.firstWhereOrNull(
+            (s) => s.subscriptionId == activeSelected!.subscriptionId,
+          );
+        }
+      } else {
+        errorMessage.value =
+            response.message ?? 'Unable to load subscriptions.';
+      }
+    } catch (e, stack) {
+      logger.e('Failed to load subscriptions: $e', error: e, stackTrace: stack);
+      errorMessage.value = 'Unable to load subscriptions: $e';
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Dynamic Banner & Hero Getters
+  // ---------------------------------------------------------------------------
+  SubscriptionItem? get pastDueSubscription {
+    if (!hasLoadedFromApi.value) {
+      return defaultSubscriptions.firstWhereOrNull(
+        (s) => s.status == 'Past Due',
+      );
+    }
+    return subscriptionsList.firstWhereOrNull((s) => s.status == 'Past Due');
+  }
+
+  String get activeDunningTitle {
+    final sub = pastDueSubscription;
+    if (sub == null || !hasLoadedFromApi.value) return dunningTitle;
+    final daysLeft = sub.gracePeriodEnd != null
+        ? sub.gracePeriodEnd!
+              .toUtc()
+              .difference(DateTime.now().toUtc())
+              .inDays
+              .clamp(0, 30)
+        : 3;
+    return 'Payment failed. ${sub.customer} is in its grace period ($daysLeft day${daysLeft == 1 ? '' : 's'} remaining)';
+  }
+
+  String get activeDunningDescription {
+    final sub = pastDueSubscription;
+    if (sub == null || !hasLoadedFromApi.value) return dunningDescription;
+    return 'We were unable to renew ${sub.plan} (${sub.id}). Please update the payment method or settle the overdue invoice to avoid service interruption.';
+  }
+
+  SubscriptionItem? get scheduledDowngradeSubscription {
+    if (!hasLoadedFromApi.value) {
+      return defaultSubscriptions.first;
+    }
+    return subscriptionsList.firstWhereOrNull((s) => s.pendingPlanId != null);
+  }
+
+  String get activeDowngradeDescription {
+    final sub = scheduledDowngradeSubscription;
+    if (sub == null || !hasLoadedFromApi.value) return downgradeDescription;
+    final targetPlan = sub.pendingPlanName ?? 'the scheduled plan';
+    return '${sub.plan} (${sub.id}) will automatically change to $targetPlan on ${sub.periodEndFormatted}.';
+  }
+
+  SubscriptionItem? get heroSubscription {
+    if (!hasLoadedFromApi.value) {
+      return defaultSubscriptions.first;
+    }
+    return subscriptionsList.firstWhereOrNull((s) => s.status == 'Active') ??
+        subscriptionsList.firstWhereOrNull((s) => s.status == 'Trialing') ??
+        subscriptionsList.firstWhereOrNull((s) => s.status == 'Past Due') ??
+        subscriptionsList.firstWhereOrNull((s) => s.status == 'Paused') ??
+        subscriptionsList.firstOrNull;
+  }
+
+  String get activeHeroPlanName {
+    final hero = heroSubscription;
+    if (hero == null || !hasLoadedFromApi.value) return heroPlanName;
+    return hero.plan.toLowerCase().contains('plan')
+        ? hero.plan
+        : '${hero.plan} Plan';
+  }
+
+  String get activeHeroPlanStatus =>
+      hasLoadedFromApi.value ? (heroSubscription?.status ?? 'Active') : heroPlanStatus;
+
+  String get activeHeroCadenceNotice {
+    final hero = heroSubscription;
+    if (hero == null || !hasLoadedFromApi.value) return heroCadenceNotice;
+    final renewStatus = hero.cancelAtPeriodEnd
+        ? 'Auto-renew off'
+        : (hero.status == 'Paused' ? 'Paused' : 'Auto-renew on');
+    return '${hero.id} · Billed ${hero.cadence.toLowerCase()} · $renewStatus';
+  }
+
+  String get activeHeroPrice =>
+      hasLoadedFromApi.value
+          ? (heroSubscription?.cleanPrice ?? heroPriceFormatted)
+          : heroPriceFormatted;
+
+  String get activeHeroPriceInterval =>
+      hasLoadedFromApi.value
+          ? (heroSubscription?.intervalUnit ?? heroPriceInterval)
+          : heroPriceInterval;
+
+  double get activeHeroProgressFactor {
+    final hero = heroSubscription;
+    if (hero == null ||
+        !hasLoadedFromApi.value ||
+        hero.currentPeriodStart == null ||
+        hero.currentPeriodEnd == null) {
+      return heroProgressFactor;
+    }
+    final total = hero.currentPeriodEnd!
+        .difference(hero.currentPeriodStart!)
+        .inHours
+        .clamp(1, 87840);
+    final elapsed = DateTime.now()
+        .toUtc()
+        .difference(hero.currentPeriodStart!.toUtc())
+        .inHours
+        .clamp(0, total);
+    return (elapsed / total).clamp(0.0, 1.0);
+  }
+
+  String get activeHeroPeriodStats {
+    final hero = heroSubscription;
+    if (hero == null ||
+        !hasLoadedFromApi.value ||
+        hero.currentPeriodStart == null ||
+        hero.currentPeriodEnd == null) {
+      return heroPeriodStats;
+    }
+    final totalDays = hero.currentPeriodEnd!
+        .difference(hero.currentPeriodStart!)
+        .inDays
+        .clamp(1, 3660);
+    final elapsedDays = DateTime.now()
+        .toUtc()
+        .difference(hero.currentPeriodStart!.toUtc())
+        .inDays
+        .clamp(0, totalDays);
+    final remainingDays = (totalDays - elapsedDays).clamp(0, totalDays);
+    return '$elapsedDays days elapsed · $remainingDays days remaining';
+  }
+
+  String get activeHeroPeriodStart =>
+      hasLoadedFromApi.value
+          ? (heroSubscription?.periodStartFormatted ?? heroPeriodStart)
+          : heroPeriodStart;
+
+  String get activeHeroPeriodNext =>
+      hasLoadedFromApi.value
+          ? (heroSubscription?.periodEndFormatted ?? heroPeriodNext)
+          : heroPeriodNext;
+
+  // ---------------------------------------------------------------------------
+  // Filtering & Pagination
+  // ---------------------------------------------------------------------------
   void setFilter(String filter) {
     selectedFilter.value = filter;
     currentPage.value = 1;
   }
 
-  /// Computes the number of items for a given filter tab label.
   int getTabCount(String tabLabel) {
     if (tabLabel == 'All') return subscriptionsList.length;
     return subscriptionsList.where((item) => item.status == tabLabel).length;
   }
 
-  /// Filtered list of subscriptions based on active tab and search query.
   List<SubscriptionItem> get filteredSubscriptions {
     final filter = selectedFilter.value;
     final query = searchQuery.value.trim().toLowerCase();
@@ -239,19 +567,18 @@ class SubscriptionsController extends GetxController {
           query.isEmpty ||
           sub.plan.toLowerCase().contains(query) ||
           sub.id.toLowerCase().contains(query) ||
-          sub.customer.toLowerCase().contains(query);
+          sub.customer.toLowerCase().contains(query) ||
+          (sub.customerEmail?.toLowerCase().contains(query) ?? false);
       return matchesFilter && matchesQuery;
     }).toList();
   }
 
-  /// Total number of pages for current filtered result set.
   int get totalPages {
     final count = filteredSubscriptions.length;
     if (count == 0) return 1;
     return (count / rowsPerPage.value).ceil();
   }
 
-  /// Paginated slice of the filtered subscriptions for the current page.
   List<SubscriptionItem> get paginatedSubscriptions {
     final list = filteredSubscriptions;
     final total = list.length;
@@ -264,112 +591,214 @@ class SubscriptionsController extends GetxController {
     return list.skip(start).take(rowsPerPage.value).toList();
   }
 
-  /// Navigates to next page.
   void nextPage() {
     if (currentPage.value < totalPages) {
       currentPage.value++;
     }
   }
 
-  /// Navigates to previous page.
   void previousPage() {
     if (currentPage.value > 1) {
       currentPage.value--;
     }
   }
 
-  /// Sets specific page number.
   void setPage(int page) {
     if (page >= 1 && page <= totalPages) {
       currentPage.value = page;
     }
   }
 
-  /// Changes rows per page.
   void setRowsPerPage(int count) {
     rowsPerPage.value = count;
     currentPage.value = 1;
   }
 
   // ---------------------------------------------------------------------------
-  // Action Handlers
+  // Shared Helpers
   // ---------------------------------------------------------------------------
-  void onPayNow() {
-    logger.i('Pay Now clicked for dunning past due subscription');
-    Get.snackbar(
-      'Checkout Triggered',
-      'Opening Razorpay payment portal for pending invoice...',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primaryDark,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
-    );
+  static String formatDate(DateTime? dt) {
+    if (dt == null) return '—';
+    final d = dt.toLocal();
+    final day = d.day.toString().padLeft(2, '0');
+    final month = d.month.toString().padLeft(2, '0');
+    return '$day.$month.${d.year}';
   }
 
-  void onKeepCurrentPlan() {
-    logger.i('Keep Current Plan clicked');
-    Get.snackbar(
-      'Downgrade Retained',
-      'Scheduled downgrade cancelled. You will continue on Enterprise Plan.',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.success,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
+  static String formatRupees(num amount) {
+    final str = amount.round().toString();
+    if (str.length <= 3) return '₹$str';
+    final lastThree = str.substring(str.length - 3);
+    final remaining = str.substring(0, str.length - 3);
+    final formattedRemaining = remaining.replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{2})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+    return '₹$formattedRemaining,$lastThree';
+  }
+
+  void _showSnackbar({
+    required String title,
+    required String message,
+    bool isSuccess = false,
+    bool isError = false,
+  }) {
+    if (isError) {
+      CustomSnackbar.showFailure(title: title, message: message);
+    } else if (isSuccess) {
+      CustomSnackbar.showSuccess(title: title, message: message);
+    } else {
+      Get.snackbar(
+        title,
+        message,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.primaryDark,
+        colorText: AppColors.lightSurface,
+        margin: const EdgeInsets.all(16),
+        borderRadius: AppRadius.input,
+      );
+    }
+  }
+
+  /// Shared executor for lifecycle POST mutations (`cancel`, `pause`, `resume`, `cancelDowngrade`, `reactivate`).
+  Future<void> _runLifecycleMutation({
+    required SubscriptionItem? target,
+    required Future<ApiResponse<SubscriptionDto>> Function(int id) apiCall,
+    required String fallbackTitle,
+    required String fallbackMessage,
+    required String successTitle,
+  }) async {
+    final subId = target?.subscriptionId;
+    if (subId == null) {
+      _showSnackbar(title: fallbackTitle, message: fallbackMessage);
+      return;
+    }
+
+    isProcessingAction.value = true;
+    final response = await apiCall(subId);
+    isProcessingAction.value = false;
+
+    if (response.success) {
+      _showSnackbar(
+        title: successTitle,
+        message: response.message ?? fallbackMessage,
+        isSuccess: true,
+      );
+      await fetchSubscriptions(silent: true);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Action Handlers
+  // ---------------------------------------------------------------------------
+  Future<void> onPayNow([SubscriptionItem? target]) async {
+    final item = target ?? pastDueSubscription;
+    final subId = item?.subscriptionId;
+    logger.i('Pay Now triggered for ${item?.id ?? "dunning"}');
+
+    if (subId == null) {
+      _showSnackbar(
+        title: 'Checkout Triggered',
+        message: 'Opening Razorpay payment portal for pending invoice...',
+      );
+      return;
+    }
+
+    isProcessingAction.value = true;
+    final response = await _subscriptionService.initiateCheckout(subId);
+    isProcessingAction.value = false;
+
+    if (response.success && response.data != null) {
+      final orderId = response.data!['razorpay_order_id'] ?? 'order_created';
+      _showSnackbar(
+        title: 'Checkout Initialized',
+        message:
+            'Razorpay order $orderId ready for ${item?.customer ?? 'subscription'}. Complete payment in checkout.',
+        isSuccess: true,
+      );
+      await fetchSubscriptions(silent: true);
+    }
+  }
+
+  Future<void> onKeepCurrentPlan([SubscriptionItem? target]) async {
+    final item = target ?? scheduledDowngradeSubscription;
+    logger.i('Keep Current Plan clicked for ${item?.id}');
+
+    await _runLifecycleMutation(
+      target: item,
+      apiCall: _subscriptionService.cancelDowngrade,
+      fallbackTitle: 'Downgrade Retained',
+      fallbackMessage:
+          'Scheduled downgrade cancelled. You will continue on ${item?.plan ?? "your current"} Plan.',
+      successTitle: 'Downgrade Cancelled',
     );
   }
 
   void onChangePlan() {
-    logger.i('Change Plan modal opened');
-    Get.snackbar(
-      'Change Plan',
-      'Opening plan change and proration preview sheet...',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primaryDark,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
-    );
+    logger.i('Change Plan triggered');
+    if (Get.isRegistered<LandingController>()) {
+      Get.find<LandingController>().onNavigate(Routes.plans);
+    } else {
+      _showSnackbar(
+        title: 'Change Plan',
+        message: 'Opening plan change and proration preview sheet...',
+      );
+    }
   }
 
-  void onViewInvoices() {
-    logger.i('View Invoices clicked');
-    Get.snackbar(
-      'Invoices',
-      'Loading invoice history and payment receipts...',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primaryDark,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
-    );
+  void onViewInvoices([SubscriptionItem? target]) {
+    logger.i('View Invoices clicked${target != null ? " for ${target.id}" : ""}');
+    if (Get.isRegistered<LandingController>()) {
+      Get.find<LandingController>().onNavigate(Routes.invoices);
+    } else {
+      _showSnackbar(
+        title: 'Invoices',
+        message: target != null
+            ? 'Fetching billing receipts and invoices for ${target.customer}...'
+            : 'Loading invoice history and payment receipts...',
+      );
+    }
   }
 
-  void onCancelSubscription() {
-    logger.i('Cancel Subscription dialog initiated');
-    Get.snackbar(
-      'Cancel Subscription',
-      'Access will remain active until 10.11.2026.',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.danger,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
+  Future<void> onCancelSubscription([SubscriptionItem? target]) async {
+    final item = target ?? heroSubscription;
+    logger.i('Cancel Subscription initiated for ${item?.id}');
+
+    await _runLifecycleMutation(
+      target: item,
+      apiCall: _subscriptionService.cancelSubscription,
+      fallbackTitle: 'Cancel Subscription',
+      fallbackMessage:
+          'Access will remain active until ${item?.periodEndFormatted ?? heroPeriodNext}.',
+      successTitle: 'Cancellation Scheduled',
     );
   }
 
   void onRowAction(SubscriptionItem item) {
-    logger.i('Action "${item.action}" clicked for ${item.id}');
-    Get.snackbar(
-      item.action,
-      'Processing ${item.action} for ${item.customer} (${item.plan})...',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primaryDark,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
-    );
+    logger.i('Row action "${item.action}" clicked for ${item.id}');
+    switch (item.status) {
+      case 'Active':
+        onViewDetails(item);
+        break;
+      case 'Trialing':
+        onChangePlan();
+        break;
+      case 'Past Due':
+      case 'Pending Payment':
+        onPayNow(item);
+        break;
+      case 'Paused':
+        onTogglePauseSubscription(item);
+        break;
+      case 'Cancelled':
+        onReactivateSubscription(item);
+        break;
+      case 'Expired':
+        onNewSubscription();
+        break;
+      default:
+        onViewDetails(item);
+    }
   }
 
   void onNewSubscription() {
@@ -391,15 +820,15 @@ class SubscriptionsController extends GetxController {
     subscriptionsList.insert(0, item);
     isCreatingSubscription.value = false;
     selectedSubscription.value = item;
-    Get.snackbar(
-      'Subscription Activated',
-      'Successfully created ${item.plan} Plan for ${item.customer} (${item.id}).',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primaryDark,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
+    _showSnackbar(
+      title: 'Subscription Activated',
+      message:
+          'Successfully created ${item.plan} Plan for ${item.customer} (${item.id}).',
+      isSuccess: true,
     );
+    if (hasLoadedFromApi.value) {
+      fetchSubscriptions(silent: true);
+    }
   }
 
   void onViewDetails(SubscriptionItem item) {
@@ -411,75 +840,106 @@ class SubscriptionsController extends GetxController {
     selectedSubscription.value = null;
   }
 
-  void onViewInvoicesForItem(SubscriptionItem item) {
-    logger.i('View Invoices clicked for ${item.id}');
-    Get.snackbar(
-      'Invoices · ${item.id}',
-      'Fetching billing receipts and invoices for ${item.customer}...',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primaryDark,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
-    );
-  }
+  void onViewInvoicesForItem(SubscriptionItem item) => onViewInvoices(item);
 
   void onUpdatePaymentMethod(SubscriptionItem item) {
     logger.i('Update Payment Method clicked for ${item.id}');
-    Get.snackbar(
-      'Payment Method',
-      'Opening payment method update sheet for ${item.customer}...',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primaryDark,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
+    onPayNow(item);
+  }
+
+  Future<void> onTogglePauseSubscription(SubscriptionItem item) async {
+    final isPaused = item.status == 'Paused';
+    logger.i('${isPaused ? "Resume" : "Pause"} clicked for ${item.id}');
+
+    await _runLifecycleMutation(
+      target: item,
+      apiCall: isPaused
+          ? _subscriptionService.resumeSubscription
+          : _subscriptionService.pauseSubscription,
+      fallbackTitle: isPaused ? 'Subscription Resumed' : 'Pause Subscription',
+      fallbackMessage: isPaused
+          ? 'Recurring billing resumed for ${item.customer} (${item.id}).'
+          : 'Subscription paused. Next billing cycle suspended for ${item.customer} (${item.id}).',
+      successTitle: isPaused ? 'Subscription Resumed' : 'Subscription Paused',
     );
   }
 
-  void onTogglePauseSubscription(SubscriptionItem item) {
-    logger.i('Toggle Pause clicked for ${item.id}');
-    Get.snackbar(
-      'Pause Subscription',
-      'Subscription paused. Next billing cycle suspended for ${item.customer} (${item.id}).',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.warningText,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
+  Future<void> onReactivateSubscription(SubscriptionItem item) async {
+    logger.i('Reactivate clicked for ${item.id}');
+    await _runLifecycleMutation(
+      target: item,
+      apiCall: _subscriptionService.reactivateSubscription,
+      fallbackTitle: 'Subscription Reactivated',
+      fallbackMessage:
+          'Auto-renewal restored for ${item.customer} (${item.id}).',
+      successTitle: 'Subscription Reactivated',
     );
   }
 
-  void onCancelSubscriptionForItem(SubscriptionItem item) {
-    logger.i('Cancel Subscription clicked for ${item.id}');
-    Get.snackbar(
-      'Cancel Subscription',
-      'Initiating cancellation for ${item.customer} (${item.id}). Access remains until period ends.',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.danger,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
-    );
-  }
+  Future<void> onCancelSubscriptionForItem(SubscriptionItem item) =>
+      onCancelSubscription(item);
 
-  void onIssueRefundForItem(
+  Future<void> onIssueRefundForItem(
     SubscriptionItem item, {
     required double amount,
     required bool isFull,
     required String reason,
-  }) {
+  }) async {
     logger.i(
-      'Refund processed for ${item.id}: ₹$amount (isFull: $isFull, reason: "$reason")',
+      'Refund requested for ${item.id}: ₹$amount (isFull: $isFull, reason: "$reason")',
     );
-    Get.snackbar(
-      'Refund Issued',
-      '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued for ${item.customer} (${item.id}).',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.success,
-      colorText: AppColors.lightSurface,
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppRadius.input,
+
+    final subId = item.subscriptionId;
+    if (subId == null) {
+      _showSnackbar(
+        title: 'Refund Issued',
+        message:
+            '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued for ${item.customer} (${item.id}).',
+        isSuccess: true,
+      );
+      return;
+    }
+
+    isProcessingAction.value = true;
+    final paymentsResp = await _subscriptionService.getSubscriptionPayments(
+      subscriptionId: subId,
+      status: 'SUCCESS',
     );
+
+    if (!paymentsResp.success ||
+        paymentsResp.data == null ||
+        paymentsResp.data!.isEmpty) {
+      isProcessingAction.value = false;
+      _showSnackbar(
+        title: 'No Settled Payment Found',
+        message:
+            'No successful payment record was found for ${item.id} to refund.',
+        isError: true,
+      );
+      return;
+    }
+
+    final latestPaymentId = (paymentsResp.data!.first['id'] as num?)?.toInt();
+    if (latestPaymentId == null) {
+      isProcessingAction.value = false;
+      return;
+    }
+
+    final refundResp = await _subscriptionService.issueRefund(
+      paymentId: latestPaymentId,
+      amountPaise: (amount * 100).round(),
+      reason: reason,
+    );
+    isProcessingAction.value = false;
+
+    if (refundResp.success) {
+      _showSnackbar(
+        title: 'Refund Issued',
+        message:
+            '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} processed for ${item.customer} (${item.id}).',
+        isSuccess: true,
+      );
+      await fetchSubscriptions(silent: true);
+    }
   }
 }

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:subsyra/data/enums/user_role.enum.dart';
+import 'package:subsyra/data/models/auth/user_model.dart';
+import 'package:subsyra/data/models/plans/plans_dto.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
 import 'package:subsyra/presentation/subscriptions/subscriptions.screen.dart';
@@ -24,14 +27,14 @@ void main() {
   Widget buildTestApp() {
     return GetMaterialApp(
       theme: AppTheme.lightTheme,
-      home: const Scaffold(
-        body: SubscriptionsScreen(),
-      ),
+      home: const Scaffold(body: SubscriptionsScreen()),
     );
   }
 
   group('SubscriptionsScreen Widget Tests', () {
-    testWidgets('Renders all primary sections matching design template', (tester) async {
+    testWidgets('Renders all primary sections and paginated rows', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 1300);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -42,12 +45,18 @@ void main() {
 
       // 1. Dunning banner
       expect(find.text(SubscriptionsController.dunningTitle), findsOneWidget);
-      expect(find.text(SubscriptionsController.dunningDescription), findsOneWidget);
-      expect(find.text('Pay Now'), findsNWidgets(2)); // in dunning banner & table row
+      expect(
+        find.text(SubscriptionsController.dunningDescription),
+        findsOneWidget,
+      );
+      expect(find.text('Pay Now'), findsNWidgets(2));
 
       // 2. Downgrade banner
       expect(find.text(SubscriptionsController.downgradeTitle), findsOneWidget);
-      expect(find.text(SubscriptionsController.downgradeDescription), findsOneWidget);
+      expect(
+        find.text(SubscriptionsController.downgradeDescription),
+        findsOneWidget,
+      );
       expect(find.text('Keep Current Plan'), findsOneWidget);
 
       // 3. Hero Card
@@ -55,16 +64,20 @@ void main() {
       expect(find.text('₹4,999'), findsOneWidget);
       expect(find.text(' / month'), findsOneWidget);
       expect(find.text('Billing period'), findsOneWidget);
-      expect(find.text('15 days elapsed · 16 days remaining'), findsOneWidget);
+      expect(
+        find.text('15 days elapsed · 16 days remaining'),
+        findsOneWidget,
+      );
       expect(find.text('Change Plan'), findsOneWidget);
       expect(find.text('View Invoices'), findsOneWidget);
       expect(find.text('Cancel Subscription'), findsOneWidget);
 
-      // 4. Filter tabs with initial counts
+      // 4. Filter tabs
       expect(find.text('All'), findsOneWidget);
       expect(find.text('Active'), findsWidgets);
       expect(find.text('Trialing'), findsWidgets);
       expect(find.text('Past Due'), findsWidgets);
+      expect(find.text('Paused'), findsWidgets);
       expect(find.text('Pending Payment'), findsWidgets);
       expect(find.text('Cancelled'), findsWidgets);
       expect(find.text('Expired'), findsWidgets);
@@ -72,22 +85,30 @@ void main() {
       // 5. Search field
       expect(find.text('Search plan, customer or ID'), findsOneWidget);
 
-      // 6. Data table rows
+      // 6. Page 1 Data table rows (5 per page)
       expect(find.text('Northwind Labs'), findsOneWidget);
       expect(find.text('#SUB-1042'), findsWidgets);
       expect(find.text('Acme Studio'), findsOneWidget);
-      expect(find.text('Orbit Health'), findsOneWidget);
       expect(find.text('Brightloop Co.'), findsOneWidget);
+      expect(find.text('Orbit Health'), findsOneWidget);
       expect(find.text('Pinecrest Retail'), findsOneWidget);
+      expect(find.text('Lumen Media'), findsNothing);
+
+      // 7. Footer
+      expect(find.text('Showing 1–5 of 8 subscriptions'), findsOneWidget);
+
+      // 8. Navigate to Page 2
+      controller.nextPage();
+      await tester.pumpAndSettle();
       expect(find.text('Lumen Media'), findsOneWidget);
       expect(find.text('Vantage Cloud'), findsOneWidget);
       expect(find.text('Kestrel Analytics'), findsOneWidget);
-
-      // 7. Footer
-      expect(find.text('Showing 8 of 8 subscriptions'), findsOneWidget);
+      expect(find.text('Showing 6–8 of 8 subscriptions'), findsOneWidget);
     });
 
-    testWidgets('Status tab filter filters table rows dynamically', (tester) async {
+    testWidgets('Status tab filter filters table rows dynamically', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 1300);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -106,7 +127,7 @@ void main() {
       expect(controller.filteredSubscriptions.length, 1);
       expect(find.text('Brightloop Co.'), findsOneWidget);
       expect(find.text('Northwind Labs'), findsNothing);
-      expect(find.text('Showing 1 of 8 subscriptions'), findsOneWidget);
+      expect(find.text('Showing 1–1 of 1 subscriptions'), findsOneWidget);
 
       // Filter by All to reset
       final allTab = find.widgetWithText(InkWell, 'All');
@@ -115,10 +136,12 @@ void main() {
 
       expect(controller.selectedFilter.value, 'All');
       expect(controller.filteredSubscriptions.length, 8);
-      expect(find.text('Showing 8 of 8 subscriptions'), findsOneWidget);
+      expect(find.text('Showing 1–5 of 8 subscriptions'), findsOneWidget);
     });
 
-    testWidgets('Search input filters table rows by customer, plan or ID', (tester) async {
+    testWidgets('Search input filters table rows by customer, plan or ID', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 1300);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -136,7 +159,7 @@ void main() {
       expect(controller.filteredSubscriptions.length, 1);
       expect(find.text('Orbit Health'), findsOneWidget);
       expect(find.text('Northwind Labs'), findsNothing);
-      expect(find.text('Showing 1 of 8 subscriptions'), findsOneWidget);
+      expect(find.text('Showing 1–1 of 1 subscriptions'), findsOneWidget);
 
       // Empty query shows empty state when nothing matches
       await tester.enterText(searchInput, 'NonExistentPlan');
@@ -144,10 +167,12 @@ void main() {
 
       expect(controller.filteredSubscriptions.length, 0);
       expect(find.text('No subscriptions match your filters.'), findsOneWidget);
-      expect(find.text('Showing 0 of 8 subscriptions'), findsOneWidget);
+      expect(find.text('No subscriptions'), findsOneWidget);
     });
 
-    testWidgets('Action buttons trigger controller callbacks without exception', (tester) async {
+    testWidgets('Action buttons open modals and trigger callbacks cleanly', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 1300);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -156,30 +181,95 @@ void main() {
       await tester.pumpWidget(buildTestApp());
       await tester.pumpAndSettle();
 
-      // Tap Pay Now banner button
-      final payNowBanner = find.widgetWithText(ElevatedButton, 'Pay Now');
-      await tester.tap(payNowBanner);
-      await tester.pump(const Duration(seconds: 4));
+      // Tap Pay Now banner button & dismiss confirmation modal
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Pay Now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Proceed to Payment'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
 
-      // Tap Keep Current Plan
-      final keepCurrentPlan = find.text('Keep Current Plan');
-      await tester.tap(keepCurrentPlan);
-      await tester.pump(const Duration(seconds: 4));
+      // Tap Keep Current Plan & dismiss confirmation modal
+      await tester.tap(find.text('Keep Current Plan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dismiss'), findsOneWidget);
+      await tester.tap(find.text('Dismiss'));
+      await tester.pumpAndSettle();
 
-      // Tap Change Plan
-      final changePlan = find.text('Change Plan');
-      await tester.tap(changePlan);
-      await tester.pump(const Duration(seconds: 4));
+      // Tap Change Plan & dismiss confirmation modal
+      await tester.tap(find.text('Change Plan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Change Subscription Plan'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
 
       // Tap View Invoices
-      final viewInvoices = find.text('View Invoices');
-      await tester.tap(viewInvoices);
+      await tester.tap(find.text('View Invoices'));
       await tester.pump(const Duration(seconds: 4));
 
-      // Tap Cancel Subscription
-      final cancelSubscription = find.text('Cancel Subscription');
-      await tester.tap(cancelSubscription);
-      await tester.pump(const Duration(seconds: 4));
+      // Tap Cancel Subscription & dismiss modal
+      await tester.tap(find.text('Cancel Subscription'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep Subscription'), findsOneWidget);
+      await tester.tap(find.text('Keep Subscription'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Dynamic API DTO mapping and conditional banners update UI', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 1300);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(buildTestApp());
+      await tester.pumpAndSettle();
+
+      final now = DateTime.now().toUtc();
+      final dto = SubscriptionDto(
+        id: 201,
+        userId: 5,
+        planId: 2,
+        status: 'PAUSED',
+        priceAmount: 249900,
+        billingInterval: 'month',
+        currentPeriodStart: now.subtract(const Duration(days: 10)),
+        currentPeriodEnd: now.add(const Duration(days: 20)),
+        plan: const PlanPricingDto(
+          id: 2,
+          name: 'Growth',
+          priceAmount: 249900,
+          billingInterval: 'month',
+        ),
+        user: UserModel(
+          id: 5,
+          fullName: 'Maya Lin',
+          emailAddress: 'maya@lin.io',
+          mobileNumber: '9876543210',
+          role: UserRole.customer,
+        ),
+      );
+
+      final mappedItem = SubscriptionItem.fromDto(dto);
+      expect(mappedItem.id, '#SUB-201');
+      expect(mappedItem.customer, 'Maya Lin');
+      expect(mappedItem.plan, 'Growth');
+      expect(mappedItem.status, 'Paused');
+      expect(mappedItem.price, '₹2,499 / mo');
+      expect(mappedItem.action, 'Resume');
+
+      controller.subscriptionsList.assignAll([mappedItem]);
+      controller.hasLoadedFromApi.value = true;
+      await tester.pumpAndSettle();
+
+      // Banners should auto-hide since there is no Past Due or pending downgrade
+      expect(find.text('Keep Current Plan'), findsNothing);
+      expect(find.text('Pay Now'), findsNothing);
+
+      // Hero & table should reflect live Paused Growth subscription
+      expect(find.text('Growth Plan'), findsOneWidget);
+      expect(find.text('Maya Lin'), findsOneWidget);
+      expect(find.text('Resume'), findsOneWidget);
     });
   });
 }

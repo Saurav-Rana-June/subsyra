@@ -320,36 +320,39 @@ class CustomConfirmationModal extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              // Action Buttons Row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (showCancelButton) ...[
-                    CustomOutlinedButton(
-                      text: cancelText,
+              // Action Buttons (Wrap prevents horizontal overflow on narrow viewports or long labels)
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    if (showCancelButton)
+                      CustomOutlinedButton(
+                        text: cancelText,
+                        onPressed:
+                            onCancel ?? () => Navigator.of(context).pop(false),
+                        height: 42,
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        fontSize: 13,
+                      ),
+                    CustomPrimaryButton(
+                      text: confirmText,
                       onPressed:
-                          onCancel ?? () => Navigator.of(context).pop(false),
+                          onConfirm ?? () => Navigator.of(context).pop(true),
                       height: 42,
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       fontSize: 13,
+                      backgroundColor: isDestructive
+                          ? AppColors.danger
+                          : (confirmButtonColor ?? theme.colorScheme.primary),
+                      foregroundColor:
+                          confirmButtonTextColor ?? AppColors.lightSurface,
+                      isLoading: isLoading,
                     ),
-                    const SizedBox(width: 12),
                   ],
-                  CustomPrimaryButton(
-                    text: confirmText,
-                    onPressed:
-                        onConfirm ?? () => Navigator.of(context).pop(true),
-                    height: 42,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    fontSize: 13,
-                    backgroundColor: isDestructive
-                        ? AppColors.danger
-                        : (confirmButtonColor ?? theme.colorScheme.primary),
-                    foregroundColor:
-                        confirmButtonTextColor ?? AppColors.lightSurface,
-                    isLoading: isLoading,
-                  ),
-                ],
+                ),
               ),
             ],
           ),

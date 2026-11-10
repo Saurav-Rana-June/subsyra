@@ -12,9 +12,9 @@ import 'package:subsyra/presentation/widgets/widgets.dart';
 /// Implements the subscription lifecycle specifications:
 /// - Prominent past-due dunning grace period alert banner
 /// - Scheduled plan downgrade notice banner
-/// - Primary subscription hero card with billing period progress bar
+/// - Primary subscription hero card with dynamic billing period progress bar
 /// - Reactive lifecycle status filter tabs with real-time counts
-/// - Subscriptions data table with search, badges, and inline actions.
+/// - Subscriptions data table with search, badges, and inline lifecycle actions.
 ///
 /// Follows Clean Architecture and the screen clean code rule:
 /// contains purely declarative UI broken into focused, reusable helper methods.
@@ -45,27 +45,63 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           );
         }
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 16,
-            vertical: isDesktop ? 24 : 16,
+        if (controller.isLoading.value && !controller.hasLoadedFromApi.value) {
+          return SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: isDesktop ? 32 : 16,
+              vertical: isDesktop ? 24 : 16,
+            ),
+            child: CustomSubscriptionSummaryLoader(
+              isDesktop: isDesktop,
+              rowCount: 6,
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: () => controller.fetchSubscriptions(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.symmetric(
+              horizontal: isDesktop ? 32 : 16,
+              vertical: isDesktop ? 24 : 16,
+            ),
+            child: _buildBody(context, isDesktop: isDesktop),
           ),
-          child: _buildBody(context, isDesktop: isDesktop),
         );
       }),
     );
   }
 
   Widget _buildBody(BuildContext context, {required bool isDesktop}) {
+    final pastDue = controller.pastDueSubscription;
+    final downgradeSub = controller.scheduledDowngradeSubscription;
+    final hero = controller.heroSubscription;
+    final errorMsg = controller.errorMessage.value;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildDunningBanner(context),
-        const SizedBox(height: 16),
-        _buildDowngradeBanner(context),
-        const SizedBox(height: 16),
-        _buildHeroCard(context, isDesktop: isDesktop),
-        const SizedBox(height: 24),
+        if (controller.isProcessingAction.value) ...[
+          const LinearProgressIndicator(minHeight: 2),
+          const SizedBox(height: 12),
+        ],
+        if (errorMsg != null && controller.subscriptionsList.isEmpty) ...[
+          _buildErrorBanner(context, errorMsg),
+          const SizedBox(height: 16),
+        ],
+        if (pastDue != null) ...[
+          _buildDunningBanner(context, pastDue),
+          const SizedBox(height: 16),
+        ],
+        if (downgradeSub != null) ...[
+          _buildDowngradeBanner(context, downgradeSub),
+          const SizedBox(height: 16),
+        ],
+        if (hero != null) ...[
+          _buildHeroCard(context, hero, isDesktop: isDesktop),
+          const SizedBox(height: 24),
+        ],
         _buildFilterBar(context, isDesktop: isDesktop),
         const SizedBox(height: 16),
         _buildSubscriptionsTable(context, isDesktop: isDesktop),
@@ -74,14 +110,27 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
   }
 
   // ---------------------------------------------------------------------------
-  // 1. Dynamic Alert Banners
+  // 1. Dynamic Alert & Error Banners
   // ---------------------------------------------------------------------------
 
-  /// High-priority Dunning alert banner rendered when an account is in PAST_DUE status.
-  Widget _buildDunningBanner(BuildContext context) {
+  Widget _buildErrorBanner(BuildContext context, String message) {
     return CustomInfoBanner.danger(
-      title: SubscriptionsController.dunningTitle,
-      description: SubscriptionsController.dunningDescription,
+      title: 'Failed to sync subscriptions',
+      description: message,
+      action: CustomOutlinedButton(
+        text: 'Retry',
+        onPressed: () => controller.fetchSubscriptions(),
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+      ),
+    );
+  }
+
+  /// High-priority Dunning alert banner rendered when a subscription is in PAST_DUE status.
+  Widget _buildDunningBanner(BuildContext context, SubscriptionItem pastDue) {
+    return CustomInfoBanner.danger(
+      title: controller.activeDunningTitle,
+      description: controller.activeDunningDescription,
       action: CustomPrimaryButton(
         text: 'Pay Now',
         onPressed: () async {
@@ -89,13 +138,13 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             context: context,
             title: 'Proceed to Payment',
             message:
-                'You will be redirected to the secure payment portal to settle the overdue invoice for Orbit Health.',
+                'You will be redirected to the secure payment portal to settle the overdue invoice for ${pastDue.customer}.',
             confirmText: 'Pay Now',
             cancelText: 'Cancel',
             iconData: LucideIcons.creditCard,
           );
           if (confirmed == true) {
-            controller.onPayNow();
+            controller.onPayNow(pastDue);
           }
         },
         backgroundColor: AppColors.primaryDark,
@@ -107,10 +156,13 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
   }
 
   /// Informational banner notifying subscriber of a scheduled plan downgrade.
-  Widget _buildDowngradeBanner(BuildContext context) {
+  Widget _buildDowngradeBanner(
+    BuildContext context,
+    SubscriptionItem downgradeSub,
+  ) {
     return CustomInfoBanner.info(
       title: SubscriptionsController.downgradeTitle,
-      description: SubscriptionsController.downgradeDescription,
+      description: controller.activeDowngradeDescription,
       action: CustomOutlinedButton(
         text: 'Keep Current Plan',
         onPressed: () async {
@@ -118,13 +170,13 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             context: context,
             title: 'Keep Current Plan',
             message:
-                'Are you sure you want to cancel the scheduled downgrade and remain on the Enterprise Plan?',
+                'Are you sure you want to cancel the scheduled downgrade and remain on the ${downgradeSub.plan} Plan?',
             confirmText: 'Keep Plan',
             cancelText: 'Dismiss',
             iconData: LucideIcons.shieldCheck,
           );
           if (confirmed == true) {
-            controller.onKeepCurrentPlan();
+            controller.onKeepCurrentPlan(downgradeSub);
           }
         },
         borderColor: AppColors.lightBorder,
@@ -138,7 +190,11 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
   // 2. Primary Active Subscription Hero Card
   // ---------------------------------------------------------------------------
 
-  Widget _buildHeroCard(BuildContext context, {required bool isDesktop}) {
+  Widget _buildHeroCard(
+    BuildContext context,
+    SubscriptionItem hero, {
+    required bool isDesktop,
+  }) {
     return CustomPrimaryCard(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -148,7 +204,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           const SizedBox(height: 24),
           _buildHeroProgress(context),
           const SizedBox(height: 20),
-          _buildHeroActions(context, isDesktop: isDesktop),
+          _buildHeroActions(context, hero, isDesktop: isDesktop),
         ],
       ),
     );
@@ -187,7 +243,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
                       children: [
                         Flexible(
                           child: Text(
-                            SubscriptionsController.heroPlanName,
+                            controller.activeHeroPlanName,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.h3.copyWith(
                               fontSize: AppScale.font(22),
@@ -197,14 +253,12 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const CustomStatusBadge.success(
-                          label: SubscriptionsController.heroPlanStatus,
-                        ),
+                        _buildItemStatusBadge(controller.activeHeroPlanStatus),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      SubscriptionsController.heroCadenceNotice,
+                      controller.activeHeroCadenceNotice,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.r13.copyWith(
                         color: AppColors.textSecondaryLight,
@@ -224,7 +278,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           textBaseline: TextBaseline.alphabetic,
           children: [
             Text(
-              SubscriptionsController.heroPriceFormatted,
+              controller.activeHeroPrice,
               style: AppTypography.h1.copyWith(
                 fontSize: AppScale.font(32),
                 fontWeight: FontWeight.w600,
@@ -232,7 +286,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
               ),
             ),
             Text(
-              SubscriptionsController.heroPriceInterval,
+              controller.activeHeroPriceInterval,
               style: AppTypography.r14.copyWith(
                 color: AppColors.textSecondaryLight,
               ),
@@ -259,7 +313,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
               ),
             ),
             Text(
-              SubscriptionsController.heroPeriodStats,
+              controller.activeHeroPeriodStats,
               style: AppTypography.r12.copyWith(
                 color: AppColors.textSecondaryLight,
               ),
@@ -269,8 +323,8 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         const SizedBox(height: 10),
 
         // Progress Track
-        const CustomProgressBar(
-          value: SubscriptionsController.heroProgressFactor,
+        CustomProgressBar(
+          value: controller.activeHeroProgressFactor,
           height: 10,
         ),
         const SizedBox(height: 10),
@@ -287,7 +341,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
                 ),
                 children: [
                   TextSpan(
-                    text: SubscriptionsController.heroPeriodStart,
+                    text: controller.activeHeroPeriodStart,
                     style: TextStyle(
                       fontWeight: FontWeight.w500,
                       color: theme.colorScheme.onSurface,
@@ -304,7 +358,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
                 ),
                 children: [
                   TextSpan(
-                    text: SubscriptionsController.heroPeriodNext,
+                    text: controller.activeHeroPeriodNext,
                     style: TextStyle(
                       fontWeight: FontWeight.w500,
                       color: theme.colorScheme.onSurface,
@@ -319,8 +373,17 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     );
   }
 
-  Widget _buildHeroActions(BuildContext context, {required bool isDesktop}) {
+  Widget _buildHeroActions(
+    BuildContext context,
+    SubscriptionItem hero, {
+    required bool isDesktop,
+  }) {
     final theme = Theme.of(context);
+    final isAlreadyCancelledOrExpired =
+        hero.status == 'Cancelled' ||
+        hero.status == 'Expired' ||
+        hero.cancelAtPeriodEnd;
+
     return Container(
       padding: const EdgeInsets.only(top: 20),
       decoration: BoxDecoration(
@@ -351,38 +414,37 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 20),
           ),
-
           const SizedBox(width: 12),
           CustomOutlinedButton(
             text: 'View Invoices',
-            onPressed: controller.onViewInvoices,
+            onPressed: () => controller.onViewInvoices(hero),
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 20),
           ),
-
           const Spacer(),
-          CustomTextButton(
-            text: 'Cancel Subscription',
-            onPressed: () async {
-              final confirmed = await CustomConfirmationModal.show(
-                context: context,
-                title: 'Cancel Subscription',
-                message:
-                    'Are you sure you want to cancel your Enterprise Plan? Your access will remain active until the end of your billing cycle on 10.11.2026.',
-                confirmText: 'Yes, Cancel',
-                cancelText: 'Keep Subscription',
-                isDestructive: true,
-                iconData: LucideIcons.alertTriangle,
-              );
-              if (confirmed == true) {
-                controller.onCancelSubscription();
-              }
-            },
-            foregroundColor: AppColors.dangerText,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            underline: true,
-            fontWeight: FontWeight.w500,
-          ),
+          if (!isAlreadyCancelledOrExpired)
+            CustomTextButton(
+              text: 'Cancel Subscription',
+              onPressed: () async {
+                final confirmed = await CustomConfirmationModal.show(
+                  context: context,
+                  title: 'Cancel Subscription',
+                  message:
+                      'Are you sure you want to cancel your ${controller.activeHeroPlanName}? Your access will remain active until the end of your billing cycle on ${controller.activeHeroPeriodNext}.',
+                  confirmText: 'Yes, Cancel',
+                  cancelText: 'Keep Subscription',
+                  isDestructive: true,
+                  iconData: LucideIcons.alertTriangle,
+                );
+                if (confirmed == true) {
+                  controller.onCancelSubscription(hero);
+                }
+              },
+              foregroundColor: AppColors.dangerText,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              underline: true,
+              fontWeight: FontWeight.w500,
+            ),
         ],
       ),
     );
@@ -620,88 +682,11 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
 
   Widget _buildRowActionsMenu(BuildContext context, SubscriptionItem item) {
     final isPaused = item.status == 'Paused';
+    final isCancelledOrPendingCancel =
+        item.status == 'Cancelled' || item.cancelAtPeriodEnd;
 
     return CustomMoreActionButton<String>(
-      onSelected: (action) async {
-        switch (action) {
-          case 'details':
-            controller.onViewDetails(item);
-            break;
-          case 'invoices':
-            controller.onViewInvoicesForItem(item);
-            break;
-          case 'payment_method':
-            final confirmed = await CustomConfirmationModal.show(
-              context: context,
-              title: 'Update Payment Method',
-              message:
-                  'Update the default credit card or payment credentials for ${item.customer} (${item.id})?',
-              confirmText: 'Proceed to Update',
-              cancelText: 'Cancel',
-              iconData: LucideIcons.creditCard,
-            );
-            if (confirmed == true) {
-              controller.onUpdatePaymentMethod(item);
-            }
-            break;
-          case 'refund':
-            final parsedAmount =
-                double.tryParse(
-                  item.price.replaceAll(RegExp(r'[^0-9.]'), ''),
-                ) ??
-                4999.00;
-            final result = await IssueRefundModalWidget.show(
-              context: context,
-              paymentId: 'pay_${item.id.toLowerCase()}',
-              paymentMethod: 'Credit Card (ending 4242)',
-              amount: parsedAmount,
-            );
-            if (result != null) {
-              controller.onIssueRefundForItem(
-                item,
-                amount: result.amount,
-                isFull: result.isFull,
-                reason: result.reason,
-              );
-            }
-            break;
-          case 'pause_resume':
-            final isPausing = item.status != 'Paused';
-            final confirmed = await CustomConfirmationModal.show(
-              context: context,
-              title: isPausing ? 'Pause Subscription' : 'Resume Subscription',
-              message: isPausing
-                  ? 'Are you sure you want to pause recurring billing for ${item.customer} (${item.id})? Automatic renewals will be suspended.'
-                  : 'Resume recurring billing and automated renewals for ${item.customer} (${item.id})?',
-              confirmText: isPausing
-                  ? 'Pause Subscription'
-                  : 'Resume Subscription',
-              cancelText: 'Cancel',
-              iconData: isPausing
-                  ? LucideIcons.pauseCircle
-                  : LucideIcons.playCircle,
-            );
-            if (confirmed == true) {
-              controller.onTogglePauseSubscription(item);
-            }
-            break;
-          case 'cancel':
-            final confirmed = await CustomConfirmationModal.show(
-              context: context,
-              title: 'Cancel Subscription',
-              message:
-                  'Are you sure you want to cancel the ${item.plan} plan for ${item.customer} (${item.id})? Access will remain active until the period ends.',
-              confirmText: 'Yes, Cancel',
-              cancelText: 'Keep Subscription',
-              isDestructive: true,
-              iconData: LucideIcons.trash2,
-            );
-            if (confirmed == true) {
-              controller.onCancelSubscriptionForItem(item);
-            }
-            break;
-        }
-      },
+      onSelected: (action) => _handleRowMenuAction(context, action, item),
       items: [
         const CustomMoreActionItem(
           value: 'details',
@@ -724,19 +709,127 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           label: 'Issue Refund',
         ),
         const CustomMoreActionItem.divider(),
-        CustomMoreActionItem(
-          value: 'pause_resume',
-          iconData: isPaused ? LucideIcons.playCircle : LucideIcons.pauseCircle,
-          label: isPaused ? 'Resume Subscription' : 'Pause Subscription',
-        ),
-        const CustomMoreActionItem(
-          value: 'cancel',
-          iconData: LucideIcons.trash2,
-          label: 'Cancel Subscription',
-          isDestructive: true,
-        ),
+        if (item.status == 'Active' ||
+            item.status == 'Trialing' ||
+            isPaused)
+          CustomMoreActionItem(
+            value: 'pause_resume',
+            iconData: isPaused ? LucideIcons.playCircle : LucideIcons.pauseCircle,
+            label: isPaused ? 'Resume Subscription' : 'Pause Subscription',
+          ),
+        if (isCancelledOrPendingCancel)
+          const CustomMoreActionItem(
+            value: 'reactivate',
+            iconData: LucideIcons.refreshCw,
+            label: 'Reactivate Subscription',
+          )
+        else
+          const CustomMoreActionItem(
+            value: 'cancel',
+            iconData: LucideIcons.trash2,
+            label: 'Cancel Subscription',
+            isDestructive: true,
+          ),
       ],
     );
+  }
+
+  Future<void> _handleRowMenuAction(
+    BuildContext context,
+    String action,
+    SubscriptionItem item,
+  ) async {
+    switch (action) {
+      case 'details':
+        controller.onViewDetails(item);
+        break;
+      case 'invoices':
+        controller.onViewInvoicesForItem(item);
+        break;
+      case 'payment_method':
+        final confirmed = await CustomConfirmationModal.show(
+          context: context,
+          title: 'Update Payment Method',
+          message:
+              'Update the default credit card or payment credentials for ${item.customer} (${item.id})?',
+          confirmText: 'Proceed to Update',
+          cancelText: 'Cancel',
+          iconData: LucideIcons.creditCard,
+        );
+        if (confirmed == true) {
+          controller.onUpdatePaymentMethod(item);
+        }
+        break;
+      case 'refund':
+        final parsedAmount = item.rawPriceAmount > 0
+            ? item.rawPriceAmount / 100.0
+            : (double.tryParse(item.price.replaceAll(RegExp(r'[^0-9.]'), '')) ??
+                  4999.00);
+        final result = await IssueRefundModalWidget.show(
+          context: context,
+          paymentId: 'pay_${item.id.toLowerCase()}',
+          paymentMethod: 'Razorpay Payment',
+          amount: parsedAmount,
+        );
+        if (result != null) {
+          controller.onIssueRefundForItem(
+            item,
+            amount: result.amount,
+            isFull: result.isFull,
+            reason: result.reason,
+          );
+        }
+        break;
+      case 'pause_resume':
+        final isPausing = item.status != 'Paused';
+        final confirmed = await CustomConfirmationModal.show(
+          context: context,
+          title: isPausing ? 'Pause Subscription' : 'Resume Subscription',
+          message: isPausing
+              ? 'Are you sure you want to pause recurring billing for ${item.customer} (${item.id})? Automatic renewals will be suspended.'
+              : 'Resume recurring billing and automated renewals for ${item.customer} (${item.id})?',
+          confirmText: isPausing
+              ? 'Pause Subscription'
+              : 'Resume Subscription',
+          cancelText: 'Cancel',
+          iconData: isPausing
+              ? LucideIcons.pauseCircle
+              : LucideIcons.playCircle,
+        );
+        if (confirmed == true) {
+          controller.onTogglePauseSubscription(item);
+        }
+        break;
+      case 'reactivate':
+        final confirmed = await CustomConfirmationModal.show(
+          context: context,
+          title: 'Reactivate Subscription',
+          message:
+              'Restore auto-renewal for ${item.customer} (${item.id}) on the ${item.plan} plan?',
+          confirmText: 'Reactivate',
+          cancelText: 'Cancel',
+          iconData: LucideIcons.refreshCw,
+        );
+        if (confirmed == true) {
+          controller.onReactivateSubscription(item);
+        }
+        break;
+      case 'cancel':
+        final confirmed = await CustomConfirmationModal.show(
+          context: context,
+          title: 'Cancel Subscription',
+          message:
+              'Are you sure you want to cancel the ${item.plan} plan for ${item.customer} (${item.id})? Access will remain active until the period ends.',
+          confirmText: 'Yes, Cancel',
+          cancelText: 'Keep Subscription',
+          isDestructive: true,
+          iconData: LucideIcons.trash2,
+        );
+        if (confirmed == true) {
+          controller.onCancelSubscriptionForItem(item);
+        }
+        break;
+    }
   }
 
   Widget _buildItemStatusBadge(String status) {
@@ -747,8 +840,9 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         return const CustomStatusBadge.info(label: 'Trialing');
       case 'Past Due':
         return const CustomStatusBadge.danger(label: 'Past Due');
+      case 'Paused':
       case 'Pending Payment':
-        return const CustomStatusBadge.warning(label: 'Pending Payment');
+        return CustomStatusBadge.warning(label: status);
       case 'Cancelled':
         return const CustomStatusBadge(
           label: 'Cancelled',
@@ -799,18 +893,20 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             onNextPage: currentPage < totalPages ? controller.nextPage : null,
           );
 
+          final countText = Text(
+            total == 0
+                ? 'No subscriptions'
+                : 'Showing $start–$end of $total subscriptions',
+            style: AppTypography.r12.copyWith(
+              color: AppColors.textSecondaryLight,
+            ),
+          );
+
           if (isCompact) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  total == 0
-                      ? 'No subscriptions'
-                      : 'Showing $start–$end of $total subscriptions',
-                  style: AppTypography.r12.copyWith(
-                    color: AppColors.textSecondaryLight,
-                  ),
-                ),
+                countText,
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerRight,
@@ -823,14 +919,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                total == 0
-                    ? 'No subscriptions'
-                    : 'Showing $start–$end of $total subscriptions',
-                style: AppTypography.r12.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
-              ),
+              countText,
               paginationControls,
             ],
           );

@@ -4,30 +4,67 @@ import 'package:subsyra/data/models/api/api_response.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
 import 'package:subsyra/data/services/base.service.dart';
 
-/// Service managing user subscriptions, lifecycle state changes, and proration transitions.
+/// Service managing user subscriptions, lifecycle transitions, proration, and billing actions.
 class SubscriptionService extends BaseService {
   final ApiClient _apiClient = ApiClient.instance;
 
-  /// Fetches all subscriptions for the authenticated customer via GET /api/subscription
-  Future<ApiResponse<List<SubscriptionDto>>> getMySubscriptions() async {
+  Map<String, dynamic> _asMap(dynamic data) =>
+      data is Map<String, dynamic> ? data : const <String, dynamic>{};
+
+  /// Shared helper for POST subscription lifecycle actions returning an updated [SubscriptionDto].
+  Future<ApiResponse<SubscriptionDto>> _postLifecycleAction({
+    required int subscriptionId,
+    required String actionPath,
+    required String errorMessage,
+    Map<String, dynamic>? body,
+  }) async {
     try {
-      final response = await _apiClient.dio.get('/subscription');
-
-      final Map<String, dynamic> rawData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : {};
-
-      final apiResponse = ApiResponse<List<SubscriptionDto>>.fromJson(
-        rawData,
-        (json) => (json as List<dynamic>? ?? [])
-            .map((e) => SubscriptionDto.fromJson(e as Map<String, dynamic>))
-            .toList(),
+      final response = await _apiClient.dio.post(
+        '/subscription/$subscriptionId/$actionPath',
+        data: body,
       );
 
-      return apiResponse;
+      return ApiResponse<SubscriptionDto>.fromJson(
+        _asMap(response.data),
+        (json) => SubscriptionDto.fromJson(_asMap(json)),
+      );
     } catch (e) {
-      handleError(e, defaultMessage: 'Failed to fetch user subscriptions');
+      handleError(e, defaultMessage: errorMessage);
+      return ApiResponse<SubscriptionDto>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
+
+  /// Fetches subscriptions via GET /api/subscription with optional filters.
+  Future<ApiResponse<List<SubscriptionDto>>> getMySubscriptions({
+    String? status,
+    String? search,
+    int? userId,
+    bool allUsers = false,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        if (userId != null) 'user_id': userId,
+        if (allUsers) 'all_users': true,
+      };
+
+      final response = await _apiClient.dio.get(
+        '/subscription',
+        queryParameters: queryParams.isEmpty ? null : queryParams,
+      );
+
+      return ApiResponse<List<SubscriptionDto>>.fromJson(
+        _asMap(response.data),
+        (json) => (json as List<dynamic>? ?? [])
+            .map((e) => SubscriptionDto.fromJson(_asMap(e)))
+            .toList(),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to fetch subscriptions');
       return ApiResponse<List<SubscriptionDto>>(
         success: false,
         message: e is DioException ? e.message : e.toString(),
@@ -35,7 +72,27 @@ class SubscriptionService extends BaseService {
     }
   }
 
-  /// Calculates proration math for plan switch via GET /api/subscription/{id}/preview-change
+  /// Fetches a single subscription by ID via GET /api/subscription/{id}.
+  Future<ApiResponse<SubscriptionDto>> getSubscriptionById(
+    int subscriptionId,
+  ) async {
+    try {
+      final response = await _apiClient.dio.get('/subscription/$subscriptionId');
+
+      return ApiResponse<SubscriptionDto>.fromJson(
+        _asMap(response.data),
+        (json) => SubscriptionDto.fromJson(_asMap(json)),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to fetch subscription details');
+      return ApiResponse<SubscriptionDto>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
+
+  /// Calculates proration math for plan switch via GET /api/subscription/{id}/preview-change.
   Future<ApiResponse<ProrationPreviewDto>> previewPlanChange({
     required int subscriptionId,
     required int newPlanId,
@@ -46,19 +103,10 @@ class SubscriptionService extends BaseService {
         queryParameters: {'new_plan_id': newPlanId},
       );
 
-      final Map<String, dynamic> rawData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : {};
-
-      final apiResponse = ApiResponse<ProrationPreviewDto>.fromJson(
-        rawData,
-        (json) => ProrationPreviewDto.fromJson(
-          (json as Map<String, dynamic>?) ?? {},
-        ),
+      return ApiResponse<ProrationPreviewDto>.fromJson(
+        _asMap(response.data),
+        (json) => ProrationPreviewDto.fromJson(_asMap(json)),
       );
-
-      return apiResponse;
     } catch (e) {
       handleError(e, defaultMessage: 'Failed to calculate proration preview');
       return ApiResponse<ProrationPreviewDto>(
@@ -68,7 +116,7 @@ class SubscriptionService extends BaseService {
     }
   }
 
-  /// Initiates plan change or scheduled downgrade via POST /api/subscription/{id}/change-plan
+  /// Initiates plan change or scheduled downgrade via POST /api/subscription/{id}/change-plan.
   Future<ApiResponse<Map<String, dynamic>>> changePlan({
     required int subscriptionId,
     required int newPlanId,
@@ -79,14 +127,9 @@ class SubscriptionService extends BaseService {
         data: {'new_plan_id': newPlanId},
       );
 
-      final Map<String, dynamic> rawData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : {};
-
       return ApiResponse<Map<String, dynamic>>.fromJson(
-        rawData,
-        (json) => (json as Map<String, dynamic>?) ?? {},
+        _asMap(response.data),
+        (json) => _asMap(json),
       );
     } catch (e) {
       handleError(e, defaultMessage: 'Failed to execute plan change');
@@ -97,7 +140,7 @@ class SubscriptionService extends BaseService {
     }
   }
 
-  /// Subscribes to a new plan via POST /api/subscription
+  /// Subscribes to a new plan via POST /api/subscription.
   Future<ApiResponse<SubscriptionDto>> createSubscription({
     required int planId,
   }) async {
@@ -107,19 +150,10 @@ class SubscriptionService extends BaseService {
         data: {'plan_id': planId},
       );
 
-      final Map<String, dynamic> rawData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : {};
-
-      final apiResponse = ApiResponse<SubscriptionDto>.fromJson(
-        rawData,
-        (json) => SubscriptionDto.fromJson(
-          (json as Map<String, dynamic>?) ?? {},
-        ),
+      return ApiResponse<SubscriptionDto>.fromJson(
+        _asMap(response.data),
+        (json) => SubscriptionDto.fromJson(_asMap(json)),
       );
-
-      return apiResponse;
     } catch (e) {
       handleError(e, defaultMessage: 'Failed to create subscription');
       return ApiResponse<SubscriptionDto>(
@@ -128,5 +162,124 @@ class SubscriptionService extends BaseService {
       );
     }
   }
-}
 
+  /// Cancels subscription (immediately if pending, or at period end if active).
+  Future<ApiResponse<SubscriptionDto>> cancelSubscription(
+    int subscriptionId,
+  ) => _postLifecycleAction(
+    subscriptionId: subscriptionId,
+    actionPath: 'cancel',
+    errorMessage: 'Failed to cancel subscription',
+  );
+
+  /// Temporarily pauses an active or trialing subscription.
+  Future<ApiResponse<SubscriptionDto>> pauseSubscription(int subscriptionId) =>
+      _postLifecycleAction(
+        subscriptionId: subscriptionId,
+        actionPath: 'pause',
+        errorMessage: 'Failed to pause subscription',
+      );
+
+  /// Resumes a paused subscription back to active status.
+  Future<ApiResponse<SubscriptionDto>> resumeSubscription(
+    int subscriptionId,
+  ) => _postLifecycleAction(
+    subscriptionId: subscriptionId,
+    actionPath: 'resume',
+    errorMessage: 'Failed to resume subscription',
+  );
+
+  /// Cancels a scheduled plan downgrade (resets pending_plan_id to null).
+  Future<ApiResponse<SubscriptionDto>> cancelDowngrade(int subscriptionId) =>
+      _postLifecycleAction(
+        subscriptionId: subscriptionId,
+        actionPath: 'cancel-downgrade',
+        errorMessage: 'Failed to cancel scheduled downgrade',
+      );
+
+  /// Reactivates a subscription pending end-of-period cancellation.
+  Future<ApiResponse<SubscriptionDto>> reactivateSubscription(
+    int subscriptionId,
+  ) => _postLifecycleAction(
+    subscriptionId: subscriptionId,
+    actionPath: 'reactivate',
+    errorMessage: 'Failed to reactivate subscription',
+  );
+
+  /// Initiates Razorpay payment checkout for pending or past-due subscriptions via POST /api/payments/checkout.
+  Future<ApiResponse<Map<String, dynamic>>> initiateCheckout(
+    int subscriptionId,
+  ) async {
+    try {
+      final response = await _apiClient.dio.post(
+        '/payments/checkout',
+        data: {'subscription_id': subscriptionId},
+      );
+
+      return ApiResponse<Map<String, dynamic>>.fromJson(
+        _asMap(response.data),
+        (json) => _asMap(json),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to initiate payment checkout');
+      return ApiResponse<Map<String, dynamic>>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
+
+  /// Fetches payment records for a subscription via GET /api/payments.
+  Future<ApiResponse<List<Map<String, dynamic>>>> getSubscriptionPayments({
+    required int subscriptionId,
+    String? status,
+  }) async {
+    try {
+      final response = await _apiClient.dio.get(
+        '/payments',
+        queryParameters: {
+          'subscription_id': subscriptionId,
+          if (status != null && status.isNotEmpty) 'status': status,
+        },
+      );
+
+      return ApiResponse<List<Map<String, dynamic>>>.fromJson(
+        _asMap(response.data),
+        (json) => (json as List<dynamic>? ?? [])
+            .map((e) => _asMap(e))
+            .toList(),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to fetch payment records');
+      return ApiResponse<List<Map<String, dynamic>>>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
+
+  /// Issues a full or partial refund for a payment via POST /api/payments/{id}/refund.
+  Future<ApiResponse<Map<String, dynamic>>> issueRefund({
+    required int paymentId,
+    required int amountPaise,
+    required String reason,
+  }) async {
+    try {
+      final response = await _apiClient.dio.post(
+        '/payments/$paymentId/refund',
+        data: {'amount': amountPaise, 'reason': reason},
+      );
+
+      return ApiResponse<Map<String, dynamic>>.fromJson(
+        _asMap(response.data),
+        (json) => _asMap(json),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to process refund');
+      return ApiResponse<Map<String, dynamic>>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
+}
