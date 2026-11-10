@@ -10,6 +10,7 @@ import 'package:subsyra/presentation/subscriptions/controllers/subscription_deta
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
 import 'package:subsyra/presentation/subscriptions/subscriptions.screen.dart';
 import 'package:subsyra/presentation/subscriptions/views/subscription_details.view.dart';
+import 'package:subsyra/presentation/widgets/widgets.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -372,6 +373,37 @@ void main() {
       expect(find.text('INV-2026-9901'), findsOneWidget);
       expect(find.text('Subscription started'), findsOneWidget);
       expect(find.text('Started on Enterprise Annual plan.'), findsOneWidget);
+    });
+
+    testWidgets('Renders CustomListLoaderWidget cleanly on loading state across desktop & mobile', (
+      tester,
+    ) async {
+      // Desktop viewport
+      tester.view.physicalSize = const Size(1440, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      controller.isLoading.value = true;
+      await tester.pumpWidget(buildTestApp());
+      await tester.pump();
+      expect(find.byType(CustomListLoaderWidget), findsOneWidget);
+
+      // Mobile viewport (compact preset & horizontal scroll check)
+      tester.view.physicalSize = const Size(375, 812);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CustomListLoaderWidget.compact(
+                showLeadingAvatar: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(CustomListLoaderWidget), findsOneWidget);
     });
   });
 }

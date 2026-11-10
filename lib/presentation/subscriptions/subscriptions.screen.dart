@@ -51,9 +51,10 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
               horizontal: isDesktop ? 32 : 16,
               vertical: isDesktop ? 24 : 16,
             ),
-            child: CustomSubscriptionSummaryLoader(
-              isDesktop: isDesktop,
-              rowCount: 6,
+            child: const CustomListLoaderWidget.table(
+              showHeroSkeleton: true,
+              rowCount: 5,
+              minTableWidth: 960.0,
             ),
           );
         }

@@ -36,6 +36,7 @@ export 'others/custom.faq.section.dart';
 export 'others/custom.snackbar.widget.dart';
 export 'others/custom.checkbox.widget.dart';
 export 'loaders/custom.shimmer.dart';
+export 'loaders/custom.list.loader.widget.dart';
 export 'loaders/custom.customer.hero.loader.dart';
 export 'loaders/custom.kpi.card.loader.dart';
 export 'loaders/custom.subscription.summary.loader.dart';
