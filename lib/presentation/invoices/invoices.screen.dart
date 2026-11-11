@@ -39,14 +39,25 @@ class InvoicesScreen extends GetView<InvoicesController> {
                   horizontal: isDesktop ? 32 : 16,
                   vertical: isDesktop ? 24 : 16,
                 ),
-                child: const CustomListLoaderWidget.table(
-                  showLeadingAvatar: true,
-                  rowCount: 6,
-                  columnFlexes: [16, 24, 13, 13, 13, 11, 12, 6],
-                  subtitleColumnIndices: {1, 3},
-                  badgeColumnIndex: 6,
-                  actionColumnIndex: 7,
-                  minTableWidth: 1080.0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (showStandaloneHeader) ...[
+                      _buildStandaloneHeader(context, isDesktop: isDesktop),
+                      const SizedBox(height: 24),
+                    ],
+                    CustomKpiCardLoader.section(isDesktop: isDesktop, count: 4),
+                    const SizedBox(height: 24),
+                    const CustomListLoaderWidget.table(
+                      showLeadingAvatar: true,
+                      rowCount: 6,
+                      columnFlexes: [16, 24, 13, 13, 13, 11, 12, 6],
+                      subtitleColumnIndices: {1, 3},
+                      badgeColumnIndex: 6,
+                      actionColumnIndex: 7,
+                      minTableWidth: 1080.0,
+                    ),
+                  ],
                 ),
               );
             }
@@ -264,9 +275,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
   // 4 KPI Metric Cards
   // ---------------------------------------------------------------------------
   Widget _buildKpiMetricsRow(BuildContext context, {required bool isDesktop}) {
-    final invoiced = controller.formatCurrency0(
-      controller.totalInvoicedAmount,
-    );
+    final invoiced = controller.formatCurrency0(controller.totalInvoicedAmount);
     final paid = controller.formatCurrency0(controller.collectedPaidAmount);
     final open = controller.formatCurrency0(controller.pendingOpenAmount);
     final bad = controller.formatCurrency0(controller.uncollectibleAmount);
@@ -401,8 +410,9 @@ class InvoicesScreen extends GetView<InvoicesController> {
       label: controller.selectedReasonFilter.value == 'All'
           ? 'All Reasons'
           : controller.selectedReasonFilter.value,
-      icon: LucideIcons.filter,
       height: 44,
+      spacing: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       items: const [
         'All',
         'Subscription Create',
@@ -416,15 +426,11 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
   Widget _buildDateRangeFilter(BuildContext context) {
     return CustomFilterButton<String>(
-      label: controller.selectedDateRange.value,
-      icon: LucideIcons.calendar,
+      value: controller.selectedDateRange.value,
       height: 44,
-      items: const [
-        'Last 30 Days',
-        'This Month',
-        'Previous Month',
-        'All Time',
-      ],
+      spacing: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      items: const ['Last 30 Days', 'This Month', 'Previous Month', 'All Time'],
       onSelected: controller.onDateRange,
     );
   }
@@ -482,9 +488,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
                 alignment: Alignment.center,
               ),
             ],
-            rows: invoices
-                .map((inv) => _buildTableRow(context, inv))
-                .toList(),
+            rows: invoices.map((inv) => _buildTableRow(context, inv)).toList(),
             currentPage: controller.currentPage.value,
             totalPages: controller.totalPages,
             emptyState: _buildEmptyState(context),

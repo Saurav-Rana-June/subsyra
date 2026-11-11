@@ -201,6 +201,7 @@ void main() {
       controller.isLoading.value = true;
       await tester.pumpWidget(buildTestApp());
       await tester.pump();
+      expect(find.byType(CustomKpiCardLoader), findsNWidgets(4));
       expect(find.byType(CustomListLoaderWidget), findsOneWidget);
 
       final now = DateTime.now().toUtc();
