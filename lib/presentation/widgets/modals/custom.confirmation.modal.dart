@@ -112,6 +112,34 @@ class CustomConfirmationModal extends StatelessWidget {
     );
   }
 
+  /// Displays a standard confirmation modal before signing the user out.
+  static Future<bool?> confirmSignOut(BuildContext context) {
+    return show(
+      context: context,
+      title: 'Sign out?',
+      message:
+          'You will be signed out of this device and redirected to the login screen.',
+      confirmText: 'Sign out',
+      cancelText: 'Cancel',
+      isDestructive: true,
+      iconData: LucideIcons.logOut,
+    );
+  }
+
+  /// Displays a standard confirmation modal before logging out all other sessions.
+  static Future<bool?> confirmLogoutOtherDevices(BuildContext context) {
+    return show(
+      context: context,
+      title: 'Log out all other devices?',
+      message:
+          'This will terminate all active sessions on other browsers and devices. Your current session will remain signed in.',
+      confirmText: 'Log out all devices',
+      cancelText: 'Cancel',
+      isDestructive: true,
+      iconData: LucideIcons.logOut,
+    );
+  }
+
   /// Title heading for the confirmation dialog.
   final String title;
 

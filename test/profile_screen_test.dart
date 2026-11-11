@@ -261,6 +261,16 @@ class _FakeProfileAuthService extends AuthService {
   }
 
   @override
+  Future<ApiResponse<Map<String, dynamic>>> revokeOtherSessions() async {
+    mockSessions.removeWhere((s) => !s.isCurrent);
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: 'Logged out of all other sessions.',
+    );
+  }
+
+  @override
   Future<ApiResponse<Map<String, dynamic>>> exportPersonalData() async {
     exportCalled = true;
     return const ApiResponse<Map<String, dynamic>>(
@@ -421,6 +431,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Chrome on Windows'), findsOneWidget);
       expect(find.text('Safari on macOS'), findsOneWidget);
+
+      // Tapping "Log out all other sessions" opens confirmation dialog first
+      await tester.tap(find.text('Log out all other sessions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Log out all other devices?'), findsOneWidget);
+
+      // Cancel preserves non-current session
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Safari on macOS'), findsOneWidget);
+
+      // Confirm logs out all non-current devices
+      await tester.tap(find.text('Log out all other sessions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log out all devices'));
+      await tester.pumpAndSettle();
+      expect(find.text('Safari on macOS'), findsNothing);
+      expect(find.text('Chrome on Windows'), findsOneWidget);
+
+      // Tapping "Sign out" opens confirmation dialog first
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign out?'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign out?'), findsNothing);
     });
   });
 }

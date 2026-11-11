@@ -69,7 +69,13 @@ class SecurityTabView extends GetView<SettingsController> {
                     text: 'Log out all other sessions',
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
-                    onPressed: controller.logoutOtherSessions,
+                    onPressed: () async {
+                      final confirmed = await CustomConfirmationModal
+                          .confirmLogoutOtherDevices(context);
+                      if (confirmed == true) {
+                        controller.logoutOtherSessions();
+                      }
+                    },
                   ),
                 ],
               ),

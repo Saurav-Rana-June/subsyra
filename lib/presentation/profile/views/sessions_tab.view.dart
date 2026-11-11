@@ -159,7 +159,13 @@ class SessionsTabView extends GetView<ProfileController> {
             text: 'Log out all other sessions',
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            onPressed: controller.logoutAllOtherSessions,
+            onPressed: () async {
+              final confirmed = await CustomConfirmationModal
+                  .confirmLogoutOtherDevices(context);
+              if (confirmed == true) {
+                await controller.logoutAllOtherSessions();
+              }
+            },
           ),
         ],
       ),

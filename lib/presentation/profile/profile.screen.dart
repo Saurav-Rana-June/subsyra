@@ -281,7 +281,13 @@ class ProfileScreen extends GetView<ProfileController> {
                   text: 'Sign out',
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 18),
-                  onPressed: controller.signOut,
+                  onPressed: () async {
+                    final confirmed =
+                        await CustomConfirmationModal.confirmSignOut(context);
+                    if (confirmed == true) {
+                      controller.signOut();
+                    }
+                  },
                 ),
               ],
             ),
