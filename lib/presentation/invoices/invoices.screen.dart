@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
@@ -8,30 +9,17 @@ import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Invoices Management and Billing Ledger Screen for Subsyra.
 ///
-/// Implements the complete invoice directory, KPI performance cards,
-/// filtering, search, pagination, confirmation modals, and invoice detail
-/// viewer using centralized widgets from [widgets.dart]:
-/// - [CustomPrimaryCard] for KPI metrics and table card container.
-/// - [CustomStatusBadge] for color-coded status badges and growth badges.
-/// - [CustomSearchBarWidget] for INV number, customer, and email search.
-/// - [CustomFilterTabs] for reactive status pills with live counts.
-/// - [CustomFilterButton] for billing reason dropdown.
-/// - [CustomUserAvatar] for customer initials avatar.
-/// - [CustomMoreActionButton] for action popup menus.
-/// - [CustomPaginatedNavigationWidget] for table pagination.
-/// - [InvoiceViewerWidget] global drawer for viewing invoice details.
-/// - [CustomConfirmationModal] for Mark as Paid and Void Invoice confirmations.
-/// - [CustomInfoBanner] for notification feedback alerts.
-///
-/// Adheres strictly to clean_code.mdc:
-/// - Reusable component first (Zero duplication rule).
-/// - Pure declarative UI extending [GetView<InvoicesController>].
-/// - Zero raw hardcoded colors or business calculations in UI.
+/// Implements the complete invoice directory, live KPI performance cards,
+/// filtering, search, pagination, manual invoice creation, confirmation modals,
+/// and invoice detail viewer using centralized widgets from [widgets.dart].
 class InvoicesScreen extends GetView<InvoicesController> {
   const InvoicesScreen({super.key, this.showStandaloneHeader = false});
 
   /// Whether to render a topbar header when displayed outside [LandingScreen].
   final bool showStandaloneHeader;
+
+  bool get _isAdmin =>
+      !Get.isRegistered<GlobalController>() || GlobalController.to.isAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -43,52 +31,71 @@ class InvoicesScreen extends GetView<InvoicesController> {
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
-          SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isDesktop ? 32 : 16,
-              vertical: isDesktop ? 24 : 16,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (showStandaloneHeader) ...[
-                  _buildStandaloneHeader(context, isDesktop: isDesktop),
-                  const SizedBox(height: 24),
-                ],
+          Obx(() {
+            if (controller.isLoading.value &&
+                !controller.hasLoadedFromApi.value) {
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 32 : 16,
+                  vertical: isDesktop ? 24 : 16,
+                ),
+                child: const CustomListLoaderWidget.table(
+                  showLeadingAvatar: true,
+                  rowCount: 6,
+                  columnFlexes: [16, 24, 13, 13, 13, 11, 12, 6],
+                  subtitleColumnIndices: {1, 3},
+                  badgeColumnIndex: 6,
+                  actionColumnIndex: 7,
+                  minTableWidth: 1080.0,
+                ),
+              );
+            }
 
-                // Feedback Notice Banner
-                Obx(() {
-                  final notice = controller.noticeMessage.value;
-                  if (notice.isEmpty) return const SizedBox.shrink();
+            return RefreshIndicator(
+              onRefresh: () => controller.fetchInvoicesData(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 32 : 16,
+                  vertical: isDesktop ? 24 : 16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (controller.isProcessingAction.value) ...[
+                      const LinearProgressIndicator(minHeight: 2),
+                      const SizedBox(height: 12),
+                    ],
 
-                  final isSuccess = controller.noticeTone.value == 'success';
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: isSuccess
-                        ? CustomInfoBanner.success(
-                            title: notice,
-                            onClose: controller.dismissNotice,
-                          )
-                        : CustomInfoBanner.info(
-                            title: notice,
-                            onClose: controller.dismissNotice,
-                          ),
-                  );
-                }),
+                    if (showStandaloneHeader) ...[
+                      _buildStandaloneHeader(context, isDesktop: isDesktop),
+                      const SizedBox(height: 24),
+                    ],
 
-                // 4 KPI Metric Cards
-                _buildKpiMetricsRow(context, isDesktop: isDesktop),
-                const SizedBox(height: 24),
+                    if (controller.errorMessage.value != null &&
+                        controller.invoicesList.isEmpty) ...[
+                      _buildErrorBanner(context),
+                      const SizedBox(height: 20),
+                    ],
 
-                // Filter Bar: Status Tabs + Search Field in Row
-                _buildFilterBar(context, isDesktop: isDesktop),
-                const SizedBox(height: 16),
+                    // Feedback Notice Banner
+                    _buildNoticeBanner(),
 
-                // Main Table Container Card
-                _buildMainCard(context, isDesktop: isDesktop),
-              ],
-            ),
-          ),
+                    // 4 KPI Metric Cards
+                    _buildKpiMetricsRow(context, isDesktop: isDesktop),
+                    const SizedBox(height: 24),
+
+                    // Filter Bar: Status Tabs + Reason + Search + Date Filter
+                    _buildFilterBar(context, isDesktop: isDesktop),
+                    const SizedBox(height: 16),
+
+                    // Main Table Container Card
+                    _buildMainCard(context, isDesktop: isDesktop),
+                  ],
+                ),
+              ),
+            );
+          }),
 
           // Global Invoice Viewer Drawer
           Obx(() {
@@ -125,7 +132,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
                   value: inv.subtotalFormatted,
                 ),
                 CustomLedgerSummaryRow(
-                  label: 'GST (18%)',
+                  label: inv.explicitTax != null ? 'Tax / GST' : 'GST (18%)',
                   value: inv.taxFormatted,
                 ),
                 CustomLedgerSummaryRow(
@@ -138,15 +145,55 @@ class InvoicesScreen extends GetView<InvoicesController> {
               onClose: controller.closeInvoice,
               onPrint: () => controller.printInvoice(inv),
               onDownloadPdf: () => controller.downloadPdf(inv),
-              onMarkAsPaid: inv.canAct
+              onMarkAsPaid: (_isAdmin && inv.canAct)
                   ? () => _confirmMarkAsPaid(context, inv)
                   : null,
-              onVoidInvoice: inv.canAct
+              onVoidInvoice: (_isAdmin && inv.canAct)
                   ? () => _confirmVoidInvoice(context, inv)
                   : null,
             );
           }),
+
+          // Manual Invoice Creation Modal (Admin)
+          Obx(() {
+            if (!controller.isCreateModalRequested.value) {
+              return const SizedBox.shrink();
+            }
+            return _buildCreateManualInvoiceModal(context);
+          }),
         ],
+      ),
+    );
+  }
+
+  Widget _buildNoticeBanner() {
+    final notice = controller.noticeMessage.value;
+    if (notice.isEmpty) return const SizedBox.shrink();
+
+    final isSuccess = controller.noticeTone.value == 'success';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: isSuccess
+          ? CustomInfoBanner.success(
+              title: notice,
+              onClose: controller.dismissNotice,
+            )
+          : CustomInfoBanner.info(
+              title: notice,
+              onClose: controller.dismissNotice,
+            ),
+    );
+  }
+
+  Widget _buildErrorBanner(BuildContext context) {
+    return CustomInfoBanner.danger(
+      title: 'Failed to sync invoices',
+      description: controller.errorMessage.value ?? '',
+      action: CustomOutlinedButton(
+        text: 'Retry',
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        onPressed: () => controller.fetchInvoicesData(),
       ),
     );
   }
@@ -194,17 +241,19 @@ class InvoicesScreen extends GetView<InvoicesController> {
               padding: EdgeInsets.symmetric(horizontal: isDesktop ? 16 : 12),
               onPressed: controller.exportCsv,
             ),
-            const SizedBox(width: 12),
-            CustomPrimaryButton(
-              text: isDesktop ? 'Create Manual Invoice' : null,
-              iconData: LucideIcons.plus,
-              tooltip: isDesktop ? null : 'Create Manual Invoice',
-              backgroundColor: AppColors.primaryDark,
-              foregroundColor: AppColors.lightSurface,
-              height: 44,
-              padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
-              onPressed: controller.createManualInvoice,
-            ),
+            if (_isAdmin) ...[
+              const SizedBox(width: 12),
+              CustomPrimaryButton(
+                text: isDesktop ? 'Create Manual Invoice' : null,
+                iconData: LucideIcons.plus,
+                tooltip: isDesktop ? null : 'Create Manual Invoice',
+                backgroundColor: AppColors.primaryDark,
+                foregroundColor: AppColors.lightSurface,
+                height: 44,
+                padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
+                onPressed: controller.createManualInvoice,
+              ),
+            ],
           ],
         ),
       ],
@@ -215,141 +264,176 @@ class InvoicesScreen extends GetView<InvoicesController> {
   // 4 KPI Metric Cards
   // ---------------------------------------------------------------------------
   Widget _buildKpiMetricsRow(BuildContext context, {required bool isDesktop}) {
-    return Obx(() {
-      final invoiced = controller.formatCurrency0(
-        controller.totalInvoicedAmount,
-      );
-      final paid = controller.formatCurrency0(controller.collectedPaidAmount);
-      final open = controller.formatCurrency0(controller.pendingOpenAmount);
-      final bad = controller.formatCurrency0(controller.uncollectibleAmount);
+    final invoiced = controller.formatCurrency0(
+      controller.totalInvoicedAmount,
+    );
+    final paid = controller.formatCurrency0(controller.collectedPaidAmount);
+    final open = controller.formatCurrency0(controller.pendingOpenAmount);
+    final bad = controller.formatCurrency0(controller.uncollectibleAmount);
 
-      final collectedPct = controller.collectedPercentage;
-      final openCount = controller.openCount;
-      final badCount = controller.badCount;
+    final collectedPct = controller.collectedPercentage;
+    final openCount = controller.openCount;
+    final badCount = controller.badCount;
+    final positiveGrowth = controller.isPositiveGrowth;
 
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final isNarrow = constraints.maxWidth < 900;
-          final cardWidth = isNarrow
-              ? (constraints.maxWidth - 16) / 2
-              : (constraints.maxWidth - 48) / 4;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 900;
+        final cardWidth = isNarrow
+            ? (constraints.maxWidth - 16) / 2
+            : (constraints.maxWidth - 48) / 4;
 
-          return Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: [
-              // Card 1: Total Invoiced
-              CustomKpiCard(
-                width: cardWidth,
-                title: 'Total Invoiced',
-                value: invoiced,
-                iconData: LucideIcons.fileText,
-                badge: const CustomStatusBadge(
-                  label: '↗ 12%',
-                  backgroundColor: AppColors.successContainer,
-                  textColor: AppColors.successText,
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        return Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: [
+            CustomKpiCard(
+              width: cardWidth,
+              title: 'Total Invoiced',
+              value: invoiced,
+              iconData: LucideIcons.fileText,
+              badge: CustomStatusBadge(
+                label: controller.growthBadgeLabel,
+                backgroundColor: positiveGrowth
+                    ? AppColors.successContainer
+                    : AppColors.dangerContainer,
+                textColor: positiveGrowth
+                    ? AppColors.successText
+                    : AppColors.dangerText,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
               ),
-
-              // Card 2: Collected / Paid
-              CustomKpiCard(
-                width: cardWidth,
-                title: 'Collected / Paid',
-                value: paid,
-                iconData: LucideIcons.checkCircle2,
-                badge: CustomStatusBadge(
-                  label: '$collectedPct% collected',
-                  backgroundColor: AppColors.successContainer,
-                  textColor: AppColors.successText,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
+            ),
+            CustomKpiCard(
+              width: cardWidth,
+              title: 'Collected / Paid',
+              value: paid,
+              iconData: LucideIcons.checkCircle2,
+              badge: CustomStatusBadge(
+                label: '$collectedPct% collected',
+                backgroundColor: AppColors.successContainer,
+                textColor: AppColors.successText,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
               ),
-
-              // Card 3: Pending / Open
-              CustomKpiCard(
-                width: cardWidth,
-                title: 'Pending / Open',
-                value: open,
-                iconData: LucideIcons.clock,
-                badge: CustomStatusBadge(
-                  label: '$openCount open',
-                  backgroundColor: AppColors.warningContainer,
-                  textColor: AppColors.warningText,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
+            ),
+            CustomKpiCard(
+              width: cardWidth,
+              title: 'Pending / Open',
+              value: open,
+              iconData: LucideIcons.clock,
+              badge: CustomStatusBadge(
+                label: '$openCount open',
+                backgroundColor: AppColors.warningContainer,
+                textColor: AppColors.warningText,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
               ),
-
-              // Card 4: Uncollectible / Past Due
-              CustomKpiCard(
-                width: cardWidth,
-                title: 'Uncollectible / Past Due',
-                value: bad,
-                iconData: LucideIcons.alertTriangle,
-                badge: CustomStatusBadge(
-                  label: '$badCount uncollectible',
-                  backgroundColor: AppColors.dangerContainer,
-                  textColor: AppColors.dangerText,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
+            ),
+            CustomKpiCard(
+              width: cardWidth,
+              title: 'Uncollectible / Past Due',
+              value: bad,
+              iconData: LucideIcons.alertTriangle,
+              badge: CustomStatusBadge(
+                label: '$badCount uncollectible',
+                backgroundColor: AppColors.dangerContainer,
+                textColor: AppColors.dangerText,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
               ),
-            ],
-          );
-        },
-      );
-    });
+            ),
+          ],
+        );
+      },
+    );
   }
 
   // ---------------------------------------------------------------------------
-  // Filter Bar (Status Tabs + Search Field + Date Filter)
+  // Filter Bar (Status Tabs + Reason + Search + Date Filter)
   // ---------------------------------------------------------------------------
   Widget _buildFilterBar(BuildContext context, {required bool isDesktop}) {
+    if (!isDesktop) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildFilterTabs(context),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _buildSearchField(context, width: 240),
+              _buildReasonFilter(context),
+              _buildDateRangeFilter(context),
+            ],
+          ),
+        ],
+      );
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(child: _buildFilterTabs(context)),
         const SizedBox(width: 16),
-        _buildSearchField(context, width: isDesktop ? 280 : 220),
+        _buildSearchField(context, width: 250),
+        const SizedBox(width: 12),
+        _buildReasonFilter(context),
         const SizedBox(width: 12),
         _buildDateRangeFilter(context),
       ],
     );
   }
 
+  Widget _buildReasonFilter(BuildContext context) {
+    return CustomFilterButton<String>(
+      label: controller.selectedReasonFilter.value == 'All'
+          ? 'All Reasons'
+          : controller.selectedReasonFilter.value,
+      icon: LucideIcons.filter,
+      height: 44,
+      items: const [
+        'All',
+        'Subscription Create',
+        'Renewal',
+        'Upgrade Proration',
+        'Manual Invoice',
+      ],
+      onSelected: controller.onReasonFilter,
+    );
+  }
+
   Widget _buildDateRangeFilter(BuildContext context) {
-    return Obx(
-      () => CustomFilterButton<String>(
-        label: controller.selectedDateRange.value,
-        icon: LucideIcons.calendar,
-        height: 44,
-        items: const [
-          'Last 30 Days',
-          'This Month',
-          'Previous Month',
-          'All Time',
-        ],
-        onSelected: controller.onDateRange,
-      ),
+    return CustomFilterButton<String>(
+      label: controller.selectedDateRange.value,
+      icon: LucideIcons.calendar,
+      height: 44,
+      items: const [
+        'Last 30 Days',
+        'This Month',
+        'Previous Month',
+        'All Time',
+      ],
+      onSelected: controller.onDateRange,
     );
   }
 
   Widget _buildFilterTabs(BuildContext context) {
-    return Obx(
-      () => CustomFilterTabs<String>(
-        items: controller.statusTabs,
-        selectedItem: controller.selectedStatusFilter.value,
-        onTabSelected: controller.onStatusFilter,
-      ),
+    return CustomFilterTabs<String>(
+      items: controller.statusTabs,
+      selectedItem: controller.selectedStatusFilter.value,
+      onTabSelected: controller.onStatusFilter,
     );
   }
 
@@ -366,51 +450,50 @@ class InvoicesScreen extends GetView<InvoicesController> {
   // Main Table Card
   // ---------------------------------------------------------------------------
   Widget _buildMainCard(BuildContext context, {required bool isDesktop}) {
+    final invoices = controller.paginatedInvoices;
+    final totalCount = controller.filteredInvoices.length;
+
     return CustomPrimaryCard(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Obx(() {
-        final invoices = controller.paginatedInvoices;
-        final totalCount = controller.filteredInvoices.length;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CustomPaginatedTable(
-              minTableWidth: 1040.0,
-              columns: const [
-                CustomTableColumn(
-                  label: 'Invoice #',
-                  flex: 16,
-                  padding: EdgeInsets.only(left: 8),
-                ),
-                CustomTableColumn(label: 'Customer', flex: 26),
-                CustomTableColumn(label: 'Plan', flex: 14),
-                CustomTableColumn(label: 'Date', flex: 14),
-                CustomTableColumn(
-                  label: 'Amount /',
-                  flex: 12,
-                  headerAlignment: TextAlign.right,
-                ),
-                CustomTableColumn(label: ' Status', flex: 13),
-                CustomTableColumn(
-                  label: 'Actions',
-                  fixedWidth: 52,
-                  alignment: Alignment.center,
-                ),
-              ],
-              rows: invoices
-                  .map((inv) => _buildTableRow(context, inv))
-                  .toList(),
-              currentPage: controller.currentPage.value,
-              totalPages: controller.totalPages,
-              emptyState: _buildEmptyState(context),
-              showFooter: false,
-            ),
-            const SizedBox(height: 12),
-            _buildTableFooter(context, invoices.length, totalCount),
-          ],
-        );
-      }),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CustomPaginatedTable(
+            minTableWidth: 1080.0,
+            columns: const [
+              CustomTableColumn(
+                label: 'Invoice #',
+                flex: 16,
+                padding: EdgeInsets.only(left: 8),
+              ),
+              CustomTableColumn(label: 'Customer', flex: 24),
+              CustomTableColumn(label: 'Plan', flex: 13),
+              CustomTableColumn(label: 'Reason', flex: 13),
+              CustomTableColumn(label: 'Date', flex: 13),
+              CustomTableColumn(
+                label: 'Amount',
+                flex: 11,
+                headerAlignment: TextAlign.right,
+              ),
+              CustomTableColumn(label: 'Status', flex: 12),
+              CustomTableColumn(
+                label: 'Actions',
+                fixedWidth: 52,
+                alignment: Alignment.center,
+              ),
+            ],
+            rows: invoices
+                .map((inv) => _buildTableRow(context, inv))
+                .toList(),
+            currentPage: controller.currentPage.value,
+            totalPages: controller.totalPages,
+            emptyState: _buildEmptyState(context),
+            showFooter: false,
+          ),
+          const SizedBox(height: 12),
+          _buildTableFooter(context, invoices.length, totalCount),
+        ],
+      ),
     );
   }
 
@@ -439,18 +522,20 @@ class InvoicesScreen extends GetView<InvoicesController> {
             onNextPage: currentPage < totalPages ? controller.nextPage : null,
           );
 
+          final summaryText = Text(
+            total == 0
+                ? 'No invoices'
+                : 'Showing $start–$end of $total invoices',
+            style: AppTypography.r12.copyWith(
+              color: AppColors.textSecondaryLight,
+            ),
+          );
+
           if (isCompact) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  total == 0
-                      ? 'No invoices'
-                      : 'Showing $start–$end of $total invoices',
-                  style: AppTypography.r12.copyWith(
-                    color: AppColors.textSecondaryLight,
-                  ),
-                ),
+                summaryText,
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerRight,
@@ -462,17 +547,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                total == 0
-                    ? 'No invoices'
-                    : 'Showing $start–$end of $total invoices',
-                style: AppTypography.r12.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
-              ),
-              paginationControls,
-            ],
+            children: [summaryText, paginationControls],
           );
         },
       ),
@@ -510,7 +585,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
           // Customer Avatar + Name & Email
           Expanded(
-            flex: 26,
+            flex: 24,
             child: Row(
               children: [
                 CustomUserAvatar(
@@ -552,18 +627,31 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
           // Plan
           Expanded(
-            flex: 14,
+            flex: 13,
             child: Text(
               inv.plan,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.r13.copyWith(
                 color: AppColors.textPrimaryLight,
               ),
             ),
           ),
 
+          // Reason
+          Expanded(
+            flex: 13,
+            child: Text(
+              inv.reasonLabel,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.r12.copyWith(
+                color: AppColors.textSecondaryLight,
+              ),
+            ),
+          ),
+
           // Date (Issued + Due)
           Expanded(
-            flex: 14,
+            flex: 13,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -585,7 +673,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
           // Amount
           Expanded(
-            flex: 12,
+            flex: 11,
             child: Align(
               alignment: Alignment.centerRight,
               child: Padding(
@@ -603,7 +691,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
           // Status Badge
           Expanded(
-            flex: 13,
+            flex: 12,
             child: Align(
               alignment: Alignment.centerLeft,
               child: CustomStatusBadge(
@@ -642,29 +730,49 @@ class InvoicesScreen extends GetView<InvoicesController> {
                     case 'resend':
                       controller.resendReceipt(inv);
                       break;
+                    case 'mark_paid':
+                      _confirmMarkAsPaid(context, inv);
+                      break;
+                    case 'void':
+                      _confirmVoidInvoice(context, inv);
+                      break;
                   }
                 },
-                items: const [
-                  CustomMoreActionItem(
+                items: [
+                  const CustomMoreActionItem(
                     value: 'view',
                     iconData: LucideIcons.fileText,
                     label: 'View Invoice',
                   ),
-                  CustomMoreActionItem(
+                  const CustomMoreActionItem(
                     value: 'download',
                     iconData: LucideIcons.download,
                     label: 'Download PDF',
                   ),
-                  CustomMoreActionItem(
+                  const CustomMoreActionItem(
                     value: 'print',
                     iconData: LucideIcons.printer,
                     label: 'Print',
                   ),
-                  CustomMoreActionItem(
+                  const CustomMoreActionItem(
                     value: 'resend',
                     iconData: LucideIcons.mail,
                     label: 'Resend Receipt',
                   ),
+                  if (_isAdmin && inv.canAct) ...[
+                    const CustomMoreActionItem.divider(),
+                    const CustomMoreActionItem(
+                      value: 'mark_paid',
+                      iconData: LucideIcons.checkCircle2,
+                      label: 'Mark as Paid',
+                    ),
+                    const CustomMoreActionItem(
+                      value: 'void',
+                      iconData: LucideIcons.xCircle,
+                      label: 'Void Invoice',
+                      isDestructive: true,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -716,6 +824,115 @@ class InvoicesScreen extends GetView<InvoicesController> {
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 20),
             onPressed: controller.clearFilters,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Create Manual Invoice Modal
+  // ---------------------------------------------------------------------------
+  Widget _buildCreateManualInvoiceModal(BuildContext context) {
+    return CustomModalWidget(
+      onClose: () => controller.isCreateModalRequested.value = false,
+      title: 'Create Manual Invoice',
+      subtitle: 'Issue an off-cycle or custom invoice for a subscriber.',
+      headerLeading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: AppColors.lightInputBackground,
+          borderRadius: BorderRadius.circular(AppRadius.input),
+        ),
+        alignment: Alignment.center,
+        child: const Icon(LucideIcons.filePlus, size: 18),
+      ),
+      footer: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: 12,
+        runSpacing: 10,
+        children: [
+          CustomOutlinedButton(
+            text: 'Cancel',
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            onPressed: () => controller.isCreateModalRequested.value = false,
+          ),
+          CustomPrimaryButton(
+            text: 'Create Invoice',
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            isLoading: controller.isSubmittingManualInvoice.value,
+            onPressed: controller.submitManualInvoice,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: CustomTextField(
+                  controller: controller.manualUserIdController,
+                  label: 'Customer ID',
+                  hintText: 'e.g. 4',
+                  keyboardType: TextInputType.number,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: CustomTextField(
+                  controller: controller.manualSubIdController,
+                  label: 'Subscription ID',
+                  hintText: 'e.g. 10',
+                  keyboardType: TextInputType.number,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: CustomTextField(
+                  controller: controller.manualSubtotalController,
+                  label: 'Subtotal (INR)',
+                  hintText: 'e.g. 4999',
+                  keyboardType: TextInputType.number,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: CustomTextField(
+                  controller: controller.manualTaxController,
+                  label: 'Tax / GST (INR)',
+                  hintText: '0',
+                  keyboardType: TextInputType.number,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Initial Status',
+            style: AppTypography.r12.copyWith(
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondaryLight,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: ['OPEN', 'DRAFT', 'PAID'].map((st) {
+              final selected = controller.manualInvoiceStatus.value == st;
+              return ChoiceChip(
+                label: Text(st),
+                selected: selected,
+                onSelected: (_) => controller.manualInvoiceStatus.value = st,
+              );
+            }).toList(),
           ),
         ],
       ),

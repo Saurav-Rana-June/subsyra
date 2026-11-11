@@ -315,7 +315,10 @@ class InvoiceDto {
     required this.status,
     required this.billingReason,
     this.paidAt,
+    this.dueDate,
     required this.createdAt,
+    this.planName,
+    this.user,
   });
 
   final int id;
@@ -330,9 +333,13 @@ class InvoiceDto {
   final String status;
   final String billingReason;
   final DateTime? paidAt;
+  final DateTime? dueDate;
   final DateTime createdAt;
+  final String? planName;
+  final UserModel? user;
 
   factory InvoiceDto.fromJson(Map<String, dynamic> json) {
+    final rawUser = json['user'];
     return InvoiceDto(
       id: (json['id'] as num?)?.toInt() ?? 0,
       invoiceNumber: json['invoice_number'] as String? ?? '',
@@ -348,9 +355,64 @@ class InvoiceDto {
       paidAt: json['paid_at'] != null
           ? DateTime.tryParse(json['paid_at'].toString())
           : null,
+      dueDate: json['due_date'] != null
+          ? DateTime.tryParse(json['due_date'].toString())
+          : null,
       createdAt: json['created_at'] != null
           ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
           : DateTime.now(),
+      planName: json['plan_name'] as String?,
+      user: rawUser is Map<String, dynamic>
+          ? UserModel.fromJson(rawUser)
+          : null,
+    );
+  }
+}
+
+/// Summary KPI metrics returned from GET /api/invoices/summary.
+class InvoiceSummaryDto {
+  const InvoiceSummaryDto({
+    required this.totalInvoicedAmount,
+    required this.collectedPaidAmount,
+    required this.pendingOpenAmount,
+    required this.uncollectibleAmount,
+    required this.totalCount,
+    required this.paidCount,
+    required this.openCount,
+    required this.draftCount,
+    required this.uncollectibleCount,
+    required this.voidCount,
+    required this.collectedPercentage,
+    required this.growthPercentage,
+  });
+
+  final int totalInvoicedAmount;
+  final int collectedPaidAmount;
+  final int pendingOpenAmount;
+  final int uncollectibleAmount;
+  final int totalCount;
+  final int paidCount;
+  final int openCount;
+  final int draftCount;
+  final int uncollectibleCount;
+  final int voidCount;
+  final int collectedPercentage;
+  final double growthPercentage;
+
+  factory InvoiceSummaryDto.fromJson(Map<String, dynamic> json) {
+    return InvoiceSummaryDto(
+      totalInvoicedAmount: (json['total_invoiced_amount'] as num?)?.toInt() ?? 0,
+      collectedPaidAmount: (json['collected_paid_amount'] as num?)?.toInt() ?? 0,
+      pendingOpenAmount: (json['pending_open_amount'] as num?)?.toInt() ?? 0,
+      uncollectibleAmount: (json['uncollectible_amount'] as num?)?.toInt() ?? 0,
+      totalCount: (json['total_count'] as num?)?.toInt() ?? 0,
+      paidCount: (json['paid_count'] as num?)?.toInt() ?? 0,
+      openCount: (json['open_count'] as num?)?.toInt() ?? 0,
+      draftCount: (json['draft_count'] as num?)?.toInt() ?? 0,
+      uncollectibleCount: (json['uncollectible_count'] as num?)?.toInt() ?? 0,
+      voidCount: (json['void_count'] as num?)?.toInt() ?? 0,
+      collectedPercentage: (json['collected_percentage'] as num?)?.toInt() ?? 0,
+      growthPercentage: (json['growth_percentage'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }

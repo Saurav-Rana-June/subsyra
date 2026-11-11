@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:subsyra/data/enums/user_role.enum.dart';
+import 'package:subsyra/data/models/auth/user_model.dart';
+import 'package:subsyra/data/models/plans/plans_dto.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
 import 'package:subsyra/presentation/invoices/invoices.screen.dart';
+import 'package:subsyra/presentation/widgets/widgets.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -184,6 +188,74 @@ void main() {
 
       expect(controller.selectedInvoice.value, isNotNull);
       expect(find.text('aarav@northwind.example'), findsWidgets);
+    });
+
+    testWidgets('Renders CustomListLoaderWidget on loading and live DTO/summary data', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 1300);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      controller.isLoading.value = true;
+      await tester.pumpWidget(buildTestApp());
+      await tester.pump();
+      expect(find.byType(CustomListLoaderWidget), findsOneWidget);
+
+      final now = DateTime.now().toUtc();
+      final dto = InvoiceDto(
+        id: 91,
+        invoiceNumber: 'INV-20261111-0091',
+        userId: 7,
+        subscriptionId: 44,
+        subtotal: 499900,
+        taxAmount: 0,
+        totalAmount: 499900,
+        status: 'OPEN',
+        billingReason: 'SUBSCRIPTION_CYCLE',
+        createdAt: now,
+        dueDate: now.add(const Duration(days: 7)),
+        planName: 'Enterprise',
+        user: UserModel(
+          id: 7,
+          fullName: 'Riya Kapoor',
+          emailAddress: 'riya@kapoor.io',
+          mobileNumber: '9876543210',
+          role: UserRole.customer,
+        ),
+      );
+
+      final item = InvoiceItem.fromDto(dto);
+      expect(item.customerName, 'Riya Kapoor');
+      expect(item.customerEmail, 'riya@kapoor.io');
+      expect(item.plan, 'Enterprise Plan');
+      expect(item.reasonLabel, 'Renewal');
+      expect(item.totalFormatted, '₹4999.00');
+
+      controller.invoicesList.assignAll([item]);
+      controller.summary.value = const InvoiceSummaryDto(
+        totalInvoicedAmount: 499900,
+        collectedPaidAmount: 0,
+        pendingOpenAmount: 499900,
+        uncollectibleAmount: 0,
+        totalCount: 1,
+        paidCount: 0,
+        openCount: 1,
+        draftCount: 0,
+        uncollectibleCount: 0,
+        voidCount: 0,
+        collectedPercentage: 0,
+        growthPercentage: 25.0,
+      );
+      controller.hasLoadedFromApi.value = true;
+      controller.isLoading.value = false;
+      await tester.pumpAndSettle();
+
+      expect(find.text('INV-20261111-0091'), findsOneWidget);
+      expect(find.text('Riya Kapoor'), findsOneWidget);
+      expect(find.text('↗ 25%'), findsOneWidget);
+      expect(find.text('₹4,999'), findsNWidgets(2));
     });
   });
 }

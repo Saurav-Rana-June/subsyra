@@ -379,21 +379,35 @@ class CustomListLoaderWidget extends StatelessWidget {
 
   Widget _buildCell(int colIndex, double primaryWidth) {
     if (colIndex == actionColumnIndex) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          CustomShimmerBox(
-            width: 78,
-            height: 34,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          const SizedBox(width: 6),
-          CustomShimmerBox(
-            width: 28,
-            height: 28,
-            borderRadius: BorderRadius.circular(8),
-          ),
-        ],
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 116) {
+            return Align(
+              alignment: Alignment.centerRight,
+              child: CustomShimmerBox(
+                width: 28,
+                height: 28,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            );
+          }
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              CustomShimmerBox(
+                width: 78,
+                height: 34,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              const SizedBox(width: 6),
+              CustomShimmerBox(
+                width: 28,
+                height: 28,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ],
+          );
+        },
       );
     }
 
