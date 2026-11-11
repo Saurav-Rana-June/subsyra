@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Single KPI metric item for Analytics overview.
 class AnalyticsKpiItem {
@@ -915,14 +916,18 @@ class AnalyticsController extends GetxController {
 
   void exportCsv() {
     isExportMenuOpen.value = false;
-    noticeMessage.value =
+    final msg =
         'Preparing CSV analytics report for ${selectedRange.value.toLowerCase()}.';
+    noticeMessage.value = msg;
+    CustomSnackbar.showInfo(message: msg);
   }
 
   void exportPdf() {
     isExportMenuOpen.value = false;
-    noticeMessage.value =
+    final msg =
         'Preparing PDF executive summary report for ${selectedRange.value.toLowerCase()}.';
+    noticeMessage.value = msg;
+    CustomSnackbar.showInfo(message: msg);
   }
 
   void openEvent(AnalyticsEventItem event) {

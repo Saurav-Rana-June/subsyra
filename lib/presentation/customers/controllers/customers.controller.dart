@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Model representing an individual customer in the customer directory.
 class CustomerItem {
@@ -457,6 +458,7 @@ class CustomersController extends GetxController {
     customersList.insert(0, newCustomer);
     isModalOpen.value = false;
     noticeMessage.value = 'Customer registered.';
+    CustomSnackbar.showSuccess(message: 'Customer registered.');
     logger.i('Customer registered: ${newCustomer.name} (${newCustomer.email})');
   }
 

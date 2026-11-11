@@ -9,6 +9,7 @@ import 'package:subsyra/data/models/auth/user_model.dart';
 import 'package:subsyra/data/services/auth_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Active device session model displayed in [SessionsTabView].
 class ProfileSessionModel {
@@ -451,6 +452,11 @@ class ProfileController extends GetxController {
   void showNotice(String message, {bool isSuccess = true}) {
     noticeMessage.value = message;
     isNoticeSuccess.value = isSuccess;
+    if (isSuccess) {
+      CustomSnackbar.showSuccess(message: message);
+    } else {
+      CustomSnackbar.showInfo(message: message);
+    }
   }
 
   void dismissNotice() {

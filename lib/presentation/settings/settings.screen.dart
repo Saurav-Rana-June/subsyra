@@ -42,16 +42,6 @@ class SettingsScreen extends GetView<SettingsController> {
                   const SizedBox(height: 24),
                 ],
 
-                // Global Alert / Notice Banner
-                Obx(() {
-                  final notice = controller.notice.value;
-                  if (notice == null) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    child: _buildNoticeBanner(context, notice),
-                  );
-                }),
-
                 // Responsive Layout: Side Tabs + Main Content Panel
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -178,22 +168,6 @@ class SettingsScreen extends GetView<SettingsController> {
           ],
         ),
       ],
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Notice Banner
-  // ---------------------------------------------------------------------------
-  Widget _buildNoticeBanner(BuildContext context, SettingsNotice notice) {
-    if (notice.isSuccess) {
-      return CustomInfoBanner.success(
-        description: notice.text,
-        onClose: controller.dismissNotice,
-      );
-    }
-    return CustomInfoBanner.info(
-      description: notice.text,
-      onClose: controller.dismissNotice,
     );
   }
 

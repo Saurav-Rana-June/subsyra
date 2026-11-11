@@ -45,20 +45,6 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
                   const SizedBox(height: 24),
                 ],
 
-                // Feedback Notice Banner
-                Obx(() {
-                  final notice = controller.noticeMessage.value;
-                  if (notice.isEmpty) return const SizedBox.shrink();
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: CustomInfoBanner.info(
-                      title: notice,
-                      onClose: controller.dismissNotice,
-                    ),
-                  );
-                }),
-
                 // 6 KPI Metric Cards
                 _buildKpiMetricsGrid(context, isDesktop: isDesktop),
                 const SizedBox(height: 24),

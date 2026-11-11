@@ -89,9 +89,6 @@ class InvoicesScreen extends GetView<InvoicesController> {
                       const SizedBox(height: 20),
                     ],
 
-                    // Feedback Notice Banner
-                    _buildNoticeBanner(),
-
                     // 4 KPI Metric Cards
                     _buildKpiMetricsRow(context, isDesktop: isDesktop),
                     const SizedBox(height: 24),
@@ -174,25 +171,6 @@ class InvoicesScreen extends GetView<InvoicesController> {
           }),
         ],
       ),
-    );
-  }
-
-  Widget _buildNoticeBanner() {
-    final notice = controller.noticeMessage.value;
-    if (notice.isEmpty) return const SizedBox.shrink();
-
-    final isSuccess = controller.noticeTone.value == 'success';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: isSuccess
-          ? CustomInfoBanner.success(
-              title: notice,
-              onClose: controller.dismissNotice,
-            )
-          : CustomInfoBanner.info(
-              title: notice,
-              onClose: controller.dismissNotice,
-            ),
     );
   }
 

@@ -57,33 +57,6 @@ class PaymentScreen extends GetView<PaymentController> {
                   const SizedBox(height: 24),
                 ],
 
-                // Feedback Notice Banner
-                Obx(() {
-                  final notice = controller.noticeMessage.value;
-                  if (notice.isEmpty) return const SizedBox.shrink();
-
-                  final isSuccess = controller.noticeTone.value == 'success';
-                  final isError = controller.noticeTone.value == 'error';
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: isSuccess
-                        ? CustomInfoBanner.success(
-                            title: notice,
-                            onClose: controller.dismissNotice,
-                          )
-                        : isError
-                        ? CustomInfoBanner.danger(
-                            title: notice,
-                            onClose: controller.dismissNotice,
-                          )
-                        : CustomInfoBanner.info(
-                            title: notice,
-                            onClose: controller.dismissNotice,
-                          ),
-                  );
-                }),
-
                 // 4 KPI Metric Cards
                 _buildKpiMetricsRow(context, isDesktop: isDesktop),
                 const SizedBox(height: 24),

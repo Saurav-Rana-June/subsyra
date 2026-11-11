@@ -48,10 +48,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 1. Notice banner after plan modification
-                    _buildNoticeBanner(context),
-
-                    // 2. Mobile/Tablet Preview As switcher (desktop has topbar integration)
+                    // 1. Mobile/Tablet Preview As switcher (desktop has topbar integration)
                     if (!isDesktop) ...[
                       _buildPreviewAsBar(context, isDesktop: false),
                       const SizedBox(height: 20),
@@ -100,38 +97,6 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
         ],
       ),
     );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 1. Notification Banner (Post Upgrade / Downgrade)
-  // ---------------------------------------------------------------------------
-  Widget _buildNoticeBanner(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Obx(() {
-      final notice = controller.notice.value;
-      if (notice == null) return const SizedBox.shrink();
-
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: CustomInfoBanner(
-          title: notice.title,
-          description: notice.text,
-          iconData: LucideIcons.check,
-          iconColor: notice.fg,
-          iconBackgroundColor: theme.colorScheme.surface,
-          backgroundColor: notice.bg,
-          onClose: controller.dismissNotice,
-          titleStyle: AppTypography.r14.copyWith(
-            fontWeight: FontWeight.w600,
-            color: notice.fg,
-          ),
-          descriptionStyle: AppTypography.r13.copyWith(
-            color: AppColors.textSecondaryLight,
-          ),
-        ),
-      );
-    });
   }
 
   // ---------------------------------------------------------------------------

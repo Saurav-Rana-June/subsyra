@@ -142,7 +142,8 @@ void main() {
 
       expect(controller.isEditModalOpen.value, isFalse);
       expect(controller.profile.value.name, equals('Aarav Mehta Updated'));
-      expect(find.text('Profile updated.'), findsOneWidget);
+      expect(controller.noticeMessage.value, equals('Profile updated.'));
+      expect(find.text('Profile updated.'), findsNothing);
     });
 
     testWidgets('Cancelling and reactivating subscription works cleanly',
@@ -182,7 +183,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(controller.isSubActive, isTrue);
-      expect(find.text('Subscription reactivated.'), findsOneWidget);
+      expect(controller.noticeMessage.value, equals('Subscription reactivated.'));
+      expect(find.text('Subscription reactivated.'), findsNothing);
     });
 
     testWidgets(

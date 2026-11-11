@@ -754,6 +754,13 @@ class PaymentController extends GetxController {
   void showNotice(String msg, {String tone = 'success'}) {
     noticeMessage.value = msg;
     noticeTone.value = tone;
+    if (tone == 'success') {
+      CustomSnackbar.showSuccess(message: msg);
+    } else if (tone == 'error') {
+      CustomSnackbar.showFailure(message: msg);
+    } else {
+      CustomSnackbar.showInfo(message: msg);
+    }
   }
 
   void dismissNotice() {

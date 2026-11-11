@@ -30,9 +30,6 @@ class ProfileScreen extends GetView<ProfileController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Top Notice Banner
-              _buildNoticeBanner(),
-
               // Profile Hero Card
               _buildHeroCard(context, isDesktop: isDesktop),
               const SizedBox(height: 24),
@@ -55,41 +52,6 @@ class ProfileScreen extends GetView<ProfileController> {
         _buildVerifyEmailModal(),
       ],
     );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Notice Banner
-  // ---------------------------------------------------------------------------
-  Widget _buildNoticeBanner() {
-    return Obx(() {
-      final message = controller.noticeMessage.value;
-      if (message == null || message.isEmpty) return const SizedBox.shrink();
-
-      final isSuccess = controller.isNoticeSuccess.value;
-
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: isSuccess
-            ? CustomInfoBanner.success(
-                description: message,
-                action: IconButton(
-                  icon: const Icon(LucideIcons.x, size: 16),
-                  color: AppColors.successText,
-                  splashRadius: 18,
-                  onPressed: controller.dismissNotice,
-                ),
-              )
-            : CustomInfoBanner.info(
-                description: message,
-                action: IconButton(
-                  icon: const Icon(LucideIcons.x, size: 16),
-                  color: AppColors.infoText,
-                  splashRadius: 18,
-                  onPressed: controller.dismissNotice,
-                ),
-              ),
-      );
-    });
   }
 
   // ---------------------------------------------------------------------------

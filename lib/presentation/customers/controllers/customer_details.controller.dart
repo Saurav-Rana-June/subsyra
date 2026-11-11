@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Form model representing the customer's account profile.
 class CustomerDetailsForm {
@@ -591,6 +592,7 @@ class CustomerDetailsController extends GetxController {
   // ---------------------------------------------------------------------------
   void showNotice(String msg) {
     noticeMessage.value = msg;
+    CustomSnackbar.showSuccess(message: msg);
   }
 
   void dismissNotice() {

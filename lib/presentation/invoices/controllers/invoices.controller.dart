@@ -931,6 +931,13 @@ class InvoicesController extends GetxController {
   void showNotice(String text, {String tone = 'info'}) {
     noticeMessage.value = text;
     noticeTone.value = tone;
+    if (tone == 'success') {
+      CustomSnackbar.showSuccess(message: text);
+    } else if (tone == 'error') {
+      CustomSnackbar.showFailure(message: text);
+    } else {
+      CustomSnackbar.showInfo(message: text);
+    }
   }
 
   void dismissNotice() {

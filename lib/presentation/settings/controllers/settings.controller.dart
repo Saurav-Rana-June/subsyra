@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Representation of an active settings section tab.
 enum SettingsTab {
@@ -736,6 +737,11 @@ class SettingsController extends GetxController {
 
   void showNotice(String text, {required bool isSuccess}) {
     notice.value = SettingsNotice(text: text, isSuccess: isSuccess);
+    if (isSuccess) {
+      CustomSnackbar.showSuccess(message: text);
+    } else {
+      CustomSnackbar.showInfo(message: text);
+    }
   }
 
   void dismissNotice() {

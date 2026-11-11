@@ -81,10 +81,7 @@ class CustomersScreen extends GetView<CustomersController> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. Dismissible Notice Banner (reusable CustomInfoBanner)
-        _buildNoticeBanner(context),
-
-        // 2. Summary KPI Metric Cards Grid (reusable CustomPrimaryCard)
+        // 1. Summary KPI Metric Cards Grid (reusable CustomPrimaryCard)
         _buildKpiGrid(context, isDesktop: isDesktop),
         const SizedBox(height: 24),
 
@@ -99,26 +96,7 @@ class CustomersScreen extends GetView<CustomersController> {
   }
 
   // ---------------------------------------------------------------------------
-  // 1. Notice / Success Banner (CustomInfoBanner.success)
-  // ---------------------------------------------------------------------------
-  Widget _buildNoticeBanner(BuildContext context) {
-    return Obx(() {
-      final notice = controller.noticeMessage.value;
-      if (notice.isEmpty) return const SizedBox.shrink();
-
-      return CustomInfoBanner.success(
-        title: notice,
-        iconData: LucideIcons.check,
-        iconBackgroundColor: AppColors.lightSurface,
-        iconBorderRadius: BorderRadius.circular(12),
-        margin: const EdgeInsets.only(bottom: 24),
-        onClose: controller.dismissNotice,
-      );
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // 2. Summary KPI Metrics Grid
+  // Summary KPI Metrics Grid
   // ---------------------------------------------------------------------------
   Widget _buildKpiGrid(BuildContext context, {required bool isDesktop}) {
     final screenWidth = MediaQuery.of(context).size.width;

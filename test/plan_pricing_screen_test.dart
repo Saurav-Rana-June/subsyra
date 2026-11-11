@@ -139,9 +139,10 @@ void main() {
       await tester.tap(find.text('Pay & Upgrade Now'));
       await tester.pumpAndSettle();
 
-      // Modal closed, notification banner visible
+      // Modal closed, notification handled via CustomSnackbar (no inline banner)
       expect(find.text('Upgrade to Enterprise'), findsNothing);
-      expect(find.text('You are now on Enterprise'), findsOneWidget);
+      expect(controller.notice.value?.title, equals('You are now on Enterprise'));
+      expect(find.text('You are now on Enterprise'), findsNothing);
       expect(controller.viewAs.value, 'enterprise');
     });
 

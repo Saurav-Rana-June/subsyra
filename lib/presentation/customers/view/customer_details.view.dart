@@ -72,7 +72,6 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
                       _buildStandaloneHeader(context, isDesktop: isDesktop),
                       const SizedBox(height: 20),
                     ],
-                    _buildNoticeBanner(context),
                     _buildProfileHeaderCard(context, isDesktop: isDesktop),
                     const SizedBox(height: 20),
                     _buildTabs(context),
@@ -172,22 +171,6 @@ class CustomerDetailsView extends GetView<CustomerDetailsController> {
             onPressed: controller.openEditModal,
           ),
         ],
-      );
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Notice Banner (CustomInfoBanner)
-  // ---------------------------------------------------------------------------
-  Widget _buildNoticeBanner(BuildContext context) {
-    return Obx(() {
-      if (!controller.hasNotice) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 20),
-        child: CustomInfoBanner.success(
-          title: controller.noticeMessage.value,
-          onClose: controller.dismissNotice,
-        ),
       );
     });
   }

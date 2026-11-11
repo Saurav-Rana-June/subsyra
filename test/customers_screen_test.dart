@@ -136,7 +136,7 @@ void main() {
 
       expect(controller.isModalOpen.value, isFalse);
       expect(controller.noticeMessage.value, equals('Customer registered.'));
-      expect(find.text('Customer registered.'), findsOneWidget);
+      expect(find.text('Customer registered.'), findsNothing);
       expect(find.text('John Doe'), findsOneWidget);
     });
 

@@ -6,6 +6,7 @@ import 'package:subsyra/data/models/plans/plans_dto.dart';
 import 'package:subsyra/data/services/plan_pricing_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Data model representing a subscription tier in the Plans & Pricing catalog.
 class PlanTierModel {
@@ -931,15 +932,16 @@ class PlanPricingController extends GetxController {
 
       if (response.success) {
         if (modal?.kind == 'downgrade') {
-          notice.value = PlanPricingNotice(
+          _emitPlanNotice(
             bg: AppColors.infoContainer,
             fg: AppColors.infoText,
             title: 'Downgrade scheduled',
             text:
                 'Your plan will change to ${target.name} on $todayRenewal. Nothing was charged today.',
+            isSuccess: false,
           );
         } else {
-          notice.value = PlanPricingNotice(
+          _emitPlanNotice(
             bg: AppColors.successContainer,
             fg: AppColors.successText,
             title: 'You are now on ${target.name}',
@@ -962,7 +964,7 @@ class PlanPricingController extends GetxController {
       modalPlanIndex.value = null;
 
       if (response.success) {
-        notice.value = PlanPricingNotice(
+        _emitPlanNotice(
           bg: AppColors.successContainer,
           fg: AppColors.successText,
           title: 'Subscribed to ${target.name}',
@@ -978,22 +980,38 @@ class PlanPricingController extends GetxController {
     modalPlanIndex.value = null;
 
     if (modal?.kind == 'downgrade') {
-      notice.value = PlanPricingNotice(
+      _emitPlanNotice(
         bg: AppColors.infoContainer,
         fg: AppColors.infoText,
         title: 'Downgrade scheduled',
         text:
             'Your plan will change to ${target.name} on $todayRenewal. Nothing was charged today.',
+        isSuccess: false,
       );
     } else {
       final key = target.id == 'starter' ? 'starter-trial' : target.id;
       viewAs.value = key;
-      notice.value = PlanPricingNotice(
+      _emitPlanNotice(
         bg: AppColors.successContainer,
         fg: AppColors.successText,
         title: 'You are now on ${target.name}',
         text: 'Your plan was upgraded and the prorated amount has been charged.',
       );
+    }
+  }
+
+  void _emitPlanNotice({
+    required Color bg,
+    required Color fg,
+    required String title,
+    required String text,
+    bool isSuccess = true,
+  }) {
+    notice.value = PlanPricingNotice(bg: bg, fg: fg, title: title, text: text);
+    if (isSuccess) {
+      CustomSnackbar.showSuccess(title: title, message: text);
+    } else {
+      CustomSnackbar.showInfo(title: title, message: text);
     }
   }
 
