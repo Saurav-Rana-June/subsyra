@@ -201,5 +201,152 @@ void main() {
       expect(modalResult!.isFull, isTrue);
     });
   });
+
+  group('Global CustomDrawerWidget Overlay Layering Tests', () {
+    testWidgets(
+        'Hoists drawer into root Overlay above sidebar/topbar and allows dialogs above it',
+        (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      var topbarTapped = false;
+      var dialogConfirmed = false;
+      var isOpen = true;
+
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            return MaterialApp(
+              home: Scaffold(
+                body: Row(
+                  children: [
+                    const SizedBox(width: 240, child: Text('Sidebar')),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 64,
+                            child: TextButton(
+                              onPressed: () => topbarTapped = true,
+                              child: const Text('Topbar Action'),
+                            ),
+                          ),
+                          Expanded(
+                            child: Stack(
+                              children: [
+                                const Center(child: Text('Nested Screen Body')),
+                                if (isOpen)
+                                  Builder(
+                                    builder: (nestedContext) {
+                                      return CustomDrawerWidget(
+                                        key: const Key('root_overlay_drawer'),
+                                        title: 'Root Overlay Drawer',
+                                        onClose: () =>
+                                            setState(() => isOpen = false),
+                                        child: Column(
+                                          children: [
+                                            ElevatedButton(
+                                              onPressed: () async {
+                                                final ok =
+                                                    await CustomConfirmationModal
+                                                        .show(
+                                                  context: nestedContext,
+                                                  title: 'Confirm Action',
+                                                  message:
+                                                      'Should appear above drawer',
+                                                  confirmText: 'Confirm',
+                                                );
+                                                if (ok == true) {
+                                                  dialogConfirmed = true;
+                                                }
+                                              },
+                                              child: const Text('Open Modal'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify drawer panel renders full-height (0..800), covering topbar & sidebar.
+      expect(find.text('Root Overlay Drawer'), findsOneWidget);
+      final drawerMaterial = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(const Key('root_overlay_drawer')),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(drawerMaterial, equals(const Rect.fromLTWH(0, 0, 1280, 800)));
+
+      // Tapping where the Topbar button lives hits the drawer barrier instead of topbar.
+      await tester.tap(find.text('Topbar Action'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(topbarTapped, isFalse);
+      expect(isOpen, isFalse);
+
+      // Re-open drawer to verify dialogs pushed from nested screen still appear above it.
+      isOpen = true;
+      await tester.pumpWidget(Container()); // reset clean state for second check
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                Builder(
+                  builder: (nestedContext) => CustomDrawerWidget(
+                    title: 'Overlay Host Drawer',
+                    onClose: () {},
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        final ok = await CustomConfirmationModal.show(
+                          context: nestedContext,
+                          title: 'Confirm Above Drawer',
+                          message: 'Dialog above root overlay drawer',
+                          confirmText: 'Confirm Now',
+                        );
+                        if (ok == true) {
+                          dialogConfirmed = true;
+                        }
+                      },
+                      child: const Text('Trigger Confirmation'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Trigger Confirmation'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Confirm Above Drawer'), findsOneWidget);
+      await tester.tap(find.text('Confirm Now'));
+      await tester.pumpAndSettle();
+      expect(dialogConfirmed, isTrue);
+    });
+  });
 }
 

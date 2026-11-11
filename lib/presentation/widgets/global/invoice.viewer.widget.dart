@@ -93,6 +93,7 @@ class InvoiceViewerWidget extends StatelessWidget {
     this.onMarkAsPaid,
     this.onVoidInvoice,
     this.width = 480.0,
+    this.useRootOverlay = true,
   });
 
   /// Optional bundled data model. If supplied, its fields are used as defaults.
@@ -155,6 +156,9 @@ class InvoiceViewerWidget extends StatelessWidget {
   /// Drawer width constraint (defaults to 480.0).
   final double width;
 
+  /// Whether to hoist the drawer into the root [Overlay]. Defaults to `true`.
+  final bool useRootOverlay;
+
   /// Displays the invoice viewer as an animated drawer dialog route.
   static Future<T?> show<T>({
     required BuildContext context,
@@ -170,6 +174,7 @@ class InvoiceViewerWidget extends StatelessWidget {
         onClose: close,
         onPrint: onPrint,
         onDownloadPdf: onDownloadPdf,
+        useRootOverlay: false,
       ),
     );
   }
@@ -200,6 +205,7 @@ class InvoiceViewerWidget extends StatelessWidget {
     return CustomDrawerWidget(
       width: width,
       isScrollable: true,
+      useRootOverlay: useRootOverlay,
       onClose: onClose ?? () {},
       titleWidget: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

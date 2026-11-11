@@ -129,6 +129,7 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
     this.onDownloadReceipt,
     this.onRetryPayment,
     this.width = 520.0,
+    this.useRootOverlay = true,
   });
 
   /// Optional bundled data model. If supplied, its fields are used as defaults.
@@ -206,6 +207,9 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
   /// Drawer width constraint (defaults to 520.0).
   final double width;
 
+  /// Whether to hoist the drawer into the root [Overlay]. Defaults to `true`.
+  final bool useRootOverlay;
+
   /// Displays the payment details viewer as an animated drawer dialog route.
   static Future<T?> show<T>({
     required BuildContext context,
@@ -223,6 +227,7 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
         onIssueRefund: onIssueRefund,
         onDownloadReceipt: onDownloadReceipt,
         onRetryPayment: onRetryPayment,
+        useRootOverlay: false,
       ),
     );
   }
@@ -272,6 +277,7 @@ class PaymentDetailsViewerWidget extends StatelessWidget {
       width: width,
       isScrollable: true,
       showCloseButton: false,
+      useRootOverlay: useRootOverlay,
       onClose: onClose ?? () {},
       header: Padding(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),

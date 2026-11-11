@@ -61,6 +61,7 @@ class CustomDrawerWidget extends StatefulWidget {
     this.scrollPhysics,
     this.animationDuration = const Duration(milliseconds: 260),
     this.animationCurve = Curves.easeOutCubic,
+    this.useRootOverlay = true,
   });
 
   /// Callback fired when the drawer requests to close (via close button, barrier tap, or escape).
@@ -162,6 +163,13 @@ class CustomDrawerWidget extends StatefulWidget {
   /// Curve of entrance and exit animations.
   final Curve animationCurve;
 
+  /// Whether to hoist this drawer into the root [Overlay] via [OverlayPortal]
+  /// so it renders above the entire app chrome (topbar, sidebar, and screen stack).
+  ///
+  /// Defaults to `true`. Automatically bypassed inside [PopupRoute] modal routes
+  /// such as [CustomDrawerWidget.show].
+  final bool useRootOverlay;
+
   /// Presents the [CustomDrawerWidget] as an animated modal route.
   static Future<T?> show<T>({
     required BuildContext context,
@@ -207,10 +215,12 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
   late final AnimationController _controller;
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
+  late final OverlayPortalController _portalController;
 
   @override
   void initState() {
     super.initState();
+    _portalController = OverlayPortalController()..show();
     _controller = AnimationController(
       vsync: this,
       duration: widget.animationDuration,
@@ -251,6 +261,23 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
 
   @override
   Widget build(BuildContext context) {
+    final shouldUseRootPortal =
+        widget.useRootOverlay &&
+        ModalRoute.of(context) is! PopupRoute<dynamic> &&
+        Overlay.maybeOf(context, rootOverlay: true) != null;
+
+    if (shouldUseRootPortal) {
+      return OverlayPortal.targetsRootOverlay(
+        controller: _portalController,
+        overlayChildBuilder: _buildDrawerSurface,
+        child: const SizedBox.shrink(),
+      );
+    }
+
+    return _buildDrawerSurface(context);
+  }
+
+  Widget _buildDrawerSurface(BuildContext context) {
     final theme = Theme.of(context);
     final screenWidth = MediaQuery.of(context).size.width;
     final effectiveWidth = math.min(widget.width, screenWidth * 0.95);
@@ -272,7 +299,7 @@ class _CustomDrawerWidgetState extends State<CustomDrawerWidget>
       ),
     ];
 
-    return Positioned.fill(
+    return SizedBox.expand(
       child: FadeTransition(
         opacity: _fadeAnimation,
         child: Material(
