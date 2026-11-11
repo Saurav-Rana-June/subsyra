@@ -48,8 +48,11 @@ class ProfileScreen extends GetView<ProfileController> {
           ),
         ),
 
-        // Delete Account Modal Dialog
+        // Modals
         _buildDeleteAccountModal(),
+        _buildTwoFactorSetupModal(),
+        _buildTwoFactorDisableModal(),
+        _buildVerifyEmailModal(),
       ],
     );
   }
@@ -114,6 +117,7 @@ class ProfileScreen extends GetView<ProfileController> {
                 // Avatar with Camera Badge
                 CustomUserAvatar(
                   initials: controller.initials,
+                  imageUrl: controller.profilePictureUrl.value,
                   size: 80,
                   borderRadius: BorderRadius.circular(24),
                   backgroundColor: controller.avatarBgColor,
@@ -265,6 +269,7 @@ class ProfileScreen extends GetView<ProfileController> {
                 const SizedBox(width: 10),
                 CustomPrimaryButton(
                   text: 'Save changes',
+                  isLoading: controller.isSavingProfile.value,
                   backgroundColor: AppColors.primaryDark,
                   foregroundColor: AppColors.lightSurface,
                   height: 44,
@@ -404,10 +409,208 @@ class ProfileScreen extends GetView<ProfileController> {
             Expanded(
               child: CustomPrimaryButton(
                 text: 'Delete account',
+                isLoading: controller.isDeletingAccount.value,
                 backgroundColor: AppColors.dangerText,
                 foregroundColor: AppColors.lightSurface,
                 height: 44,
                 onPressed: controller.confirmDeleteAccount,
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildTwoFactorSetupModal() {
+    return Obx(() {
+      if (!controller.isTwoFactorSetupOpen.value) {
+        return const SizedBox.shrink();
+      }
+
+      return CustomModalWidget(
+        title: 'Set up two-factor authentication',
+        subtitle:
+            'Add the secret key below to your authenticator app, then enter the 6-digit code to enable 2FA.',
+        maxWidth: 460,
+        onClose: controller.closeTwoFactorModals,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (controller.pendingTwoFactorSecret.isNotEmpty) ...[
+              Text(
+                'Authenticator secret key',
+                style: AppTypography.r12.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondaryLight,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.lightInputBackground,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.lightBorder),
+                ),
+                child: SelectableText(
+                  controller.pendingTwoFactorSecret.value,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimaryLight,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            CustomTextField(
+              label: '6-digit verification code',
+              hintText: 'e.g. 123456',
+              controller: controller.twoFactorCodeController,
+              keyboardType: TextInputType.number,
+            ),
+            if (controller.twoFactorModalError.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  controller.twoFactorModalError.value,
+                  style: AppTypography.r12.copyWith(color: AppColors.dangerText),
+                ),
+              ),
+          ],
+        ),
+        footer: Row(
+          children: [
+            Expanded(
+              child: CustomOutlinedButton(
+                text: 'Cancel',
+                height: 44,
+                onPressed: controller.closeTwoFactorModals,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: CustomPrimaryButton(
+                text: 'Verify & enable',
+                backgroundColor: AppColors.primaryDark,
+                foregroundColor: AppColors.lightSurface,
+                height: 44,
+                onPressed: controller.confirmEnableTwoFactor,
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildTwoFactorDisableModal() {
+    return Obx(() {
+      if (!controller.isTwoFactorDisableOpen.value) {
+        return const SizedBox.shrink();
+      }
+
+      return CustomModalWidget(
+        title: 'Disable two-factor authentication?',
+        subtitle:
+            'Your account will rely on your password only. Enter your current password to confirm.',
+        maxWidth: 440,
+        onClose: controller.closeTwoFactorModals,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomTextField(
+              label: 'Current password',
+              controller: controller.twoFactorDisablePasswordController,
+              obscureText: true,
+            ),
+            if (controller.twoFactorModalError.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  controller.twoFactorModalError.value,
+                  style: AppTypography.r12.copyWith(color: AppColors.dangerText),
+                ),
+              ),
+          ],
+        ),
+        footer: Row(
+          children: [
+            Expanded(
+              child: CustomOutlinedButton(
+                text: 'Cancel',
+                height: 44,
+                onPressed: controller.closeTwoFactorModals,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: CustomPrimaryButton(
+                text: 'Disable 2FA',
+                backgroundColor: AppColors.dangerText,
+                foregroundColor: AppColors.lightSurface,
+                height: 44,
+                onPressed: controller.confirmDisableTwoFactor,
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildVerifyEmailModal() {
+    return Obx(() {
+      if (!controller.isVerifyEmailModalOpen.value) {
+        return const SizedBox.shrink();
+      }
+
+      return CustomModalWidget(
+        title: 'Verify work email',
+        subtitle:
+            'Enter the verification token sent to ${controller.emailController.text.trim()}.',
+        maxWidth: 440,
+        onClose: controller.closeVerifyEmailModal,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomTextField(
+              label: 'Verification token',
+              controller: controller.emailVerifyTokenController,
+            ),
+            if (controller.emailVerifyError.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  controller.emailVerifyError.value,
+                  style: AppTypography.r12.copyWith(color: AppColors.dangerText),
+                ),
+              ),
+          ],
+        ),
+        footer: Row(
+          children: [
+            Expanded(
+              child: CustomOutlinedButton(
+                text: 'Cancel',
+                height: 44,
+                onPressed: controller.closeVerifyEmailModal,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: CustomPrimaryButton(
+                text: 'Verify email',
+                backgroundColor: AppColors.primaryDark,
+                foregroundColor: AppColors.lightSurface,
+                height: 44,
+                onPressed: controller.confirmEmailVerification,
               ),
             ),
           ],

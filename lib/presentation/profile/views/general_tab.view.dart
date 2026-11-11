@@ -105,7 +105,7 @@ class GeneralTabView extends GetView<ProfileController> {
             _buildPhoneField(),
           ],
 
-          // Email Changed Notice Banner
+          // Email Changed / Unverified Notice Banner
           Obx(() {
             if (controller.emailChanged) {
               return Padding(
@@ -114,6 +114,33 @@ class GeneralTabView extends GetView<ProfileController> {
                   description:
                       'Changing your work email requires verification. We will send a link to the new address when you save.',
                   showIcon: false,
+                ),
+              );
+            }
+            if (!controller.isEmailVerified.value) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: CustomInfoBanner.warning(
+                  description:
+                      'Your current work email address is unverified. Request a verification link or enter your token.',
+                  showIcon: false,
+                  action: Wrap(
+                    spacing: 8,
+                    children: [
+                      CustomTextButton(
+                        text: 'Resend link',
+                        foregroundColor: AppColors.warningText,
+                        height: 30,
+                        onPressed: controller.resendEmailVerification,
+                      ),
+                      CustomTextButton(
+                        text: 'Enter token',
+                        foregroundColor: AppColors.primaryDark,
+                        height: 30,
+                        onPressed: controller.openVerifyEmailModal,
+                      ),
+                    ],
+                  ),
                 ),
               );
             }

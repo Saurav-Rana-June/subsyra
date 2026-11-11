@@ -128,11 +128,7 @@ class GlobalController extends GetxController {
         isAuthenticated.value = true;
 
         // Persist session user metadata
-        await AppMethod.setUserId(user.id.toString());
-        await AppMethod.setUserEmail(user.emailAddress);
-        await AppMethod.setUserName(user.fullName);
-        await AppMethod.setUserData(user.toJson());
-        await AppMethod.setUserRole(user.role.value);
+        await syncCurrentUser(user);
 
         return user;
       } else {
@@ -161,6 +157,39 @@ class GlobalController extends GetxController {
       await AppMethod.clearSession();
       isLoggingOut.value = false;
       Get.offAllNamed(Routes.login);
+    }
+  }
+
+  /// Updates the active user snapshot in memory and persistent storage.
+  Future<void> syncCurrentUser(UserModel user) async {
+    currentUser.value = user;
+    currentRole = user.role;
+    isAuthenticated.value = true;
+    await AppMethod.setUserId(user.id.toString());
+    await AppMethod.setUserEmail(user.emailAddress);
+    await AppMethod.setUserName(user.fullName);
+    await AppMethod.setUserData(user.toJson());
+    await AppMethod.setUserRole(user.role.value);
+    applyThemePreference(user.preferences.theme);
+  }
+
+  /// Applies `'system' | 'light' | 'dark'` theme selection cleanly.
+  void applyThemePreference(String themeKey) {
+    switch (themeKey) {
+      case 'dark':
+        isDarkMode.value = true;
+        AppMethod.setDarkMode(true);
+        Get.changeThemeMode(ThemeMode.dark);
+        break;
+      case 'light':
+        isDarkMode.value = false;
+        AppMethod.setDarkMode(false);
+        Get.changeThemeMode(ThemeMode.light);
+        break;
+      case 'system':
+      default:
+        Get.changeThemeMode(ThemeMode.system);
+        break;
     }
   }
 

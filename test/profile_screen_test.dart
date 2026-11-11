@@ -1,0 +1,427 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/data/enums/user_role.enum.dart';
+import 'package:subsyra/data/models/api/api_response.dart';
+import 'package:subsyra/data/models/auth/user_model.dart';
+import 'package:subsyra/data/services/auth_service.dart';
+import 'package:subsyra/presentation/profile/controllers/profile.controller.dart';
+import 'package:subsyra/presentation/profile/profile.screen.dart';
+
+class _FakeProfileAuthService extends AuthService {
+  UserModel mockUser = UserModel(
+    id: 7,
+    fullName: 'Aarav Mehta',
+    firstName: 'Aarav',
+    lastName: 'Mehta',
+    displayName: 'Aarav M.',
+    jobTitle: 'VP Engineering',
+    emailAddress: 'aarav@subsyra.example',
+    countryCode: '+91',
+    mobileNumber: '9876543210',
+    role: UserRole.admin,
+    isEmailVerified: true,
+    twoFactorEnabled: false,
+    preferences: const UserPreferencesModel(
+      language: 'en-US',
+      timezone: 'IST',
+      dateFormat: 'DD.MM.YYYY',
+      theme: 'system',
+    ),
+    notifications: const UserNotificationsModel(
+      securityAlerts: true,
+      billingSummaries: true,
+      paymentFailures: true,
+      productUpdates: false,
+      billingFrequency: 'weekly',
+    ),
+  );
+
+  List<UserSessionItemModel> mockSessions = [
+    const UserSessionItemModel(
+      id: 101,
+      device: 'Chrome on Windows',
+      location: '103.21.0.1 · Kolkata, IN',
+      lastActive: 'Active now',
+      isCurrent: true,
+    ),
+    const UserSessionItemModel(
+      id: 102,
+      device: 'Safari on macOS',
+      location: '49.36.0.9 · Mumbai, IN',
+      lastActive: '2 hours ago',
+      isCurrent: false,
+    ),
+  ];
+
+  Map<String, dynamic>? lastUpdatePayload;
+  bool changePasswordCalled = false;
+  bool exportCalled = false;
+  bool deleteCalled = false;
+
+  @override
+  Future<ApiResponse<UserModel>?> getCurrentUser() async {
+    return ApiResponse<UserModel>(
+      success: true,
+      statusCode: 200,
+      message: 'Fetched',
+      data: mockUser,
+    );
+  }
+
+  @override
+  Future<ApiResponse<UserModel>> updateProfile(
+    Map<String, dynamic> payload,
+  ) async {
+    lastUpdatePayload = payload;
+    final newEmail = payload['email_address'] as String? ?? mockUser.emailAddress;
+    final emailChanged = newEmail != mockUser.emailAddress;
+    mockUser = UserModel(
+      id: mockUser.id,
+      fullName:
+          '${payload['first_name'] ?? mockUser.firstName} ${payload['last_name'] ?? mockUser.lastName}'
+              .trim(),
+      firstName: payload['first_name'] as String? ?? mockUser.firstName,
+      lastName: payload['last_name'] as String? ?? mockUser.lastName,
+      displayName: payload['display_name'] as String? ?? mockUser.displayName,
+      jobTitle: payload['job_title'] as String? ?? mockUser.jobTitle,
+      emailAddress: newEmail,
+      countryCode: payload['country_code'] as String? ?? mockUser.countryCode,
+      mobileNumber: payload['mobile_number'] as String? ?? mockUser.mobileNumber,
+      avatarToneIndex:
+          payload['avatar_tone_index'] as int? ?? mockUser.avatarToneIndex,
+      role: mockUser.role,
+      isEmailVerified: emailChanged ? false : mockUser.isEmailVerified,
+      twoFactorEnabled: mockUser.twoFactorEnabled,
+      preferences: payload['preferences'] is Map<String, dynamic>
+          ? UserPreferencesModel.fromJson(
+              payload['preferences'] as Map<String, dynamic>,
+            )
+          : mockUser.preferences,
+      notifications: payload['notifications'] is Map<String, dynamic>
+          ? UserNotificationsModel.fromJson(
+              payload['notifications'] as Map<String, dynamic>,
+            )
+          : mockUser.notifications,
+    );
+    return ApiResponse<UserModel>(
+      success: true,
+      statusCode: 200,
+      message: emailChanged
+          ? 'Profile saved. Verification link sent to $newEmail.'
+          : 'User profile details updated successfully',
+      data: mockUser,
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> resendEmailVerification() async {
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: 'Verification link sent.',
+      data: {'verification_token': 'tok_verify_123'},
+    );
+  }
+
+  @override
+  Future<ApiResponse<UserModel>> confirmEmailVerification(String token) async {
+    if (token != 'tok_verify_123') {
+      return const ApiResponse<UserModel>(
+        success: false,
+        statusCode: 400,
+        message: 'Invalid token',
+      );
+    }
+    mockUser = UserModel(
+      id: mockUser.id,
+      fullName: mockUser.fullName,
+      firstName: mockUser.firstName,
+      lastName: mockUser.lastName,
+      displayName: mockUser.displayName,
+      jobTitle: mockUser.jobTitle,
+      emailAddress: mockUser.emailAddress,
+      countryCode: mockUser.countryCode,
+      mobileNumber: mockUser.mobileNumber,
+      role: mockUser.role,
+      isEmailVerified: true,
+      twoFactorEnabled: mockUser.twoFactorEnabled,
+      preferences: mockUser.preferences,
+      notifications: mockUser.notifications,
+    );
+    return ApiResponse<UserModel>(
+      success: true,
+      statusCode: 200,
+      message: 'Email address verified successfully.',
+      data: mockUser,
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    String? confirmPassword,
+  }) async {
+    changePasswordCalled = true;
+    mockSessions.removeWhere((s) => !s.isCurrent);
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: 'Password updated successfully. Other devices must sign in again.',
+      data: {'revoked_sessions_count': 1},
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> setupTwoFactor() async {
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: '2FA setup initialized',
+      data: {
+        'secret': 'JBSWY3DPEHPK3PXP',
+        'otpauth_url': 'otpauth://totp/Subsyra:aarav?secret=JBSWY3DPEHPK3PXP',
+      },
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> enableTwoFactor({
+    required String code,
+    String? secret,
+  }) async {
+    if (code != '123456') {
+      return const ApiResponse<Map<String, dynamic>>(
+        success: false,
+        statusCode: 400,
+        message: 'Invalid 6-digit code.',
+      );
+    }
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: 'Two-factor authentication enabled.',
+      data: {
+        'two_factor_enabled': true,
+        'recovery_codes': [
+          'SUB-1111-2222',
+          'SUB-3333-4444',
+          'SUB-5555-6666',
+        ],
+      },
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> disableTwoFactor({
+    String? password,
+    String? code,
+  }) async {
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: 'Two-factor authentication disabled.',
+      data: {'two_factor_enabled': false},
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> regenerateRecoveryCodes() async {
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: 'New recovery codes generated.',
+      data: {
+        'recovery_codes': ['SUB-9999-0001', 'SUB-9999-0002'],
+      },
+    );
+  }
+
+  @override
+  Future<ApiResponse<List<UserSessionItemModel>>> getSessions() async {
+    return ApiResponse<List<UserSessionItemModel>>(
+      success: true,
+      statusCode: 200,
+      message: 'Fetched',
+      data: List<UserSessionItemModel>.from(mockSessions),
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> revokeSession(int sessionId) async {
+    mockSessions.removeWhere((s) => s.id == sessionId);
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: 'Safari on macOS was logged out.',
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> exportPersonalData() async {
+    exportCalled = true;
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: 'Ready',
+      data: {
+        'profile': {'id': 7, 'email': 'aarav@subsyra.example'},
+      },
+    );
+  }
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> deleteAccount({
+    required String password,
+    String? reason,
+  }) async {
+    if (password != 'RightPassword') {
+      return const ApiResponse<Map<String, dynamic>>(
+        success: false,
+        statusCode: 400,
+        message: 'Incorrect password. Account deletion aborted.',
+      );
+    }
+    deleteCalled = true;
+    return const ApiResponse<Map<String, dynamic>>(
+      success: true,
+      statusCode: 200,
+      message: 'Account permanently deactivated.',
+    );
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+
+  group('ProfileController API Integration Tests', () {
+    late _FakeProfileAuthService fakeAuth;
+    late ProfileController controller;
+
+    setUp(() {
+      Get.reset();
+      Get.testMode = true;
+      Get.put<GlobalController>(GlobalController());
+      fakeAuth = _FakeProfileAuthService();
+      controller = Get.put<ProfileController>(
+        ProfileController(authService: fakeAuth),
+      );
+    });
+
+    tearDown(() {
+      Get.reset();
+    });
+
+    test('Loads live profile + sessions, saves unified changes, and verifies changed email',
+        () async {
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.firstNameController.text, equals('Aarav'));
+      expect(controller.jobTitleController.text, equals('VP Engineering'));
+      expect(controller.sessions.length, equals(2));
+
+      controller.jobTitleController.text = 'CTO';
+      controller.emailController.text = 'aarav.new@subsyra.example';
+      controller.selectedTheme.value = 'dark';
+      controller.productUpdates.value = true;
+      await controller.saveAllChanges();
+
+      expect(fakeAuth.lastUpdatePayload, isNotNull);
+      expect(fakeAuth.lastUpdatePayload!['job_title'], equals('CTO'));
+      expect(controller.isDirty.value, isFalse);
+      expect(controller.isEmailVerified.value, isFalse);
+
+      await controller.resendEmailVerification();
+      expect(controller.emailVerifyTokenController.text, equals('tok_verify_123'));
+      await controller.confirmEmailVerification();
+      expect(controller.isEmailVerified.value, isTrue);
+    });
+
+    test('Password update revokes other sessions and 2FA lifecycle toggles cleanly',
+        () async {
+      await Future<void>.delayed(Duration.zero);
+
+      controller.currentPasswordController.text = 'OldPassword1!';
+      controller.newPasswordController.text = 'NewPassword1!';
+      controller.confirmPasswordController.text = 'NewPassword1!';
+      await controller.updatePassword();
+
+      expect(fakeAuth.changePasswordCalled, isTrue);
+      expect(controller.sessions.length, equals(1));
+
+      await controller.toggleTwoFactor(true);
+      expect(controller.isTwoFactorSetupOpen.value, isTrue);
+      expect(controller.pendingTwoFactorSecret.value, equals('JBSWY3DPEHPK3PXP'));
+
+      controller.twoFactorCodeController.text = '123456';
+      await controller.confirmEnableTwoFactor();
+      expect(controller.twoFactorEnabled.value, isTrue);
+      expect(controller.recoveryCodes, contains('SUB-1111-2222'));
+
+      await controller.regenerateRecoveryCodes();
+      expect(controller.recoveryCodes, equals(['SUB-9999-0001', 'SUB-9999-0002']));
+
+      await controller.toggleTwoFactor(false);
+      expect(controller.isTwoFactorDisableOpen.value, isTrue);
+      controller.twoFactorDisablePasswordController.text = 'NewPassword1!';
+      await controller.confirmDisableTwoFactor();
+      expect(controller.twoFactorEnabled.value, isFalse);
+    });
+
+    test('Export personal data and delete account validate password and clear state',
+        () async {
+      await Future<void>.delayed(Duration.zero);
+
+      await controller.exportPersonalData();
+      expect(fakeAuth.exportCalled, isTrue);
+      expect(controller.lastExportedJson.value, contains('aarav@subsyra.example'));
+
+      controller.openDeleteAccountModal();
+      controller.deletePasswordController.text = 'Wrong';
+      await controller.confirmDeleteAccount();
+      expect(fakeAuth.deleteCalled, isFalse);
+      expect(controller.deletePasswordError.value, contains('Incorrect password'));
+
+      controller.deletePasswordController.text = 'RightPassword';
+      await controller.confirmDeleteAccount();
+      expect(fakeAuth.deleteCalled, isTrue);
+      expect(controller.isDeleteModalOpen.value, isFalse);
+    });
+  });
+
+  group('ProfileScreen Widget Integration Tests', () {
+    testWidgets('Renders ProfileScreen hero, tabs, and live sessions table cleanly',
+        (tester) async {
+      tester.view.physicalSize = const Size(1440, 960);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Get.reset();
+      Get.testMode = true;
+      Get.put<GlobalController>(GlobalController());
+      final fakeAuth = _FakeProfileAuthService();
+      Get.put<ProfileController>(ProfileController(authService: fakeAuth));
+
+      await tester.pumpWidget(
+        const GetMaterialApp(
+          home: Scaffold(body: ProfileScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aarav Mehta'), findsOneWidget);
+      expect(find.text('Verified email'), findsOneWidget);
+
+      await tester.tap(find.text('Sessions & devices'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chrome on Windows'), findsOneWidget);
+      expect(find.text('Safari on macOS'), findsOneWidget);
+    });
+  });
+}
+

@@ -160,13 +160,16 @@ class SecurityTabView extends GetView<ProfileController> {
             return const SizedBox.shrink();
           }),
 
-          CustomPrimaryButton(
-            text: 'Update password',
-            backgroundColor: AppColors.primaryDark,
-            foregroundColor: AppColors.lightSurface,
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            onPressed: controller.updatePassword,
+          Obx(
+            () => CustomPrimaryButton(
+              text: 'Update password',
+              isLoading: controller.isUpdatingPassword.value,
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: AppColors.lightSurface,
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              onPressed: controller.updatePassword,
+            ),
           ),
         ],
       ),
@@ -252,24 +255,33 @@ class SecurityTabView extends GetView<ProfileController> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.lightBorder),
               ),
-              child: Wrap(
-                spacing: 16,
-                runSpacing: 10,
-                children: controller.recoveryCodes.map((code) {
-                  return SizedBox(
-                    width: 170,
-                    child: Text(
-                      code,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimaryLight,
+              child: controller.recoveryCodes.isEmpty
+                  ? Text(
+                      controller.twoFactorEnabled.value
+                          ? 'No unused recovery codes found. Click Regenerate codes to create a fresh set.'
+                          : 'Enable two-factor authentication to generate one-time recovery codes.',
+                      style: AppTypography.r12.copyWith(
+                        color: AppColors.textSecondaryLight,
                       ),
+                    )
+                  : Wrap(
+                      spacing: 16,
+                      runSpacing: 10,
+                      children: controller.recoveryCodes.map((code) {
+                        return SizedBox(
+                          width: 170,
+                          child: Text(
+                            code,
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimaryLight,
+                            ),
+                          ),
+                        );
+                      }).toList(),
                     ),
-                  );
-                }).toList(),
-              ),
             );
           }),
         ],

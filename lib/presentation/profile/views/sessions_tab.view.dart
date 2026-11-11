@@ -24,8 +24,31 @@ class SessionsTabView extends GetView<ProfileController> {
           const SizedBox(height: 18),
 
           // Sessions Table
-          Obx(
-            () => CustomPaginatedTable(
+          Obx(() {
+            if (controller.isLoadingSessions.value) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: CustomListLoaderWidget(
+                  rowCount: 3,
+                  showFilterBar: false,
+                  showFooter: false,
+                  columnFlexes: [22, 20, 14, 14, 16],
+                  minTableWidth: 700,
+                ),
+              );
+            }
+            if (controller.sessions.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'No active device sessions found.',
+                  style: AppTypography.r13.copyWith(
+                    color: AppColors.textSecondaryLight,
+                  ),
+                ),
+              );
+            }
+            return CustomPaginatedTable(
               minTableWidth: 700,
               currentPage: 1,
               totalPages: 1,
@@ -128,8 +151,8 @@ class SessionsTabView extends GetView<ProfileController> {
                   ),
                 );
               }).toList(),
-            ),
-          ),
+            );
+          }),
           const SizedBox(height: 20),
 
           CustomOutlinedButton(

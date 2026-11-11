@@ -1,10 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/models/auth/user_model.dart';
+import 'package:subsyra/data/services/auth_service.dart';
+import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 
-/// Active device session model
+/// Active device session model displayed in [SessionsTabView].
 class ProfileSessionModel {
   final int id;
   final String device;
@@ -19,15 +25,38 @@ class ProfileSessionModel {
     required this.lastActive,
     required this.isCurrent,
   });
+
+  factory ProfileSessionModel.fromDto(UserSessionItemModel dto) {
+    return ProfileSessionModel(
+      id: dto.id,
+      device: dto.device,
+      location: dto.location,
+      lastActive: dto.lastActive,
+      isCurrent: dto.isCurrent,
+    );
+  }
 }
 
-/// Controller managing all user profile states, preferences, credentials, and actions.
+/// Controller managing all user profile states, preferences, credentials,
+/// 2FA, active sessions, data export, and account deletion via [AuthService].
 class ProfileController extends GetxController {
+  ProfileController({AuthService? authService})
+      : _authService = authService ?? AuthService(),
+        _hasCustomService = authService != null;
+
+  final AuthService _authService;
+  final bool _hasCustomService;
+
   // Navigation tabs
   final RxString selectedTab = 'general'.obs;
 
-  // Unsaved changes flag
+  // Unsaved changes & loading flags
   final RxBool isDirty = false.obs;
+  final RxBool isSavingProfile = false.obs;
+  final RxBool isUpdatingPassword = false.obs;
+  final RxBool isLoadingSessions = false.obs;
+  final RxBool isDeletingAccount = false.obs;
+  final RxBool isExportingData = false.obs;
 
   // In-app alert notice
   final RxnString noticeMessage = RxnString(null);
@@ -47,14 +76,23 @@ class ProfileController extends GetxController {
   String savedEmail = 'saurav@subsyra.example';
   final RxBool isEmailVerified = true.obs;
   final RxBool isEmailChanged = false.obs;
+  UserModel? _savedSnapshot;
   Worker? _userWorker;
+  bool _isHydrating = false;
 
   bool get emailChanged => isEmailChanged.value;
+  bool get _hasLiveBackend => _hasCustomService || AppMethod.hasToken();
+
+  // Email verification modal state
+  final RxBool isVerifyEmailModalOpen = false.obs;
+  late final TextEditingController emailVerifyTokenController;
+  final RxString emailVerifyError = ''.obs;
 
   // ---------------------------------------------------------------------------
   // Avatar State
   // ---------------------------------------------------------------------------
   final RxBool hasCustomPhoto = false.obs;
+  final RxnString profilePictureUrl = RxnString(null);
   final RxInt avatarToneIndex = 0.obs;
 
   static const List<List<Color>> avatarTones = [
@@ -98,18 +136,19 @@ class ProfileController extends GetxController {
   final RxBool showConfirmPassword = false.obs;
   final RxString passwordError = ''.obs;
 
-  final RxBool twoFactorEnabled = true.obs;
+  final RxBool twoFactorEnabled = false.obs;
   final RxBool codesOpen = false.obs;
-  final RxInt codeSequence = 1.obs;
+  final RxInt remainingRecoveryCodes = 0.obs;
+  final RxList<String> recoveryCodes = <String>[].obs;
 
-  List<String> get recoveryCodes {
-    final seq = codeSequence.value;
-    return List.generate(6, (i) {
-      final part1 = 4821 + seq * 37 + i * 113;
-      final part2 = 7310 + seq * 59 + i * 71;
-      return 'EXAMPLE-$part1-$part2';
-    });
-  }
+  // 2FA setup / disable modals
+  final RxBool isTwoFactorSetupOpen = false.obs;
+  final RxBool isTwoFactorDisableOpen = false.obs;
+  final RxString pendingTwoFactorSecret = ''.obs;
+  final RxString pendingTwoFactorUri = ''.obs;
+  final RxString twoFactorModalError = ''.obs;
+  late final TextEditingController twoFactorCodeController;
+  late final TextEditingController twoFactorDisablePasswordController;
 
   int get passwordStrengthScore {
     final np = newPasswordController.text;
@@ -202,36 +241,7 @@ class ProfileController extends GetxController {
   // ---------------------------------------------------------------------------
   // Sessions & Devices State
   // ---------------------------------------------------------------------------
-  final RxList<ProfileSessionModel> sessions = <ProfileSessionModel>[
-    const ProfileSessionModel(
-      id: 1,
-      device: 'Chrome on Windows',
-      location: '103.21.0.14 · Kolkata, IN',
-      lastActive: 'Active now',
-      isCurrent: true,
-    ),
-    const ProfileSessionModel(
-      id: 2,
-      device: 'Subsyra Mobile on iOS',
-      location: '49.36.8.201 · Mumbai, IN',
-      lastActive: '2 hours ago',
-      isCurrent: false,
-    ),
-    const ProfileSessionModel(
-      id: 3,
-      device: 'Safari on macOS',
-      location: '117.200.4.77 · Delhi, IN',
-      lastActive: 'Yesterday',
-      isCurrent: false,
-    ),
-    const ProfileSessionModel(
-      id: 4,
-      device: 'Firefox on Linux',
-      location: '122.172.9.33 · Pune, IN',
-      lastActive: '4 days ago',
-      isCurrent: false,
-    ),
-  ].obs;
+  final RxList<ProfileSessionModel> sessions = <ProfileSessionModel>[].obs;
 
   // ---------------------------------------------------------------------------
   // Danger Zone & Account Deletion State
@@ -239,6 +249,7 @@ class ProfileController extends GetxController {
   final RxBool isDeleteModalOpen = false.obs;
   late final TextEditingController deletePasswordController;
   final RxString deletePasswordError = ''.obs;
+  final RxnString lastExportedJson = RxnString(null);
 
   // ---------------------------------------------------------------------------
   // Lifecycle
@@ -250,29 +261,29 @@ class ProfileController extends GetxController {
     final user = Get.isRegistered<GlobalController>()
         ? GlobalController.to.currentUser.value
         : null;
+    _savedSnapshot = user;
 
-    final initialEmail = user?.emailAddress ?? savedEmail;
-    savedEmail = initialEmail;
-
-    final nameParts = (user?.fullName ?? 'Saurav Kumar').trim().split(RegExp(r'\s+'));
-    final first = nameParts.isNotEmpty ? nameParts.first : '';
-    final last = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
-
-    firstNameController = TextEditingController(text: first);
-    lastNameController = TextEditingController(text: last);
-    displayNameController = TextEditingController(text: user?.fullName ?? 'Saurav K.');
-    jobTitleController = TextEditingController(
-      text: user?.isAdmin == true ? 'Platform Admin' : 'Subscriber',
-    );
-    emailController = TextEditingController(text: initialEmail);
-    phoneController = TextEditingController(text: user?.mobileNumber ?? '90000 00000');
+    firstNameController = TextEditingController();
+    lastNameController = TextEditingController();
+    displayNameController = TextEditingController();
+    jobTitleController = TextEditingController();
+    emailController = TextEditingController();
+    phoneController = TextEditingController();
 
     currentPasswordController = TextEditingController();
     newPasswordController = TextEditingController();
     confirmPasswordController = TextEditingController();
     deletePasswordController = TextEditingController();
+    emailVerifyTokenController = TextEditingController();
+    twoFactorCodeController = TextEditingController();
+    twoFactorDisablePasswordController = TextEditingController();
 
-    // Listen to input changes to trigger dirty state
+    if (user != null) {
+      _populateFromUser(user);
+    } else {
+      _populateDefaults();
+    }
+
     firstNameController.addListener(_markDirty);
     lastNameController.addListener(_markDirty);
     displayNameController.addListener(_markDirty);
@@ -286,33 +297,109 @@ class ProfileController extends GetxController {
           _populateFromUser(updatedUser);
         }
       });
+    }
 
-      if (GlobalController.to.currentUser.value == null) {
-        GlobalController.to.fetchProfileDetails(silent: true);
-      }
+    if (_hasLiveBackend) {
+      loadProfileAndSecurity();
     }
   }
 
+  Future<void> loadProfileAndSecurity() async {
+    final userRes = await _authService.getCurrentUser();
+    if (userRes != null && userRes.success && userRes.data != null) {
+      if (Get.isRegistered<GlobalController>()) {
+        await GlobalController.to.syncCurrentUser(userRes.data!);
+      }
+      if (!isDirty.value) {
+        _populateFromUser(userRes.data!);
+      }
+    }
+    await Future.wait([
+      loadSessions(),
+      if (twoFactorEnabled.value) loadRecoveryCodesSummary(),
+    ]);
+  }
+
+  void _populateDefaults() {
+    _isHydrating = true;
+    savedEmail = 'saurav@subsyra.example';
+    firstNameController.text = 'Saurav';
+    lastNameController.text = 'Kumar';
+    displayNameController.text = 'Saurav K.';
+    jobTitleController.text = 'Platform Admin';
+    emailController.text = savedEmail;
+    phoneController.text = '90000 00000';
+    countryCode.value = '+91';
+    isEmailVerified.value = true;
+    isEmailChanged.value = false;
+    hasCustomPhoto.value = false;
+    profilePictureUrl.value = null;
+    avatarToneIndex.value = 0;
+    twoFactorEnabled.value = false;
+    isDirty.value = false;
+    _isHydrating = false;
+  }
+
+  void _populateFromUser(UserModel user) {
+    _isHydrating = true;
+    _savedSnapshot = user;
+    savedEmail = user.emailAddress;
+
+    final nameParts =
+        user.fullName.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    final fallbackFirst = nameParts.isNotEmpty ? nameParts.first : '';
+    final fallbackLast = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+
+    firstNameController.text =
+        (user.firstName != null && user.firstName!.isNotEmpty)
+            ? user.firstName!
+            : fallbackFirst;
+    lastNameController.text = user.lastName ?? fallbackLast;
+    displayNameController.text =
+        (user.displayName != null && user.displayName!.isNotEmpty)
+            ? user.displayName!
+            : user.fullName;
+    jobTitleController.text =
+        (user.jobTitle != null && user.jobTitle!.isNotEmpty)
+            ? user.jobTitle!
+            : (user.isAdmin ? 'Platform Admin' : 'Subscriber');
+    emailController.text = user.emailAddress;
+    phoneController.text = user.mobileNumber;
+    countryCode.value = user.countryCode;
+
+    isEmailVerified.value = user.isEmailVerified;
+    isEmailChanged.value = false;
+
+    avatarToneIndex.value = user.avatarToneIndex;
+    profilePictureUrl.value = user.resolvedProfilePictureUrl;
+    hasCustomPhoto.value =
+        profilePictureUrl.value != null || user.avatarToneIndex > 0;
+
+    twoFactorEnabled.value = user.twoFactorEnabled;
+
+    selectedLanguage.value = user.preferences.language;
+    selectedTimeZone.value = user.preferences.timezone;
+    selectedDateFormat.value = user.preferences.dateFormat;
+    selectedTheme.value = user.preferences.theme;
+
+    securityAlerts.value = user.notifications.securityAlerts;
+    billingSummaries.value = user.notifications.billingSummaries;
+    paymentFailures.value = user.notifications.paymentFailures;
+    productUpdates.value = user.notifications.productUpdates;
+    billingFrequency.value = user.notifications.billingFrequency;
+
+    isDirty.value = false;
+    _isHydrating = false;
+  }
+
   void _onEmailChanged() {
+    if (_isHydrating) return;
     isEmailChanged.value = emailController.text.trim() != savedEmail;
     _markDirty();
   }
 
-  void _populateFromUser(UserModel user) {
-    savedEmail = user.emailAddress;
-    final nameParts = user.fullName.trim().split(RegExp(r'\s+'));
-    final first = nameParts.isNotEmpty ? nameParts.first : '';
-    final last = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
-    firstNameController.text = first;
-    lastNameController.text = last;
-    displayNameController.text = user.fullName;
-    jobTitleController.text = user.isAdmin ? 'Platform Admin' : 'Subscriber';
-    emailController.text = user.emailAddress;
-    phoneController.text = user.mobileNumber;
-    isDirty.value = false;
-  }
-
   void _markDirty() {
+    if (_isHydrating) return;
     isDirty.value = true;
   }
 
@@ -337,6 +424,9 @@ class ProfileController extends GetxController {
       newPasswordController,
       confirmPasswordController,
       deletePasswordController,
+      emailVerifyTokenController,
+      twoFactorCodeController,
+      twoFactorDisablePasswordController,
     ];
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -353,6 +443,9 @@ class ProfileController extends GetxController {
   // ---------------------------------------------------------------------------
   void selectTab(String tabKey) {
     selectedTab.value = tabKey;
+    if (tabKey == 'sessions' && _hasLiveBackend && sessions.isEmpty) {
+      loadSessions();
+    }
   }
 
   void showNotice(String message, {bool isSuccess = true}) {
@@ -366,46 +459,197 @@ class ProfileController extends GetxController {
 
   void changeAvatar() {
     hasCustomPhoto.value = true;
-    avatarToneIndex.value = avatarToneIndex.value + 1;
+    avatarToneIndex.value = (avatarToneIndex.value + 1) % avatarTones.length;
+    if (avatarToneIndex.value == 0) {
+      avatarToneIndex.value = 1;
+    }
     isDirty.value = true;
-    showNotice('Avatar tone updated.', isSuccess: true);
+    showNotice('Avatar tone updated. Click Save changes to persist.', isSuccess: true);
   }
 
-  void removeAvatar() {
-    hasCustomPhoto.value = false;
-    avatarToneIndex.value = 0;
-    isDirty.value = true;
-    showNotice('Custom avatar removed.', isSuccess: true);
-  }
-
-  void saveAllChanges() {
-    if (emailChanged) {
-      isDirty.value = false;
-      isEmailVerified.value = false;
-      showNotice(
-        'Profile saved. Verification link sent to ${emailController.text.trim()}.',
-        isSuccess: true,
-      );
+  /// Uploads raw image bytes to POST /api/users/me/profile-picture.
+  Future<void> uploadAvatarBytes({
+    required List<int> bytes,
+    required String filename,
+    required String mimeType,
+  }) async {
+    if (!_hasLiveBackend) {
+      hasCustomPhoto.value = true;
+      showNotice('Avatar updated.', isSuccess: true);
       return;
     }
-    isDirty.value = false;
-    showNotice('Profile saved successfully.', isSuccess: true);
+
+    isSavingProfile.value = true;
+    try {
+      final res = await _authService.uploadProfilePicture(
+        bytes: bytes,
+        filename: filename,
+        mimeType: mimeType,
+      );
+      if (res.success && res.data != null) {
+        if (Get.isRegistered<GlobalController>()) {
+          await GlobalController.to.syncCurrentUser(res.data!);
+        }
+        _populateFromUser(res.data!);
+        showNotice(res.message ?? 'Profile picture uploaded.', isSuccess: true);
+      } else {
+        showNotice(res.message ?? 'Failed to upload avatar.', isSuccess: false);
+      }
+    } finally {
+      isSavingProfile.value = false;
+    }
+  }
+
+  Future<void> removeAvatar() async {
+    if (!_hasLiveBackend) {
+      hasCustomPhoto.value = false;
+      profilePictureUrl.value = null;
+      avatarToneIndex.value = 0;
+      isDirty.value = true;
+      showNotice('Custom avatar removed.', isSuccess: true);
+      return;
+    }
+
+    if (profilePictureUrl.value == null && avatarToneIndex.value == 0) {
+      showNotice('No custom photo to remove.', isSuccess: false);
+      return;
+    }
+
+    isSavingProfile.value = true;
+    try {
+      final res = await _authService.deleteProfilePicture();
+      if (res.success && res.data != null) {
+        if (Get.isRegistered<GlobalController>()) {
+          await GlobalController.to.syncCurrentUser(res.data!);
+        }
+        _populateFromUser(res.data!);
+        showNotice(res.message ?? 'Profile picture deleted.', isSuccess: true);
+      } else {
+        showNotice(res.message ?? 'Failed to remove avatar.', isSuccess: false);
+      }
+    } finally {
+      isSavingProfile.value = false;
+    }
+  }
+
+  Future<void> saveAllChanges() async {
+    if (!_hasLiveBackend) {
+      if (emailChanged) {
+        isDirty.value = false;
+        isEmailVerified.value = false;
+        showNotice(
+          'Profile saved. Verification link sent to ${emailController.text.trim()}.',
+          isSuccess: true,
+        );
+        return;
+      }
+      isDirty.value = false;
+      showNotice('Profile saved successfully.', isSuccess: true);
+      return;
+    }
+
+    isSavingProfile.value = true;
+    try {
+      final payload = <String, dynamic>{
+        'first_name': firstNameController.text.trim(),
+        'last_name': lastNameController.text.trim(),
+        'display_name': displayNameController.text.trim(),
+        'job_title': jobTitleController.text.trim(),
+        'email_address': emailController.text.trim(),
+        'country_code': countryCode.value,
+        'mobile_number': phoneController.text.trim(),
+        'avatar_tone_index': avatarToneIndex.value,
+        'preferences': UserPreferencesModel(
+          language: selectedLanguage.value,
+          timezone: selectedTimeZone.value,
+          dateFormat: selectedDateFormat.value,
+          theme: selectedTheme.value,
+        ).toJson(),
+        'notifications': UserNotificationsModel(
+          securityAlerts: securityAlerts.value,
+          billingSummaries: billingSummaries.value,
+          paymentFailures: paymentFailures.value,
+          productUpdates: productUpdates.value,
+          billingFrequency: billingFrequency.value,
+        ).toJson(),
+      };
+
+      final res = await _authService.updateProfile(payload);
+      if (res.success && res.data != null) {
+        if (Get.isRegistered<GlobalController>()) {
+          await GlobalController.to.syncCurrentUser(res.data!);
+        }
+        _populateFromUser(res.data!);
+        showNotice(
+          res.message ?? 'Profile saved successfully.',
+          isSuccess: true,
+        );
+      } else {
+        showNotice(
+          res.message ?? 'Unable to save profile changes.',
+          isSuccess: false,
+        );
+      }
+    } finally {
+      isSavingProfile.value = false;
+    }
   }
 
   void discardAllChanges() {
-    firstNameController.text = 'Saurav';
-    lastNameController.text = 'Kumar';
-    displayNameController.text = 'Saurav K.';
-    jobTitleController.text = 'Head of Finance';
-    emailController.text = savedEmail;
-    phoneController.text = '90000 00000';
-    countryCode.value = '+91';
-    isEmailVerified.value = true;
-    isEmailChanged.value = false;
-    hasCustomPhoto.value = false;
-    avatarToneIndex.value = 0;
-    isDirty.value = false;
+    if (_savedSnapshot != null) {
+      _populateFromUser(_savedSnapshot!);
+    } else {
+      _populateDefaults();
+    }
     showNotice('Unsaved changes discarded.', isSuccess: false);
+  }
+
+  // Email Verification Handlers
+  Future<void> resendEmailVerification() async {
+    if (!_hasLiveBackend) {
+      showNotice('Verification link sent to ${emailController.text.trim()}.');
+      return;
+    }
+    final res = await _authService.resendEmailVerification();
+    if (res.success) {
+      final token = res.data?['verification_token']?.toString();
+      if (token != null && token.isNotEmpty) {
+        emailVerifyTokenController.text = token;
+      }
+      isVerifyEmailModalOpen.value = true;
+      showNotice(res.message ?? 'Verification link sent.', isSuccess: true);
+    } else {
+      showNotice(res.message ?? 'Failed to send verification.', isSuccess: false);
+    }
+  }
+
+  void openVerifyEmailModal() {
+    emailVerifyError.value = '';
+    isVerifyEmailModalOpen.value = true;
+  }
+
+  void closeVerifyEmailModal() {
+    isVerifyEmailModalOpen.value = false;
+  }
+
+  Future<void> confirmEmailVerification() async {
+    final token = emailVerifyTokenController.text.trim();
+    if (token.isEmpty) {
+      emailVerifyError.value = 'Enter the verification token.';
+      return;
+    }
+    final res = await _authService.confirmEmailVerification(token);
+    if (res.success && res.data != null) {
+      isVerifyEmailModalOpen.value = false;
+      emailVerifyTokenController.clear();
+      if (Get.isRegistered<GlobalController>()) {
+        await GlobalController.to.syncCurrentUser(res.data!);
+      }
+      _populateFromUser(res.data!);
+      showNotice(res.message ?? 'Email verified successfully.', isSuccess: true);
+    } else {
+      emailVerifyError.value = res.message ?? 'Invalid or expired token.';
+    }
   }
 
   void signOut() {
@@ -416,8 +660,10 @@ class ProfileController extends GetxController {
     }
   }
 
-  // Security actions
-  void updatePassword() {
+  // ---------------------------------------------------------------------------
+  // Security Actions (Password & 2FA)
+  // ---------------------------------------------------------------------------
+  Future<void> updatePassword() async {
     final cur = currentPasswordController.text;
     final next = newPasswordController.text;
     final conf = confirmPasswordController.text;
@@ -441,59 +687,276 @@ class ProfileController extends GetxController {
     }
 
     passwordError.value = '';
-    currentPasswordController.clear();
-    newPasswordController.clear();
-    confirmPasswordController.clear();
-    showNotice(
-      'Password updated successfully. Other devices must sign in again.',
-      isSuccess: true,
-    );
-  }
 
-  void toggleTwoFactor(bool value) {
-    twoFactorEnabled.value = value;
-    isDirty.value = true;
-    showNotice(
-      value
-          ? 'Two-factor authentication enabled.'
-          : 'Two-factor authentication disabled.',
-      isSuccess: value,
-    );
-  }
+    if (!_hasLiveBackend) {
+      currentPasswordController.clear();
+      newPasswordController.clear();
+      confirmPasswordController.clear();
+      showNotice(
+        'Password updated successfully. Other devices must sign in again.',
+        isSuccess: true,
+      );
+      return;
+    }
 
-  void toggleRecoveryCodes() {
-    codesOpen.value = !codesOpen.value;
-  }
-
-  void regenerateRecoveryCodes() {
-    codeSequence.value = codeSequence.value + 1;
-    codesOpen.value = true;
-    showNotice(
-      'New recovery codes generated. Previous codes have been invalidated.',
-      isSuccess: true,
-    );
-  }
-
-  // Session actions
-  void logoutSession(int id) {
-    final session = sessions.firstWhereOrNull((s) => s.id == id);
-    if (session != null) {
-      sessions.removeWhere((s) => s.id == id);
-      showNotice('${session.device} was logged out.', isSuccess: true);
+    isUpdatingPassword.value = true;
+    try {
+      final res = await _authService.changePassword(
+        currentPassword: cur,
+        newPassword: next,
+        confirmPassword: conf,
+      );
+      if (res.success) {
+        currentPasswordController.clear();
+        newPasswordController.clear();
+        confirmPasswordController.clear();
+        await loadSessions();
+        showNotice(
+          res.message ??
+              'Password updated successfully. Other devices must sign in again.',
+          isSuccess: true,
+        );
+      } else {
+        passwordError.value =
+            res.message ?? 'Failed to update password. Check your current password.';
+      }
+    } finally {
+      isUpdatingPassword.value = false;
     }
   }
 
-  void logoutAllOtherSessions() {
-    sessions.removeWhere((s) => !s.isCurrent);
-    showNotice('Logged out of all other sessions.', isSuccess: true);
+  Future<void> toggleTwoFactor(bool value) async {
+    if (!_hasLiveBackend) {
+      twoFactorEnabled.value = value;
+      showNotice(
+        value
+            ? 'Two-factor authentication enabled.'
+            : 'Two-factor authentication disabled.',
+        isSuccess: value,
+      );
+      return;
+    }
+
+    twoFactorModalError.value = '';
+    if (value) {
+      twoFactorCodeController.clear();
+      final res = await _authService.setupTwoFactor();
+      if (res.success && res.data != null) {
+        pendingTwoFactorSecret.value = res.data!['secret']?.toString() ?? '';
+        pendingTwoFactorUri.value = res.data!['otpauth_url']?.toString() ?? '';
+        isTwoFactorSetupOpen.value = true;
+      } else {
+        showNotice(res.message ?? 'Could not initialize 2FA setup.', isSuccess: false);
+      }
+    } else {
+      twoFactorDisablePasswordController.clear();
+      isTwoFactorDisableOpen.value = true;
+    }
   }
 
-  // Danger actions
-  void exportPersonalData() {
-    showNotice(
-      'Preparing your personal data export. We will email a download link.',
-      isSuccess: false,
+  void closeTwoFactorModals() {
+    isTwoFactorSetupOpen.value = false;
+    isTwoFactorDisableOpen.value = false;
+    twoFactorModalError.value = '';
+  }
+
+  Future<void> confirmEnableTwoFactor() async {
+    final code = twoFactorCodeController.text.trim();
+    if (code.length != 6) {
+      twoFactorModalError.value = 'Enter the 6-digit code from your authenticator app.';
+      return;
+    }
+    final res = await _authService.enableTwoFactor(
+      code: code,
+      secret: pendingTwoFactorSecret.value.isNotEmpty
+          ? pendingTwoFactorSecret.value
+          : null,
     );
+    if (res.success) {
+      twoFactorEnabled.value = true;
+      isTwoFactorSetupOpen.value = false;
+      final codes = (res.data?['recovery_codes'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList();
+      if (codes.isNotEmpty) {
+        recoveryCodes.assignAll(codes);
+        remainingRecoveryCodes.value = codes.length;
+        codesOpen.value = true;
+      }
+      showNotice(res.message ?? 'Two-factor authentication enabled.', isSuccess: true);
+    } else {
+      twoFactorModalError.value = res.message ?? 'Invalid authenticator code.';
+    }
+  }
+
+  Future<void> confirmDisableTwoFactor() async {
+    final pwd = twoFactorDisablePasswordController.text;
+    if (pwd.isEmpty) {
+      twoFactorModalError.value = 'Enter your password to disable 2FA.';
+      return;
+    }
+    final res = await _authService.disableTwoFactor(password: pwd);
+    if (res.success) {
+      twoFactorEnabled.value = false;
+      isTwoFactorDisableOpen.value = false;
+      codesOpen.value = false;
+      recoveryCodes.clear();
+      remainingRecoveryCodes.value = 0;
+      showNotice(res.message ?? 'Two-factor authentication disabled.', isSuccess: false);
+    } else {
+      twoFactorModalError.value = res.message ?? 'Incorrect password.';
+    }
+  }
+
+  Future<void> toggleRecoveryCodes() async {
+    codesOpen.value = !codesOpen.value;
+    if (codesOpen.value && _hasLiveBackend && recoveryCodes.isEmpty) {
+      await loadRecoveryCodesSummary();
+    }
+  }
+
+  Future<void> loadRecoveryCodesSummary() async {
+    final res = await _authService.getRecoveryCodes();
+    if (res.success && res.data != null) {
+      remainingRecoveryCodes.value = res.data!['remaining_codes'] as int? ?? 0;
+      final hints = (res.data!['codes'] as List<dynamic>? ?? [])
+          .where((e) => e is Map && e['is_used'] != true)
+          .map((e) => (e as Map)['hint']?.toString() ?? '')
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (recoveryCodes.isEmpty ||
+          recoveryCodes.every((code) => code.contains('****'))) {
+        recoveryCodes.assignAll(hints);
+      }
+    }
+  }
+
+  Future<void> regenerateRecoveryCodes() async {
+    if (!_hasLiveBackend) {
+      recoveryCodes.assignAll(
+        List.generate(6, (i) => 'SUB-${4100 + i * 17}-${8200 + i * 23}'),
+      );
+      codesOpen.value = true;
+      showNotice(
+        'New recovery codes generated. Previous codes have been invalidated.',
+        isSuccess: true,
+      );
+      return;
+    }
+
+    final res = await _authService.regenerateRecoveryCodes();
+    if (res.success && res.data != null) {
+      final codes = (res.data!['recovery_codes'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList();
+      recoveryCodes.assignAll(codes);
+      remainingRecoveryCodes.value = codes.length;
+      codesOpen.value = true;
+      showNotice(
+        res.message ??
+            'New recovery codes generated. Previous codes have been invalidated.',
+        isSuccess: true,
+      );
+    } else {
+      showNotice(
+        res.message ?? 'Enable 2FA first before regenerating recovery codes.',
+        isSuccess: false,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Session Actions
+  // ---------------------------------------------------------------------------
+  Future<void> loadSessions() async {
+    if (!_hasLiveBackend) return;
+    isLoadingSessions.value = true;
+    try {
+      final res = await _authService.getSessions();
+      if (res.success && res.data != null) {
+        sessions.assignAll(res.data!.map(ProfileSessionModel.fromDto));
+      }
+    } finally {
+      isLoadingSessions.value = false;
+    }
+  }
+
+  Future<void> logoutSession(int id) async {
+    final session = sessions.firstWhereOrNull((s) => s.id == id);
+    if (!_hasLiveBackend) {
+      if (session != null) {
+        sessions.removeWhere((s) => s.id == id);
+        showNotice('${session.device} was logged out.', isSuccess: true);
+      }
+      return;
+    }
+
+    final res = await _authService.revokeSession(id);
+    if (res.success) {
+      sessions.removeWhere((s) => s.id == id);
+      showNotice(
+        res.message ?? '${session?.device ?? 'Device'} was logged out.',
+        isSuccess: true,
+      );
+    } else {
+      showNotice(res.message ?? 'Failed to log out device.', isSuccess: false);
+    }
+  }
+
+  Future<void> logoutAllOtherSessions() async {
+    if (!_hasLiveBackend) {
+      sessions.removeWhere((s) => !s.isCurrent);
+      showNotice('Logged out of all other sessions.', isSuccess: true);
+      return;
+    }
+
+    final res = await _authService.revokeOtherSessions();
+    if (res.success) {
+      sessions.removeWhere((s) => !s.isCurrent);
+      showNotice(
+        res.message ?? 'Logged out of all other sessions.',
+        isSuccess: true,
+      );
+    } else {
+      showNotice(
+        res.message ?? 'Failed to log out other sessions.',
+        isSuccess: false,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Danger Actions (Data Export & Account Deletion)
+  // ---------------------------------------------------------------------------
+  Future<void> exportPersonalData() async {
+    if (!_hasLiveBackend) {
+      showNotice(
+        'Preparing your personal data export. We will email a download link.',
+        isSuccess: false,
+      );
+      return;
+    }
+
+    isExportingData.value = true;
+    try {
+      final res = await _authService.exportPersonalData();
+      if (res.success && res.data != null) {
+        final formatted = const JsonEncoder.withIndent('  ').convert(res.data);
+        lastExportedJson.value = formatted;
+        await Clipboard.setData(ClipboardData(text: formatted));
+        showNotice(
+          'Personal data JSON export prepared and copied to clipboard.',
+          isSuccess: true,
+        );
+      } else {
+        showNotice(
+          res.message ?? 'Failed to export personal data.',
+          isSuccess: false,
+        );
+      }
+    } finally {
+      isExportingData.value = false;
+    }
   }
 
   void openDeleteAccountModal() {
@@ -506,15 +969,44 @@ class ProfileController extends GetxController {
     isDeleteModalOpen.value = false;
   }
 
-  void confirmDeleteAccount() {
-    if (deletePasswordController.text.isEmpty) {
+  Future<void> confirmDeleteAccount() async {
+    final password = deletePasswordController.text;
+    if (password.isEmpty) {
       deletePasswordError.value = 'Enter your password to confirm.';
       return;
     }
-    isDeleteModalOpen.value = false;
-    showNotice(
-      'Deletion requested. Account scheduled for permanent removal.',
-      isSuccess: false,
-    );
+
+    if (!_hasLiveBackend) {
+      isDeleteModalOpen.value = false;
+      showNotice(
+        'Deletion requested. Account scheduled for permanent removal.',
+        isSuccess: false,
+      );
+      return;
+    }
+
+    isDeletingAccount.value = true;
+    try {
+      final res = await _authService.deleteAccount(password: password);
+      if (res.success) {
+        isDeleteModalOpen.value = false;
+        if (Get.isRegistered<GlobalController>()) {
+          GlobalController.to.isAuthenticated.value = false;
+          GlobalController.to.currentUser.value = null;
+        }
+        if (Get.key.currentState != null) {
+          Get.offAllNamed(Routes.login);
+        }
+        showNotice(
+          res.message ?? 'Account permanently deactivated.',
+          isSuccess: false,
+        );
+      } else {
+        deletePasswordError.value =
+            res.message ?? 'Incorrect password. Please try again.';
+      }
+    } finally {
+      isDeletingAccount.value = false;
+    }
   }
 }

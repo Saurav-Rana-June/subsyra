@@ -42,11 +42,18 @@ class LoginController extends GetxController {
 
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+  final TextEditingController twoFactorCodeController = TextEditingController();
 
   final RxBool isPasswordVisible = false.obs;
   final RxBool rememberMe = true.obs;
   final RxBool isLoading = false.obs;
   final RxnString errorMessage = RxnString(null);
+
+  // Two-factor authentication challenge state
+  final RxBool isAwaitingTwoFactor = false.obs;
+  final RxString twoFactorChallengeToken = ''.obs;
+  final RxString twoFactorError = ''.obs;
+  final RxBool isVerifyingTwoFactor = false.obs;
 
   // Email suggestions state
   final RxBool showEmailSuggestions = false.obs;
@@ -68,9 +75,11 @@ class LoginController extends GetxController {
     emailController.removeListener(_onEmailInputChanged);
     final email = emailController;
     final password = passwordController;
+    final twoFactor = twoFactorCodeController;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       email.dispose();
       password.dispose();
+      twoFactor.dispose();
     });
     super.onClose();
   }
@@ -163,24 +172,17 @@ class LoginController extends GetxController {
       );
 
       if (response.success && response.data != null) {
-        // Save email locally if Remember Me is checked
-        if (rememberMe.value) {
-          await AppMethod.saveLoginEmail(emailController.text.trim());
+        final loginData = response.data!;
+        if (loginData.requires2fa &&
+            (loginData.challengeToken?.isNotEmpty ?? false)) {
+          twoFactorChallengeToken.value = loginData.challengeToken!;
+          twoFactorCodeController.clear();
+          twoFactorError.value = '';
+          isAwaitingTwoFactor.value = true;
+          return;
         }
 
-        if (Get.isRegistered<GlobalController>()) {
-          final gc = GlobalController.to;
-          gc.isAuthenticated.value = true;
-          gc.currentUser.value = response.data!.user;
-          currentRole = response.data!.user.role;
-        }
-
-        CustomSnackbar.showSuccess(
-          title: 'Login Successful',
-          message: 'Welcome back, ${response.data!.user.fullName}!',
-        );
-
-        Get.offAllNamed(Routes.dashboard);
+        await _completeLogin(loginData.user);
       } else {
         final errorMsg = response.message ?? 'Login failed. Please try again.';
         errorMessage.value = errorMsg;
@@ -207,5 +209,55 @@ class LoginController extends GetxController {
     } finally {
       isLoading.value = false;
     }
+  }
+
+  void cancelTwoFactorChallenge() {
+    isAwaitingTwoFactor.value = false;
+    twoFactorChallengeToken.value = '';
+    twoFactorError.value = '';
+  }
+
+  /// Completes 2FA sign-in via POST /api/users/login/2fa.
+  Future<void> submitTwoFactorCode() async {
+    final code = twoFactorCodeController.text.trim();
+    if (code.isEmpty) {
+      twoFactorError.value = 'Enter your 6-digit code or a recovery code.';
+      return;
+    }
+
+    isVerifyingTwoFactor.value = true;
+    twoFactorError.value = '';
+    try {
+      final res = await _authService.verifyLoginTwoFactor(
+        challengeToken: twoFactorChallengeToken.value,
+        code: code,
+      );
+      if (res.success && res.data != null) {
+        isAwaitingTwoFactor.value = false;
+        await _completeLogin(res.data!.user);
+      } else {
+        twoFactorError.value =
+            res.message ?? 'Invalid verification or recovery code.';
+      }
+    } finally {
+      isVerifyingTwoFactor.value = false;
+    }
+  }
+
+  Future<void> _completeLogin(dynamic user) async {
+    if (rememberMe.value) {
+      await AppMethod.saveLoginEmail(emailController.text.trim());
+    }
+
+    if (Get.isRegistered<GlobalController>()) {
+      await GlobalController.to.syncCurrentUser(user);
+    }
+
+    CustomSnackbar.showSuccess(
+      title: 'Login Successful',
+      message: 'Welcome back, ${user.fullName}!',
+    );
+
+    Get.offAllNamed(Routes.dashboard);
   }
 }

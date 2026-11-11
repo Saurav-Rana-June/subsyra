@@ -29,12 +29,73 @@ class LoginScreen extends GetView<LoginController> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: SafeArea(
-        child: isDesktop
-            ? _buildDesktopLayout(context)
-            : _buildMobileTabletLayout(context),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: isDesktop
+                ? _buildDesktopLayout(context)
+                : _buildMobileTabletLayout(context),
+          ),
+          _buildTwoFactorChallengeModal(),
+        ],
       ),
     );
+  }
+
+  Widget _buildTwoFactorChallengeModal() {
+    return Obx(() {
+      if (!controller.isAwaitingTwoFactor.value) {
+        return const SizedBox.shrink();
+      }
+      return CustomModalWidget(
+        title: 'Two-factor verification',
+        subtitle:
+            'Enter the 6-digit code from your authenticator app or a recovery code.',
+        maxWidth: 420,
+        onClose: controller.cancelTwoFactorChallenge,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomTextField(
+              label: 'Verification or recovery code',
+              hintText: '123456 or SUB-1234-5678',
+              controller: controller.twoFactorCodeController,
+            ),
+            if (controller.twoFactorError.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  controller.twoFactorError.value,
+                  style: AppTypography.r12.copyWith(color: AppColors.dangerText),
+                ),
+              ),
+          ],
+        ),
+        footer: Row(
+          children: [
+            Expanded(
+              child: CustomOutlinedButton(
+                text: 'Cancel',
+                height: 44,
+                onPressed: controller.cancelTwoFactorChallenge,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: CustomPrimaryButton(
+                text: 'Verify & sign in',
+                isLoading: controller.isVerifyingTwoFactor.value,
+                backgroundColor: AppColors.primaryDark,
+                foregroundColor: AppColors.lightSurface,
+                height: 44,
+                onPressed: controller.submitTwoFactorCode,
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   // ---------------------------------------------------------------------------
