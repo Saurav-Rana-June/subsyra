@@ -7,6 +7,10 @@ import 'package:subsyra/data/services/plan_pricing_service.dart';
 import 'package:subsyra/data/services/razorpay_checkout_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
+import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
+import 'package:subsyra/presentation/subscriptions/controllers/subscription_details.controller.dart';
+import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
 import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Data model representing a subscription tier in the Plans & Pricing catalog.
@@ -927,7 +931,7 @@ class PlanPricingController extends GetxController {
               'Your plan will change to ${target.name} on $todayRenewal. Nothing was charged today.',
           isSuccess: false,
         );
-        await fetchActiveSubscription();
+        await refreshPlanDependentData();
         return;
       }
 
@@ -958,7 +962,7 @@ class PlanPricingController extends GetxController {
           text:
               'Your plan was upgraded and the prorated amount has been charged.',
         );
-        await fetchActiveSubscription();
+        await refreshPlanDependentData();
       }
       return;
     }
@@ -1003,7 +1007,7 @@ class PlanPricingController extends GetxController {
         title: 'Subscribed to ${target.name}',
         text: response.message ?? 'Subscription initiated successfully.',
       );
-      await fetchActiveSubscription();
+      await refreshPlanDependentData();
       return;
     }
 
@@ -1074,7 +1078,7 @@ class PlanPricingController extends GetxController {
         title: successTitle,
         text: successText,
       );
-      await fetchActiveSubscription();
+      await refreshPlanDependentData();
     } else if (payResult.isCancelled) {
       CustomSnackbar.showInfo(title: cancelledTitle, message: cancelledText);
       await fetchActiveSubscription();
@@ -1084,6 +1088,48 @@ class PlanPricingController extends GetxController {
         message: payResult.errorMessage ?? 'Unable to verify payment.',
       );
       await fetchActiveSubscription();
+    }
+  }
+
+  /// Refreshes all active-plan and billing endpoints across registered controllers
+  /// (plans catalog, active subscription, dashboard summary, subscriptions list/details, and invoices).
+  Future<void> refreshPlanDependentData() async {
+    await Future.wait([
+      fetchActiveSubscription(),
+      fetchActivePlans(),
+    ]);
+
+    final dependentRefreshes = <Future<void>>[];
+
+    if (Get.isRegistered<DashboardController>()) {
+      dependentRefreshes.add(
+        Get.find<DashboardController>().fetchDashboardData(silent: true),
+      );
+    }
+    if (Get.isRegistered<SubscriptionsController>()) {
+      dependentRefreshes.add(
+        Get.find<SubscriptionsController>().fetchSubscriptions(silent: true),
+      );
+    }
+    if (Get.isRegistered<SubscriptionDetailsController>()) {
+      final detailsController = Get.find<SubscriptionDetailsController>();
+      final detailSubId =
+          detailsController.currentSubscription.value?.subscriptionId ??
+          activeSubscription.value?.id;
+      if (detailSubId != null) {
+        dependentRefreshes.add(
+          detailsController.fetchDetails(detailSubId, silent: true),
+        );
+      }
+    }
+    if (Get.isRegistered<InvoicesController>()) {
+      dependentRefreshes.add(
+        Get.find<InvoicesController>().fetchInvoicesData(silent: true),
+      );
+    }
+
+    if (dependentRefreshes.isNotEmpty) {
+      await Future.wait(dependentRefreshes);
     }
   }
 

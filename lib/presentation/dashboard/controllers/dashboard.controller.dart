@@ -276,9 +276,11 @@ class DashboardController extends GetxController {
   // ---------------------------------------------------------------------------
   // API Integration: Fetch Dashboard Data
   // ---------------------------------------------------------------------------
-  Future<void> fetchDashboardData() async {
+  Future<void> fetchDashboardData({bool silent = false}) async {
     try {
-      isLoading.value = true;
+      if (!silent) {
+        isLoading.value = true;
+      }
       errorMessage.value = null;
 
       final response = await _dashboardService.getDashboardData(

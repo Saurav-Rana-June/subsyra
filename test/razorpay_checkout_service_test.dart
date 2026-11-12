@@ -7,11 +7,71 @@ import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/models/api/api_response.dart';
 import 'package:subsyra/data/models/auth/user_model.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
+import 'package:subsyra/data/services/plan_pricing_service.dart';
 import 'package:subsyra/data/services/razorpay_checkout_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
+import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
+import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
 import 'package:subsyra/presentation/payment/controllers/payment.controller.dart';
 import 'package:subsyra/presentation/planPricing/controllers/plan_pricing.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
+
+class _FakePlanPricingService extends PlanPricingService {
+  int getActivePlansCalls = 0;
+
+  @override
+  Future<ApiResponse<List<PlanPricingDto>>> getActivePlans({
+    String? interval,
+  }) async {
+    getActivePlansCalls++;
+    return const ApiResponse<List<PlanPricingDto>>(
+      success: true,
+      data: [
+        PlanPricingDto(
+          id: 2,
+          name: 'Growth',
+          priceAmount: 149900,
+          billingInterval: 'month',
+        ),
+        PlanPricingDto(
+          id: 3,
+          name: 'Enterprise',
+          priceAmount: 499900,
+          billingInterval: 'month',
+        ),
+      ],
+    );
+  }
+}
+
+class _FakeDashboardController extends DashboardController {
+  int fetchCalls = 0;
+  bool? lastSilent;
+
+  @override
+  Future<void> fetchDashboardData({bool silent = false}) async {
+    fetchCalls++;
+    lastSilent = silent;
+  }
+}
+
+class _FakeSubscriptionsController extends SubscriptionsController {
+  int fetchCalls = 0;
+
+  @override
+  Future<void> fetchSubscriptions({bool silent = false}) async {
+    fetchCalls++;
+  }
+}
+
+class _FakeInvoicesController extends InvoicesController {
+  int fetchCalls = 0;
+
+  @override
+  Future<void> fetchInvoicesData({bool silent = false}) async {
+    fetchCalls++;
+  }
+}
 
 class _FakeRazorpayCheckoutService extends RazorpayCheckoutService {
   _FakeRazorpayCheckoutService(this.nextOutcome);
@@ -207,6 +267,7 @@ void main() {
 
   group('Controllers Razorpay integration', () {
     test('PlanPricingController opens Razorpay checkout and verifies upgrade', () async {
+      final fakePlans = _FakePlanPricingService();
       final fakeSub = _FakeSubscriptionService();
       fakeSub.activeSubToReturn = const SubscriptionDto(
         id: 10,
@@ -233,8 +294,17 @@ void main() {
         ),
       );
 
+      final fakeDashboard = Get.put<DashboardController>(_FakeDashboardController())
+          as _FakeDashboardController;
+      final fakeSubsController =
+          Get.put<SubscriptionsController>(_FakeSubscriptionsController())
+              as _FakeSubscriptionsController;
+      final fakeInvoices = Get.put<InvoicesController>(_FakeInvoicesController())
+          as _FakeInvoicesController;
+
       final controller = Get.put(
         PlanPricingController(
+          planService: fakePlans,
           subscriptionService: fakeSub,
           razorpayService: fakeRzp,
         ),
@@ -264,6 +334,12 @@ void main() {
       expect(fakeRzp.capturedRequests.first.amountPaise, 350000);
       expect(fakeSub.verifyCalls, 1);
       expect(controller.notice.value?.title, 'You are now on Enterprise');
+      expect(fakeSub.fetchSubCalls, 1);
+      expect(fakePlans.getActivePlansCalls, 1);
+      expect(fakeDashboard.fetchCalls, 1);
+      expect(fakeDashboard.lastSilent, isTrue);
+      expect(fakeSubsController.fetchCalls, 1);
+      expect(fakeInvoices.fetchCalls, 1);
     });
 
     test('PlanPricingController handles Razorpay cancellation without emitting upgrade notice', () async {

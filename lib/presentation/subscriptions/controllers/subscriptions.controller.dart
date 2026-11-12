@@ -8,6 +8,8 @@ import 'package:subsyra/data/services/razorpay_checkout_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
+import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/planPricing/controllers/plan_pricing.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/add_subscription.controller.dart';
@@ -738,9 +740,16 @@ class SubscriptionsController extends GetxController {
             'Payment verified and subscription activated for ${item?.customer ?? 'subscription'}.',
         isSuccess: true,
       );
-      await fetchSubscriptions(silent: true);
       if (Get.isRegistered<PlanPricingController>()) {
-        await Get.find<PlanPricingController>().fetchActiveSubscription();
+        await Get.find<PlanPricingController>().refreshPlanDependentData();
+      } else {
+        await fetchSubscriptions(silent: true);
+        if (Get.isRegistered<DashboardController>()) {
+          await Get.find<DashboardController>().fetchDashboardData(silent: true);
+        }
+        if (Get.isRegistered<InvoicesController>()) {
+          await Get.find<InvoicesController>().fetchInvoicesData(silent: true);
+        }
       }
     } else if (payResult.isCancelled) {
       CustomSnackbar.showInfo(
