@@ -79,7 +79,12 @@ class ProfileScreen extends GetView<ProfileController> {
                 // Avatar with Camera Badge
                 CustomUserAvatar(
                   initials: controller.initials,
-                  imageUrl: controller.profilePictureUrl.value,
+                  imageUrl: controller.localAvatarBytes.value == null
+                      ? controller.profilePictureUrl.value
+                      : null,
+                  imageProvider: controller.localAvatarBytes.value != null
+                      ? MemoryImage(controller.localAvatarBytes.value!)
+                      : null,
                   size: 80,
                   borderRadius: BorderRadius.circular(24),
                   backgroundColor: controller.avatarBgColor,
@@ -90,7 +95,7 @@ class ProfileScreen extends GetView<ProfileController> {
                   badgeAlignment: Alignment.bottomRight,
                   badgeOffset: const Offset(6, 6),
                   badgeWidget: InkWell(
-                    onTap: controller.changeAvatar,
+                    onTap: () => controller.pickAndCropAvatar(context),
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
                       width: 32,
@@ -147,10 +152,11 @@ class ProfileScreen extends GetView<ProfileController> {
                             label: currentRole.value.toUpperCase(),
                             backgroundColor:
                                 (Get.isRegistered<GlobalController>() &&
-                                        GlobalController.to.isCustomer)
-                                    ? AppColors.accentOrange
-                                    : AppColors.badgeDarkBackground,
-                            textColor: (Get.isRegistered<GlobalController>() &&
+                                    GlobalController.to.isCustomer)
+                                ? AppColors.accentOrange
+                                : AppColors.badgeDarkBackground,
+                            textColor:
+                                (Get.isRegistered<GlobalController>() &&
                                     GlobalController.to.isCustomer)
                                 ? Colors.white
                                 : AppColors.badgeDarkText,
@@ -446,7 +452,9 @@ class ProfileScreen extends GetView<ProfileController> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   controller.twoFactorModalError.value,
-                  style: AppTypography.r12.copyWith(color: AppColors.dangerText),
+                  style: AppTypography.r12.copyWith(
+                    color: AppColors.dangerText,
+                  ),
                 ),
               ),
           ],
@@ -502,7 +510,9 @@ class ProfileScreen extends GetView<ProfileController> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   controller.twoFactorModalError.value,
-                  style: AppTypography.r12.copyWith(color: AppColors.dangerText),
+                  style: AppTypography.r12.copyWith(
+                    color: AppColors.dangerText,
+                  ),
                 ),
               ),
           ],
@@ -557,7 +567,9 @@ class ProfileScreen extends GetView<ProfileController> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   controller.emailVerifyError.value,
-                  style: AppTypography.r12.copyWith(color: AppColors.dangerText),
+                  style: AppTypography.r12.copyWith(
+                    color: AppColors.dangerText,
+                  ),
                 ),
               ),
           ],

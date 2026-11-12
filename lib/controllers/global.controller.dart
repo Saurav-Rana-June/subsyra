@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:subsyra/data/enums/user_role.enum.dart';
@@ -36,8 +38,13 @@ class GlobalController extends GetxController {
 
   // Authenticated user profile state
   final Rxn<UserModel> currentUser = Rxn<UserModel>();
+  final Rxn<Uint8List> localAvatarBytes = Rxn<Uint8List>(null);
   final RxBool isLoadingProfile = false.obs;
   final RxnString profileError = RxnString(null);
+
+  /// Resolved avatar image URL of current user, if uploaded.
+  String? get userProfilePictureUrl =>
+      currentUser.value?.resolvedProfilePictureUrl;
 
   // Logout state
   final RxBool isLoggingOut = false.obs;
@@ -153,6 +160,7 @@ class GlobalController extends GetxController {
     } finally {
       isAuthenticated.value = false;
       currentUser.value = null;
+      localAvatarBytes.value = null;
       currentRole = UserRole.admin;
       await AppMethod.clearSession();
       isLoggingOut.value = false;
@@ -163,6 +171,9 @@ class GlobalController extends GetxController {
   /// Updates the active user snapshot in memory and persistent storage.
   Future<void> syncCurrentUser(UserModel user) async {
     currentUser.value = user;
+    if (user.profilePicture != null && user.profilePicture!.isNotEmpty) {
+      localAvatarBytes.value = null;
+    }
     currentRole = user.role;
     isAuthenticated.value = true;
     await AppMethod.setUserId(user.id.toString());

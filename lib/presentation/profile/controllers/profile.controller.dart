@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -9,7 +10,21 @@ import 'package:subsyra/data/models/auth/user_model.dart';
 import 'package:subsyra/data/services/auth_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/presentation/widgets/modals/custom.image.crop.modal.dart';
 import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
+
+/// Selected local image payload returned by the device file picker.
+class PickedAvatarData {
+  const PickedAvatarData({
+    required this.bytes,
+    required this.filename,
+    required this.mimeType,
+  });
+
+  final Uint8List bytes;
+  final String filename;
+  final String mimeType;
+}
 
 /// Active device session model displayed in [SessionsTabView].
 class ProfileSessionModel {
@@ -41,12 +56,21 @@ class ProfileSessionModel {
 /// Controller managing all user profile states, preferences, credentials,
 /// 2FA, active sessions, data export, and account deletion via [AuthService].
 class ProfileController extends GetxController {
-  ProfileController({AuthService? authService})
-      : _authService = authService ?? AuthService(),
-        _hasCustomService = authService != null;
+  ProfileController({
+    AuthService? authService,
+    Future<PickedAvatarData?> Function()? imagePicker,
+    Future<Uint8List?> Function(BuildContext context, Uint8List bytes)?
+        imageCropper,
+  })  : _authService = authService ?? AuthService(),
+        _hasCustomService = authService != null,
+        _imagePicker = imagePicker,
+        _imageCropper = imageCropper;
 
   final AuthService _authService;
   final bool _hasCustomService;
+  final Future<PickedAvatarData?> Function()? _imagePicker;
+  final Future<Uint8List?> Function(BuildContext context, Uint8List bytes)?
+      _imageCropper;
 
   // Navigation tabs
   final RxString selectedTab = 'general'.obs;
@@ -94,6 +118,7 @@ class ProfileController extends GetxController {
   // ---------------------------------------------------------------------------
   final RxBool hasCustomPhoto = false.obs;
   final RxnString profilePictureUrl = RxnString(null);
+  final Rxn<Uint8List> localAvatarBytes = Rxn<Uint8List>(null);
   final RxInt avatarToneIndex = 0.obs;
 
   static const List<List<Color>> avatarTones = [
@@ -473,6 +498,80 @@ class ProfileController extends GetxController {
     showNotice('Avatar tone updated. Click Save changes to persist.', isSuccess: true);
   }
 
+  /// Opens local computer image picker, launches crop modal, and uploads result.
+  Future<void> pickAndCropAvatar(BuildContext context) async {
+    final picked = await (_imagePicker ?? _defaultPickLocalImage)();
+    if (picked == null || !context.mounted) return;
+
+    final cropFn = _imageCropper ??
+        (ctx, bytes) => CustomImageCropModal.show(
+              ctx,
+              imageBytes: bytes,
+            );
+    final croppedBytes = await cropFn(context, picked.bytes);
+    if (croppedBytes == null || croppedBytes.isEmpty) return;
+
+    if (croppedBytes.length > 5 * 1024 * 1024) {
+      showNotice('Selected image exceeds the 5 MB upload limit.', isSuccess: false);
+      return;
+    }
+
+    final keptOriginal = identical(croppedBytes, picked.bytes);
+    final filename = keptOriginal ? picked.filename : 'avatar.png';
+    final mimeType = keptOriginal ? picked.mimeType : 'image/png';
+
+    localAvatarBytes.value = croppedBytes;
+    if (Get.isRegistered<GlobalController>()) {
+      GlobalController.to.localAvatarBytes.value = croppedBytes;
+    }
+    await uploadAvatarBytes(
+      bytes: croppedBytes,
+      filename: filename,
+      mimeType: mimeType,
+    );
+  }
+
+  Future<PickedAvatarData?> _defaultPickLocalImage() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return null;
+
+      final pickedFile = result.files.first;
+      final rawBytes = pickedFile.bytes;
+      final Uint8List bytes = (rawBytes != null && rawBytes.isNotEmpty)
+          ? rawBytes
+          : await pickedFile.xFile.readAsBytes();
+      if (bytes.isEmpty) {
+        showNotice('Could not read the selected image file.', isSuccess: false);
+        return null;
+      }
+
+      final filename = pickedFile.name.trim().isNotEmpty
+          ? pickedFile.name.trim()
+          : 'avatar.png';
+      return PickedAvatarData(
+        bytes: bytes,
+        filename: filename,
+        mimeType: _resolveImageMime(filename),
+      );
+    } catch (_) {
+      showNotice('Unable to open the local image picker.', isSuccess: false);
+      return null;
+    }
+  }
+
+  String _resolveImageMime(String filename) {
+    final lower = filename.toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    return 'image/png';
+  }
+
   /// Uploads raw image bytes to POST /api/users/me/profile-picture.
   Future<void> uploadAvatarBytes({
     required List<int> bytes,
@@ -493,6 +592,9 @@ class ProfileController extends GetxController {
         mimeType: mimeType,
       );
       if (res.success && res.data != null) {
+        if (res.data!.resolvedProfilePictureUrl != null) {
+          localAvatarBytes.value = null;
+        }
         if (Get.isRegistered<GlobalController>()) {
           await GlobalController.to.syncCurrentUser(res.data!);
         }
@@ -509,6 +611,10 @@ class ProfileController extends GetxController {
   Future<void> removeAvatar() async {
     if (!_hasLiveBackend) {
       hasCustomPhoto.value = false;
+      localAvatarBytes.value = null;
+      if (Get.isRegistered<GlobalController>()) {
+        GlobalController.to.localAvatarBytes.value = null;
+      }
       profilePictureUrl.value = null;
       avatarToneIndex.value = 0;
       isDirty.value = true;
@@ -516,13 +622,19 @@ class ProfileController extends GetxController {
       return;
     }
 
-    if (profilePictureUrl.value == null && avatarToneIndex.value == 0) {
+    if (profilePictureUrl.value == null &&
+        localAvatarBytes.value == null &&
+        avatarToneIndex.value == 0) {
       showNotice('No custom photo to remove.', isSuccess: false);
       return;
     }
 
     isSavingProfile.value = true;
     try {
+      localAvatarBytes.value = null;
+      if (Get.isRegistered<GlobalController>()) {
+        GlobalController.to.localAvatarBytes.value = null;
+      }
       final res = await _authService.deleteProfilePicture();
       if (res.success && res.data != null) {
         if (Get.isRegistered<GlobalController>()) {

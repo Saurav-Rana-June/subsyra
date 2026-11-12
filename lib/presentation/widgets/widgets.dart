@@ -13,6 +13,7 @@ export 'fields/custom.textfield.widget.dart';
 export 'fields/custom.dropdownfield.widget.dart';
 export 'fields/custom.swtichfield.widget.dart';
 export 'modals/custom.confirmation.modal.dart';
+export 'modals/custom.image.crop.modal.dart';
 export 'modals/custom.modal.widget.dart';
 export 'global/invoice.viewer.widget.dart';
 export 'global/issue.refund.modal.widget.dart';

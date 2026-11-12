@@ -737,38 +737,31 @@ class LandingScreen extends GetView<LandingController> {
       final isProfileActive = controller.currentRoute.value == Routes.profile;
       final isAdmin = globalController.isAdmin;
       final initials = globalController.userInitials;
+      final previewBytes = globalController.localAvatarBytes.value;
+      final profileImageUrl = globalController.userProfilePictureUrl;
 
       return Tooltip(
         message: globalController.displayName,
-        child: InkWell(
+        child: CustomUserAvatar(
+          initials: initials,
+          size: 44,
+          imageUrl: previewBytes == null ? profileImageUrl : null,
+          imageProvider: previewBytes != null ? MemoryImage(previewBytes) : null,
+          backgroundColor:
+              isAdmin ? theme.colorScheme.primary : AppColors.accentOrange,
+          textColor: Colors.white,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          border: isProfileActive
+              ? Border.all(color: AppColors.accentOrangeDark, width: 2)
+              : null,
           onTap: () {
             if (!Get.isRegistered<ProfileController>()) {
               Get.put(ProfileController(), permanent: true);
             }
             controller.onNavigate(Routes.profile);
           },
-          borderRadius: BorderRadius.circular(AppRadius.input),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color:
-                  isAdmin ? theme.colorScheme.primary : AppColors.accentOrange,
-              borderRadius: BorderRadius.circular(AppRadius.input),
-              border: isProfileActive
-                  ? Border.all(color: AppColors.accentOrangeDark, width: 2)
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              initials,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            ),
-          ),
         ),
       );
     });

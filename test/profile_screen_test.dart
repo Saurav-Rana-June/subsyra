@@ -1,7 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/enums/user_role.enum.dart';
 import 'package:subsyra/data/models/api/api_response.dart';
@@ -60,6 +64,26 @@ class _FakeProfileAuthService extends AuthService {
   bool changePasswordCalled = false;
   bool exportCalled = false;
   bool deleteCalled = false;
+  String? uploadedFilename;
+  String? uploadedMimeType;
+  int? uploadedByteLength;
+
+  @override
+  Future<ApiResponse<UserModel>> uploadProfilePicture({
+    required List<int> bytes,
+    required String filename,
+    required String mimeType,
+  }) async {
+    uploadedFilename = filename;
+    uploadedMimeType = mimeType;
+    uploadedByteLength = bytes.length;
+    return ApiResponse<UserModel>(
+      success: true,
+      statusCode: 200,
+      message: 'Profile picture uploaded successfully.',
+      data: mockUser,
+    );
+  }
 
   @override
   Future<ApiResponse<UserModel>?> getCurrentUser() async {
@@ -458,6 +482,89 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.text('Sign out?'), findsNothing);
+    });
+
+    testWidgets(
+        'Camera button opens image picker, shows crop modal, and uploads result',
+        (tester) async {
+      tester.view.physicalSize = const Size(1440, 960);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      // Valid 1x1 transparent PNG bytes
+      final samplePng = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      );
+
+      Get.reset();
+      Get.testMode = true;
+      Get.put<GlobalController>(GlobalController());
+      final fakeAuth = _FakeProfileAuthService();
+      Get.put<ProfileController>(
+        ProfileController(
+          authService: fakeAuth,
+          imagePicker: () async => PickedAvatarData(
+            bytes: Uint8List.fromList(samplePng),
+            filename: 'portrait.jpg',
+            mimeType: 'image/jpeg',
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(
+        const GetMaterialApp(
+          home: Scaffold(body: ProfileScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> openCameraCropper() async {
+        await tester.tap(find.byIcon(LucideIcons.camera));
+        await tester.pump();
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pumpAndSettle();
+      }
+
+      // Tap the camera badge button
+      await openCameraCropper();
+
+      // Crop modal appears after image selection
+      expect(find.text('Crop profile photo'), findsOneWidget);
+      expect(find.text('Crop & save'), findsOneWidget);
+      expect(find.text('Use original'), findsOneWidget);
+
+      // Cancelling crop aborts upload
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Crop profile photo'), findsNothing);
+      expect(fakeAuth.uploadedFilename, isNull);
+
+      // Re-open via camera badge and confirm "Use original" uploads original file
+      await openCameraCropper();
+      await tester.tap(find.text('Use original'));
+      await tester.pumpAndSettle();
+
+      expect(fakeAuth.uploadedFilename, equals('portrait.jpg'));
+      expect(fakeAuth.uploadedMimeType, equals('image/jpeg'));
+      expect(fakeAuth.uploadedByteLength, equals(samplePng.length));
+
+      // Re-open via camera badge and confirm "Crop & save" exports & uploads PNG
+      fakeAuth.uploadedFilename = null;
+      await openCameraCropper();
+      await tester.tap(find.text('Crop & save'));
+      await tester.pump();
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      await tester.pumpAndSettle();
+
+      expect(fakeAuth.uploadedFilename, equals('avatar.png'));
+      expect(fakeAuth.uploadedMimeType, equals('image/png'));
+      expect(fakeAuth.uploadedByteLength, greaterThan(0));
+      expect(GlobalController.to.localAvatarBytes.value, isNotNull);
     });
   });
 }
