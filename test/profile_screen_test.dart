@@ -8,9 +8,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/enums/user_role.enum.dart';
+import 'package:subsyra/data/methods/api_client.dart';
+import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/models/api/api_response.dart';
 import 'package:subsyra/data/models/auth/user_model.dart';
 import 'package:subsyra/data/services/auth_service.dart';
+import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/presentation/profile/controllers/profile.controller.dart';
 import 'package:subsyra/presentation/profile/profile.screen.dart';
 
@@ -567,5 +570,103 @@ void main() {
       expect(GlobalController.to.localAvatarBytes.value, isNotNull);
     });
   });
+
+  group('Session Expiration & 401 Redirect Tests', () {
+    test('ApiClient detects 401 in both HTTP status and JSON body', () {
+      expect(
+        ApiClient.isUnauthorizedPayload(
+          path: '/users/me',
+          httpStatus: 200,
+          body: const {
+            'status': 401,
+            'message': 'Your token is expired or invalid! Please login again.',
+          },
+        ),
+        isTrue,
+      );
+
+      expect(
+        ApiClient.isUnauthorizedPayload(
+          path: '/plans',
+          httpStatus: 401,
+          body: null,
+        ),
+        isTrue,
+      );
+
+      expect(
+        ApiClient.isUnauthorizedPayload(
+          path: '/users/login',
+          httpStatus: 401,
+          body: const {'status': 401},
+        ),
+        isFalse,
+      );
+    });
+
+    testWidgets(
+        '401 on GET /users/me clears entire session and navigates to login',
+        (tester) async {
+      Get.reset();
+      Get.testMode = false;
+
+      final fakeAuth = _FakeUnauthorizedAuthService();
+      final global = Get.put<GlobalController>(
+        GlobalController(authService: fakeAuth),
+        permanent: true,
+      );
+      await AppMethod.setUserToken('expired_jwt_token');
+      await AppMethod.setUserEmail('saurav@subsyra.com');
+      global.isAuthenticated.value = true;
+      global.currentUser.value = fakeAuth.mockUser;
+      Get.put<ProfileController>(
+        ProfileController(authService: fakeAuth),
+        permanent: true,
+      );
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          initialRoute: Routes.dashboard,
+          getPages: [
+            GetPage(
+              name: Routes.dashboard,
+              page: () => const Scaffold(body: Text('Dashboard Shell')),
+            ),
+            GetPage(
+              name: Routes.login,
+              page: () => const Scaffold(body: Text('Login Screen')),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dashboard Shell'), findsOneWidget);
+
+      await global.fetchProfileDetails();
+      await tester.pumpAndSettle();
+
+      expect(AppMethod.hasToken(), isFalse);
+      expect(global.isAuthenticated.value, isFalse);
+      expect(global.currentUser.value, isNull);
+      expect(Get.isRegistered<ProfileController>(), isFalse);
+      expect(find.text('Login Screen'), findsOneWidget);
+      expect(find.text('Dashboard Shell'), findsNothing);
+
+      // Allow cooldown timer inside handleSessionExpired to complete cleanly
+      await tester.pump(const Duration(milliseconds: 600));
+      Get.reset();
+    });
+  });
+}
+
+class _FakeUnauthorizedAuthService extends _FakeProfileAuthService {
+  @override
+  Future<ApiResponse<UserModel>?> getCurrentUser() async {
+    return const ApiResponse<UserModel>(
+      success: false,
+      statusCode: 401,
+      message: 'Your token is expired or invalid! Please login again.',
+    );
+  }
 }
 

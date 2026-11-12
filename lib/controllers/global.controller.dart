@@ -7,6 +7,8 @@ import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/models/auth/user_model.dart';
 import 'package:subsyra/data/services/auth_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/presentation/profile/controllers/profile.controller.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 // =============================================================================
 // PROTOTYPE ROLE CONFIGURATION
@@ -23,9 +25,13 @@ UserRole currentRole = UserRole.admin;
 /// Global controller managing app-wide states such as theme mode,
 /// responsive sidebar collapse state, user session, and active prototype user role.
 class GlobalController extends GetxController {
+  GlobalController({AuthService? authService})
+      : _authService = authService ?? AuthService();
+
   static GlobalController get to => Get.find<GlobalController>();
 
-  final AuthService _authService = AuthService();
+  final AuthService _authService;
+  bool _isHandlingSessionExpired = false;
 
   // Theme state
   final RxBool isDarkMode = false.obs;
@@ -128,6 +134,11 @@ class GlobalController extends GetxController {
       profileError.value = null;
 
       final response = await _authService.getCurrentUser();
+      if (response?.statusCode == 401) {
+        await handleSessionExpired(message: response?.message);
+        return null;
+      }
+
       if (response != null && response.data != null) {
         final user = response.data!;
         currentUser.value = user;
@@ -150,6 +161,60 @@ class GlobalController extends GetxController {
     return null;
   }
 
+  Future<void> _clearSessionState({required bool navigateToLogin}) async {
+    isAuthenticated.value = false;
+    currentUser.value = null;
+    localAvatarBytes.value = null;
+    currentRole = UserRole.admin;
+    isLoadingProfile.value = false;
+    await AppMethod.clearSession();
+
+    if (navigateToLogin) {
+      if (Get.key.currentState != null && Get.currentRoute != Routes.login) {
+        Get.offAllNamed(Routes.login);
+      } else if (Get.key.currentState == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!isAuthenticated.value &&
+              Get.key.currentState != null &&
+              Get.currentRoute != Routes.login) {
+            Get.offAllNamed(Routes.login);
+          }
+        });
+      }
+    }
+
+    if (Get.isRegistered<ProfileController>()) {
+      Get.delete<ProfileController>(force: true);
+    }
+  }
+
+  /// Terminates the active session cleanly when any API returns 401
+  /// (expired, revoked, or invalid token) and redirects the app to login.
+  Future<void> handleSessionExpired({String? message}) async {
+    if (_isHandlingSessionExpired) return;
+    _isHandlingSessionExpired = true;
+    try {
+      final notice = (message != null && message.trim().isNotEmpty)
+          ? message.trim()
+          : 'Your token is expired or invalid! Please login again.';
+      profileError.value = notice;
+
+      final wasOutsideLogin = Get.currentRoute != Routes.login;
+      await _clearSessionState(navigateToLogin: true);
+
+      if (wasOutsideLogin) {
+        CustomSnackbar.showWarning(
+          title: 'Session Expired',
+          message: notice,
+        );
+      }
+    } finally {
+      Future<void>.delayed(const Duration(milliseconds: 500), () {
+        _isHandlingSessionExpired = false;
+      });
+    }
+  }
+
   /// Invalidates active token with DELETE /api/users/logout, purges local session, and navigates to login
   Future<void> logout() async {
     try {
@@ -158,13 +223,8 @@ class GlobalController extends GetxController {
     } catch (_) {
       // Local session is always cleared regardless of network error
     } finally {
-      isAuthenticated.value = false;
-      currentUser.value = null;
-      localAvatarBytes.value = null;
-      currentRole = UserRole.admin;
-      await AppMethod.clearSession();
       isLoggingOut.value = false;
-      Get.offAllNamed(Routes.login);
+      await _clearSessionState(navigateToLogin: true);
     }
   }
 

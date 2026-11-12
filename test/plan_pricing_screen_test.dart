@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:subsyra/data/models/plans/plans_dto.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/planPricing/controllers/plan_pricing.controller.dart';
 import 'package:subsyra/presentation/planPricing/plan_pricing.screen.dart';
@@ -104,14 +105,27 @@ void main() {
       expect(find.text('Save ₹9,998 a year vs monthly'), findsOneWidget);
     });
 
-    testWidgets('Simulates perspective change via viewAs and opens plan upgrade modal',
+    testWidgets('Resolves active subscription plan and opens plan upgrade modal without Preview as bar',
         (tester) async {
       tester.view.physicalSize = const Size(1440, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      controller.viewAs.value = 'growth';
+      controller.activeSubscription.value = const SubscriptionDto(
+        id: 1,
+        userId: 1,
+        planId: 2,
+        status: 'ACTIVE',
+        priceAmount: 149900,
+        billingInterval: 'MONTHLY',
+        plan: PlanPricingDto(
+          id: 2,
+          name: 'Growth',
+          priceAmount: 149900,
+          billingInterval: 'MONTHLY',
+        ),
+      );
 
       await tester.pumpWidget(
         const GetMaterialApp(
@@ -120,7 +134,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // In default 'growth', starter has Downgrade Plan, Growth has Current Plan, Enterprise has Upgrade Plan
+      // Preview as switcher should not be present
+      expect(find.text('Preview as'), findsNothing);
+
+      // In active Growth plan, starter has Downgrade Plan, Growth has Current Plan, Enterprise has Upgrade Plan
+      expect(find.text('Current Active Plan'), findsOneWidget);
       expect(find.text('Current Plan'), findsOneWidget);
       expect(find.text('Downgrade Plan'), findsOneWidget);
       expect(find.text('Upgrade Plan'), findsOneWidget);
@@ -143,7 +161,47 @@ void main() {
       expect(find.text('Upgrade to Enterprise'), findsNothing);
       expect(controller.notice.value?.title, equals('You are now on Enterprise'));
       expect(find.text('You are now on Enterprise'), findsNothing);
-      expect(controller.viewAs.value, 'enterprise');
+      expect(controller.curIdx, equals(2));
+    });
+
+    testWidgets('Does not overflow Current Active Plan badge when viewport shrinks across tablet and mobile',
+        (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.devicePixelRatio = 1.0;
+
+      controller.activeSubscription.value = const SubscriptionDto(
+        id: 1,
+        userId: 1,
+        planId: 2,
+        status: 'ACTIVE',
+        priceAmount: 149900,
+        billingInterval: 'MONTHLY',
+        plan: PlanPricingDto(
+          id: 2,
+          name: 'Growth',
+          priceAmount: 149900,
+          billingInterval: 'MONTHLY',
+        ),
+      );
+
+      for (final size in const [
+        Size(680, 1200),
+        Size(800, 1200),
+        Size(360, 800),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          const GetMaterialApp(
+            home: PlanPricingScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Preview as'), findsNothing);
+        expect(find.text('Current Active Plan'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
     });
 
     testWidgets('Toggles comparison categories and FAQ accordions',

@@ -1,8 +1,8 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
-import 'package:get/get.dart';
 import 'package:logger/logger.dart';
-import 'package:subsyra/data/methods/app_method.dart';
-import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/data/methods/api_client.dart';
 import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Base service providing shared error extraction, auth validation, and notification handlers.
@@ -16,18 +16,17 @@ abstract class BaseService {
 
     if (error is DioException) {
       final statusCode = error.response?.statusCode;
-      if (statusCode == 401) {
-        // Clear session and redirect to login
-        AppMethod.clearSession();
-        Get.offAllNamed(Routes.login);
-        CustomSnackbar.showWarning(
-          title: 'Session Expired',
-          message: 'Please sign in again to continue.',
-        );
+      final dynamic responseData = error.response?.data;
+      if (statusCode == 401 ||
+          (responseData is Map<String, dynamic> &&
+              responseData['status'] == 401)) {
+        final authMessage = responseData is Map<String, dynamic>
+            ? responseData['message']?.toString()
+            : null;
+        unawaited(ApiClient.handleUnauthorizedSession(message: authMessage));
         return;
       }
 
-      final dynamic responseData = error.response?.data;
       if (responseData is Map<String, dynamic>) {
         message =
             responseData['detail']?.toString() ??

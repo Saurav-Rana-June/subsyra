@@ -172,9 +172,6 @@ class PlanPricingController extends GetxController {
   /// Active billing interval ('month' vs 'year').
   final RxString cadence = 'month'.obs;
 
-  /// Simulated / live perspective: 'auto' (Real logged in user) | 'none' | 'starter-trial' | 'growth' | 'enterprise'.
-  final RxString viewAs = 'auto'.obs;
-
   /// Target plan index for modal (0: Starter, 1: Growth, 2: Enterprise, null: closed).
   final RxnInt modalPlanIndex = RxnInt();
 
@@ -279,7 +276,6 @@ class PlanPricingController extends GetxController {
     final token = AppMethod.getUserToken();
     if (token == null || token.isEmpty) {
       activeSubscription.value = null;
-      if (viewAs.value == 'auto') viewAs.value = 'none';
       return;
     }
 
@@ -293,11 +289,6 @@ class PlanPricingController extends GetxController {
         (s) => s.status == 'ACTIVE' || s.status == 'TRIALING',
       );
       activeSubscription.value = activeSub ?? response.data!.first;
-
-      // When auto mode is active, set perspective to real subscription
-      if (viewAs.value == 'auto' || viewAs.value == 'none') {
-        viewAs.value = 'auto';
-      }
     } else {
       activeSubscription.value = null;
     }
@@ -583,38 +574,18 @@ class PlanPricingController extends GetxController {
 
   /// Resolves active subscriber plan index (-1: none, 0: starter, 1: growth, 2: enterprise).
   int get curIdx {
-    if (viewAs.value == 'auto') {
-      final sub = activeSubscription.value;
-      if (sub == null) return -1;
+    final sub = activeSubscription.value;
+    if (sub == null) return -1;
 
-      final planName = sub.plan?.name.toLowerCase() ?? '';
-      if (planName.contains('starter')) return 0;
-      if (planName.contains('growth')) return 1;
-      if (planName.contains('enterprise')) return 2;
-      return -1;
-    }
-
-    switch (viewAs.value) {
-      case 'none':
-        return -1;
-      case 'starter-trial':
-        return 0;
-      case 'growth':
-        return 1;
-      case 'enterprise':
-        return 2;
-      default:
-        return 1;
-    }
+    final planName = sub.plan?.name.toLowerCase() ?? '';
+    if (planName.contains('starter')) return 0;
+    if (planName.contains('growth')) return 1;
+    if (planName.contains('enterprise')) return 2;
+    return -1;
   }
 
-  /// Whether current active perspective is on a free trial.
-  bool get isTrial {
-    if (viewAs.value == 'auto') {
-      return activeSubscription.value?.status == 'TRIALING';
-    }
-    return viewAs.value == 'starter-trial';
-  }
+  /// Whether current active subscription is on a free trial.
+  bool get isTrial => activeSubscription.value?.status == 'TRIALING';
 
   /// Effective price for tier based on current cadence.
   int getPrice(PlanTierModel plan) =>
@@ -870,14 +841,6 @@ class PlanPricingController extends GetxController {
     cadence.value = newCadence;
   }
 
-  /// Sets perspective ('auto', 'none', 'starter-trial', 'growth', 'enterprise').
-  void setViewAs(String key) {
-    viewAs.value = key;
-    modalPlanIndex.value = null;
-    notice.value = null;
-    activeProrationPreview.value = null;
-  }
-
   /// Opens the plan change modal for target tier index and triggers API proration preview.
   Future<void> openChangeModal(int planIndex) async {
     modalPlanIndex.value = planIndex;
@@ -989,8 +952,25 @@ class PlanPricingController extends GetxController {
         isSuccess: false,
       );
     } else {
-      final key = target.id == 'starter' ? 'starter-trial' : target.id;
-      viewAs.value = key;
+      final cur = activeSubscription.value;
+      if (cur != null) {
+        activeSubscription.value = SubscriptionDto(
+          id: cur.id,
+          userId: cur.userId,
+          planId: cur.planId,
+          status: 'ACTIVE',
+          priceAmount: getPrice(target) * 100,
+          billingInterval: cur.billingInterval,
+          currentPeriodStart: cur.currentPeriodStart,
+          currentPeriodEnd: cur.currentPeriodEnd,
+          plan: PlanPricingDto(
+            id: cur.plan?.id ?? 0,
+            name: target.name,
+            priceAmount: getPrice(target) * 100,
+            billingInterval: cur.billingInterval,
+          ),
+        );
+      }
       _emitPlanNotice(
         bg: AppColors.successContainer,
         fg: AppColors.successText,

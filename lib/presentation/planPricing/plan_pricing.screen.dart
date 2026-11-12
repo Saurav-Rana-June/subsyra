@@ -8,7 +8,6 @@ import 'package:subsyra/presentation/widgets/widgets.dart';
 /// Subsyra Plans & Pricing Screen.
 ///
 /// Implements the complete Plans & Pricing UI/UX flow from the reference design:
-/// - Simulated perspective switcher ("Preview as" for new visitor, starter trial, growth, enterprise).
 /// - Dynamic post-transition notification banner (upgrades & scheduled downgrades).
 /// - Header section with flexible pricing badge, headline, and billing cadence switcher (with 17% annual discount badge).
 /// - 3 Equal-Height Pricing Tier Cards (Starter, Growth with floating Most Popular pill, Enterprise).
@@ -48,13 +47,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 1. Mobile/Tablet Preview As switcher (desktop has topbar integration)
-                    if (!isDesktop) ...[
-                      _buildPreviewAsBar(context, isDesktop: false),
-                      const SizedBox(height: 20),
-                    ],
-
-                    // 3. Header & Billing Switcher
+                    // Header & Billing Switcher
                     _buildHeaderSection(context, isDesktop: isDesktop),
                     const SizedBox(height: 36),
 
@@ -100,77 +93,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
   }
 
   // ---------------------------------------------------------------------------
-  // 2. Perspective Simulation ("Preview as")
-  // ---------------------------------------------------------------------------
-  Widget _buildPreviewAsBar(BuildContext context, {required bool isDesktop}) {
-    return Obx(() {
-      final currentView = controller.viewAs.value;
-      const options = [
-        ('auto', 'My Account'),
-        ('none', 'New visitor'),
-        ('starter-trial', 'Starter trial'),
-        ('growth', 'Growth'),
-        ('enterprise', 'Enterprise'),
-      ];
-
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Preview as',
-              style: AppTypography.r12.copyWith(
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.lightInputBackground,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: options.map((opt) {
-                  final isSelected = currentView == opt.$1;
-                  return InkWell(
-                    onTap: () => controller.setViewAs(opt.$1),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primaryDark
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        opt.$2,
-                        style: AppTypography.r12.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.lightSurface
-                              : AppColors.textPrimaryLight,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ],
-        ),
-      );
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // 3. Header & Billing Frequency Switcher
+  // Header & Billing Frequency Switcher
   // ---------------------------------------------------------------------------
   Widget _buildHeaderSection(BuildContext context, {required bool isDesktop}) {
     final theme = Theme.of(context);
@@ -223,86 +146,89 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
         // Cadence Switcher: Monthly vs Yearly with Annual Savings Pill
         Obx(() {
           final isMonth = controller.isMonthly;
-          return Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: AppColors.lightInputBackground,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Monthly
-                InkWell(
-                  onTap: () => controller.setCadence('month'),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 22),
-                    decoration: BoxDecoration(
-                      color: isMonth
-                          ? AppColors.primaryDark
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'Monthly',
-                      style: AppTypography.r13.copyWith(
-                        fontWeight: FontWeight.w500,
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.lightInputBackground,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Monthly
+                  InkWell(
+                    onTap: () => controller.setCadence('month'),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      decoration: BoxDecoration(
                         color: isMonth
-                            ? AppColors.lightSurface
-                            : AppColors.textPrimaryLight,
+                            ? AppColors.primaryDark
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Monthly',
+                        style: AppTypography.r13.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: isMonth
+                              ? AppColors.lightSurface
+                              : AppColors.textPrimaryLight,
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                // Yearly
-                InkWell(
-                  onTap: () => controller.setCadence('year'),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.fromLTRB(22, 0, 14, 0),
-                    decoration: BoxDecoration(
-                      color: !isMonth
-                          ? AppColors.primaryDark
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Yearly',
-                          style: AppTypography.r13.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: !isMonth
-                                ? AppColors.lightSurface
-                                : AppColors.textPrimaryLight,
+                  // Yearly
+                  InkWell(
+                    onTap: () => controller.setCadence('year'),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      height: 44,
+                      padding: const EdgeInsets.fromLTRB(22, 0, 14, 0),
+                      decoration: BoxDecoration(
+                        color: !isMonth
+                            ? AppColors.primaryDark
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Yearly',
+                            style: AppTypography.r13.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: !isMonth
+                                  ? AppColors.lightSurface
+                                  : AppColors.textPrimaryLight,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        CustomStatusBadge.success(
-                          label: 'Save 17% on Annual Billing',
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
+                          const SizedBox(width: 10),
+                          CustomStatusBadge.success(
+                            label: 'Save 17% on Annual Billing',
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                            textStyle: AppTypography.r10.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.successText,
+                              letterSpacing: 0,
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(6),
-                          textStyle: AppTypography.r10.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.successText,
-                            letterSpacing: 0,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         }),
@@ -481,8 +407,11 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Top Icon Box & Optional Status Badge
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   Container(
                     width: 44,
@@ -521,9 +450,7 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                             ? AppColors.infoText
                             : AppColors.successText,
                       ),
-                    )
-                  else
-                    const SizedBox(height: 24),
+                    ),
                 ],
               ),
               const SizedBox(height: 18),
@@ -818,8 +745,11 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
           ),
           Expanded(
             flex: 10,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 4,
               children: [
                 Text(
                   'Growth',
@@ -828,7 +758,6 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
                     color: AppColors.textPrimaryLight,
                   ),
                 ),
-                const SizedBox(width: 8),
                 CustomStatusBadge.warning(
                   label: 'Popular',
                   padding: const EdgeInsets.symmetric(
@@ -1010,15 +939,21 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
     if (value.startsWith('✓')) {
       final suffix = value.replaceFirst('✓', '').trim();
       return Row(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(LucideIcons.check, size: 16, color: AppColors.successText),
           if (suffix.isNotEmpty) ...[
             const SizedBox(width: 6),
-            Text(
-              suffix,
-              style: AppTypography.r13.copyWith(
-                color: AppColors.textPrimaryLight,
+            Flexible(
+              child: Text(
+                suffix,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.r13.copyWith(
+                  color: AppColors.textPrimaryLight,
+                ),
               ),
             ),
           ],
