@@ -229,6 +229,35 @@ class SubscriptionService extends BaseService {
     }
   }
 
+  /// Verifies Razorpay signature and activates or upgrades a subscription via POST /api/payments/verify.
+  Future<ApiResponse<Map<String, dynamic>>> verifyPayment({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    try {
+      final response = await _apiClient.dio.post(
+        '/payments/verify',
+        data: {
+          'razorpay_order_id': razorpayOrderId,
+          'razorpay_payment_id': razorpayPaymentId,
+          'razorpay_signature': razorpaySignature,
+        },
+      );
+
+      return ApiResponse<Map<String, dynamic>>.fromJson(
+        _asMap(response.data),
+        (json) => _asMap(json),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to verify payment signature');
+      return ApiResponse<Map<String, dynamic>>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
+
   /// Fetches payment records for a subscription via GET /api/payments.
   Future<ApiResponse<List<Map<String, dynamic>>>> getSubscriptionPayments({
     required int subscriptionId,

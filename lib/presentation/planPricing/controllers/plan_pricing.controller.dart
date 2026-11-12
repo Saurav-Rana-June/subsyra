@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
 import 'package:subsyra/data/services/plan_pricing_service.dart';
+import 'package:subsyra/data/services/razorpay_checkout_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
@@ -162,8 +163,17 @@ class PlanChangeModalData {
 /// Controller managing Plans & Pricing reactive state, live backend API synchronization,
 /// proration calculations, cadence switching, FAQ accordion states, and enterprise inquiries.
 class PlanPricingController extends GetxController {
-  final PlanPricingService _planService = PlanPricingService();
-  final SubscriptionService _subscriptionService = SubscriptionService();
+  PlanPricingController({
+    PlanPricingService? planService,
+    SubscriptionService? subscriptionService,
+    RazorpayCheckoutService? razorpayService,
+  }) : _planService = planService ?? PlanPricingService(),
+       _subscriptionService = subscriptionService ?? SubscriptionService(),
+       _razorpayService = razorpayService ?? RazorpayCheckoutService();
+
+  final PlanPricingService _planService;
+  final SubscriptionService _subscriptionService;
+  final RazorpayCheckoutService _razorpayService;
 
   // ---------------------------------------------------------------------------
   // Reactive State
@@ -850,8 +860,18 @@ class PlanPricingController extends GetxController {
     final target = tiers[planIndex];
     final targetPlanId = getPlanIdForTier(target);
 
+    // New visitor with live backend catalog: proceed directly to subscription + Razorpay checkout if required
+    if (activeSubscription.value == null) {
+      if (targetPlanId != null) {
+        await confirmChange();
+      } else {
+        modalPlanIndex.value = null;
+      }
+      return;
+    }
+
     // If customer has a live subscription, calculate proration via API
-    if (activeSubscription.value != null && targetPlanId != null) {
+    if (targetPlanId != null) {
       isLoadingProration.value = true;
       final response = await _subscriptionService.previewPlanChange(
         subscriptionId: activeSubscription.value!.id,
@@ -872,6 +892,7 @@ class PlanPricingController extends GetxController {
   }
 
   /// Confirms the plan change / proration payment via POST /api/subscription/{id}/change-plan
+  /// and opens Razorpay Checkout whenever payment is due.
   Future<void> confirmChange() async {
     final targetIndex = modalPlanIndex.value;
     if (targetIndex == null) return;
@@ -889,29 +910,54 @@ class PlanPricingController extends GetxController {
         newPlanId: targetPlanId,
       );
 
-      isSubmittingChange.value = false;
-      modalPlanIndex.value = null;
-      activeProrationPreview.value = null;
+      if (!response.success) {
+        isSubmittingChange.value = false;
+        return;
+      }
 
-      if (response.success) {
-        if (modal?.kind == 'downgrade') {
-          _emitPlanNotice(
-            bg: AppColors.infoContainer,
-            fg: AppColors.infoText,
-            title: 'Downgrade scheduled',
-            text:
-                'Your plan will change to ${target.name} on $todayRenewal. Nothing was charged today.',
-            isSuccess: false,
-          );
-        } else {
-          _emitPlanNotice(
-            bg: AppColors.successContainer,
-            fg: AppColors.successText,
-            title: 'You are now on ${target.name}',
-            text:
-                'Your plan was upgraded and the prorated amount has been charged.',
-          );
-        }
+      if (modal?.kind == 'downgrade') {
+        isSubmittingChange.value = false;
+        modalPlanIndex.value = null;
+        activeProrationPreview.value = null;
+        _emitPlanNotice(
+          bg: AppColors.infoContainer,
+          fg: AppColors.infoText,
+          title: 'Downgrade scheduled',
+          text:
+              'Your plan will change to ${target.name} on $todayRenewal. Nothing was charged today.',
+          isSuccess: false,
+        );
+        await fetchActiveSubscription();
+        return;
+      }
+
+      final checkoutData = response.data ?? const <String, dynamic>{};
+      final hasRazorpayOrder =
+          (checkoutData['razorpay_order_id'] as String?)?.isNotEmpty == true &&
+          (checkoutData['razorpay_key_id'] as String?)?.isNotEmpty == true;
+
+      if (hasRazorpayOrder) {
+        await _completeRazorpayOrder(
+          checkoutData: checkoutData,
+          description: 'Upgrade to ${target.name}',
+          successTitle: 'You are now on ${target.name}',
+          successText:
+              'Payment verified and your plan was upgraded immediately.',
+          cancelledTitle: 'Payment Cancelled',
+          cancelledText:
+              'You closed Razorpay checkout before completing your upgrade.',
+        );
+      } else {
+        isSubmittingChange.value = false;
+        modalPlanIndex.value = null;
+        activeProrationPreview.value = null;
+        _emitPlanNotice(
+          bg: AppColors.successContainer,
+          fg: AppColors.successText,
+          title: 'You are now on ${target.name}',
+          text:
+              'Your plan was upgraded and the prorated amount has been charged.',
+        );
         await fetchActiveSubscription();
       }
       return;
@@ -923,22 +969,45 @@ class PlanPricingController extends GetxController {
         planId: targetPlanId,
       );
 
+      if (!response.success || response.data == null) {
+        isSubmittingChange.value = false;
+        modalPlanIndex.value = null;
+        return;
+      }
+
+      final createdSub = response.data!;
+      if (createdSub.status == 'PENDING_PAYMENT') {
+        final checkoutResp = await _subscriptionService.initiateCheckout(
+          createdSub.id,
+        );
+        if (checkoutResp.success && checkoutResp.data != null) {
+          await _completeRazorpayOrder(
+            checkoutData: checkoutResp.data!,
+            description: '${target.name} Subscription',
+            successTitle: 'You are now on ${target.name}',
+            successText:
+                'Payment verified and your ${target.name} subscription is now active.',
+            cancelledTitle: 'Payment Pending',
+            cancelledText:
+                'Subscription created in Pending Payment state. Complete checkout anytime from Subscriptions.',
+          );
+          return;
+        }
+      }
+
       isSubmittingChange.value = false;
       modalPlanIndex.value = null;
-
-      if (response.success) {
-        _emitPlanNotice(
-          bg: AppColors.successContainer,
-          fg: AppColors.successText,
-          title: 'Subscribed to ${target.name}',
-          text: response.message ?? 'Subscription initiated successfully.',
-        );
-        await fetchActiveSubscription();
-      }
+      _emitPlanNotice(
+        bg: AppColors.successContainer,
+        fg: AppColors.successText,
+        title: 'Subscribed to ${target.name}',
+        text: response.message ?? 'Subscription initiated successfully.',
+      );
+      await fetchActiveSubscription();
       return;
     }
 
-    // Fallback simulation
+    // Fallback simulation (offline widget tests)
     isSubmittingChange.value = false;
     modalPlanIndex.value = null;
 
@@ -977,6 +1046,44 @@ class PlanPricingController extends GetxController {
         title: 'You are now on ${target.name}',
         text: 'Your plan was upgraded and the prorated amount has been charged.',
       );
+    }
+  }
+
+  Future<void> _completeRazorpayOrder({
+    required Map<String, dynamic> checkoutData,
+    required String description,
+    required String successTitle,
+    required String successText,
+    required String cancelledTitle,
+    required String cancelledText,
+  }) async {
+    final payResult = await _razorpayService.openAndVerifyCheckout(
+      checkoutData: checkoutData,
+      subscriptionService: _subscriptionService,
+      description: description,
+    );
+
+    isSubmittingChange.value = false;
+    modalPlanIndex.value = null;
+    activeProrationPreview.value = null;
+
+    if (payResult.isVerified) {
+      _emitPlanNotice(
+        bg: AppColors.successContainer,
+        fg: AppColors.successText,
+        title: successTitle,
+        text: successText,
+      );
+      await fetchActiveSubscription();
+    } else if (payResult.isCancelled) {
+      CustomSnackbar.showInfo(title: cancelledTitle, message: cancelledText);
+      await fetchActiveSubscription();
+    } else {
+      CustomSnackbar.showFailure(
+        title: 'Payment Failed',
+        message: payResult.errorMessage ?? 'Unable to verify payment.',
+      );
+      await fetchActiveSubscription();
     }
   }
 

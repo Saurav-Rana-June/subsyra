@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/data/services/razorpay_checkout_service.dart';
+import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
@@ -210,7 +212,15 @@ class PaymentItem {
 /// Controller managing Payment gateway transactions, KPI calculations,
 /// filtering, search, pagination, drawer details, and refund operations.
 class PaymentController extends GetxController {
+  PaymentController({
+    SubscriptionService? subscriptionService,
+    RazorpayCheckoutService? razorpayService,
+  }) : _subscriptionService = subscriptionService ?? SubscriptionService(),
+       _razorpayService = razorpayService ?? RazorpayCheckoutService();
+
   final _logger = Logger();
+  final SubscriptionService _subscriptionService;
+  final RazorpayCheckoutService _razorpayService;
 
   // ---------------------------------------------------------------------------
   // Reactive Filter & Search Observables
@@ -744,11 +754,45 @@ class PaymentController extends GetxController {
     );
   }
 
-  void retryPayment(PaymentItem p) {
-    showNotice(
-      'Checkout order re-initiated for ${p.id}. Redirecting to payment gateway...',
-      tone: 'info',
+  Future<void> retryPayment(PaymentItem p) async {
+    final numericSubId = int.tryParse(p.subscriptionId.trim());
+    if (numericSubId == null) {
+      showNotice(
+        'Checkout order re-initiated for ${p.id}. Redirecting to payment gateway...',
+        tone: 'info',
+      );
+      return;
+    }
+
+    final checkoutResp = await _subscriptionService.initiateCheckout(
+      numericSubId,
     );
+    if (!checkoutResp.success || checkoutResp.data == null) {
+      return;
+    }
+
+    final payResult = await _razorpayService.openAndVerifyCheckout(
+      checkoutData: checkoutResp.data!,
+      subscriptionService: _subscriptionService,
+      description: 'Retry payment ${p.id}',
+    );
+
+    if (payResult.isVerified) {
+      showNotice(
+        'Payment ${p.id} verified and subscription activated.',
+        tone: 'success',
+      );
+    } else if (payResult.isCancelled) {
+      showNotice(
+        'Razorpay checkout was closed before completing payment ${p.id}.',
+        tone: 'info',
+      );
+    } else {
+      showNotice(
+        payResult.errorMessage ?? 'Unable to verify retried payment.',
+        tone: 'error',
+      );
+    }
   }
 
   void showNotice(String msg, {String tone = 'success'}) {

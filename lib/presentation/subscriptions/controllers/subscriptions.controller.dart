@@ -4,10 +4,12 @@ import 'package:logger/logger.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/models/api/api_response.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
+import 'package:subsyra/data/services/razorpay_checkout_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
+import 'package:subsyra/presentation/planPricing/controllers/plan_pricing.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/add_subscription.controller.dart';
 import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
@@ -181,8 +183,15 @@ class SubscriptionTabItem {
 /// Controller managing business logic, live API fetching, reactive filtering,
 /// search, and lifecycle operations for [SubscriptionsScreen].
 class SubscriptionsController extends GetxController {
+  SubscriptionsController({
+    SubscriptionService? subscriptionService,
+    RazorpayCheckoutService? razorpayService,
+  }) : _subscriptionService = subscriptionService ?? SubscriptionService(),
+       _razorpayService = razorpayService ?? RazorpayCheckoutService();
+
   final Logger logger = Logger();
-  final SubscriptionService _subscriptionService = SubscriptionService();
+  final SubscriptionService _subscriptionService;
+  final RazorpayCheckoutService _razorpayService;
 
   // ---------------------------------------------------------------------------
   // Reactive Observables
@@ -709,17 +718,40 @@ class SubscriptionsController extends GetxController {
 
     isProcessingAction.value = true;
     final response = await _subscriptionService.initiateCheckout(subId);
+
+    if (!response.success || response.data == null) {
+      isProcessingAction.value = false;
+      return;
+    }
+
+    final payResult = await _razorpayService.openAndVerifyCheckout(
+      checkoutData: response.data!,
+      subscriptionService: _subscriptionService,
+      description: '${item?.plan ?? "Subsyra"} Subscription Payment',
+    );
     isProcessingAction.value = false;
 
-    if (response.success && response.data != null) {
-      final orderId = response.data!['razorpay_order_id'] ?? 'order_created';
+    if (payResult.isVerified) {
       _showSnackbar(
-        title: 'Checkout Initialized',
+        title: 'Payment Successful',
         message:
-            'Razorpay order $orderId ready for ${item?.customer ?? 'subscription'}. Complete payment in checkout.',
+            'Payment verified and subscription activated for ${item?.customer ?? 'subscription'}.',
         isSuccess: true,
       );
       await fetchSubscriptions(silent: true);
+      if (Get.isRegistered<PlanPricingController>()) {
+        await Get.find<PlanPricingController>().fetchActiveSubscription();
+      }
+    } else if (payResult.isCancelled) {
+      CustomSnackbar.showInfo(
+        title: 'Payment Cancelled',
+        message: 'Razorpay checkout was closed before payment completed.',
+      );
+    } else {
+      CustomSnackbar.showFailure(
+        title: 'Payment Failed',
+        message: payResult.errorMessage ?? 'Unable to verify payment.',
+      );
     }
   }
 
