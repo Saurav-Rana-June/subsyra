@@ -30,6 +30,12 @@ class DashboardScreen extends GetView<DashboardController> {
   Widget build(BuildContext context) {
     return ScenarioRepaintBoundary(
       child: ScenarioKit(
+        screenName: 'Dashboard Screen',
+        onNavigateToScreen: (screenName) {
+          if (screenName == 'Login Screen') {
+            Get.offAllNamed(Routes.login);
+          }
+        },
         scenarios: [
           // 1. Executive Overview (Default Populated)
           Scenario.success(

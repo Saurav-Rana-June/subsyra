@@ -621,7 +621,7 @@ packages:
     description:
       path: "."
       ref: main
-      resolved-ref: "2b6a12787cdbf4a84e8efbd8bdd5e8ea5fa78818"
+      resolved-ref: c2835b290864c55af8ca2147c6c0565d404bbe4c
       url: "https://github.com/Saurav-Rana-June/scenario_kit_flutter.git"
     source: git
     version: "0.2.1"

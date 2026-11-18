@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/data/enums/spacing.enum.dart';
 import 'package:subsyra/data/extensions/spacing.extension.dart';
+import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/login/controllers/login.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
@@ -25,6 +26,12 @@ class LoginScreen extends GetView<LoginController> {
   @override
   Widget build(BuildContext context) {
     return ScenarioKit(
+      screenName: 'Login Screen',
+      onNavigateToScreen: (screenName) {
+        if (screenName == 'Dashboard Screen') {
+          Get.offAllNamed(Routes.dashboard);
+        }
+      },
       scenarios: [
         // ---------------------------------------------------------------------
         // Group: Standard Flow (Core Login Lifecycle)
