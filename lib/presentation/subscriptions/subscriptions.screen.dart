@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
 import 'package:subsyra/presentation/subscriptions/views/add_subscription.view.dart';
@@ -25,6 +26,75 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
+
+    return ScenarioKit(
+      scenarios: [
+        Scenario.success(
+          name: 'Subscriptions Ledger (Default)',
+          group: 'Subscriptions',
+          isDefault: true,
+          description: 'Live subscriptions table with hero card, filter tabs, and action menus',
+          metadata: const {'view': 'table'},
+          builder: (context) => _buildView(context, isDesktop: isDesktop),
+        ),
+        Scenario(
+          name: 'New Subscription Form',
+          group: 'Subscriptions',
+          description: 'Add Subscription form with plan, customer, and billing setup',
+          metadata: const {'view': 'create_form'},
+          builder: (context) => AddSubscriptionView(
+            onBack: () {},
+            onCreated: (_) {},
+          ),
+        ),
+        Scenario(
+          name: 'Subscription Details View',
+          group: 'Subscriptions',
+          description: 'Detailed inspection view with subscription lifecycle metrics and ledger',
+          metadata: const {'view': 'details'},
+          builder: (context) {
+            final sampleItem = controller.subscriptionsList.isNotEmpty
+                ? controller.subscriptionsList.first
+                : const SubscriptionItem(
+                    plan: 'Growth Plan',
+                    id: '#SUB-1042',
+                    customer: 'Acme Studio Inc.',
+                    cadence: 'Monthly',
+                    price: '₹ 1,768.82 / mo',
+                    cycle: '24.10.2026 – 24.11.2026',
+                    status: 'Active',
+                    renew: '✓ On',
+                    renewColor: AppColors.successText,
+                    action: 'Manage',
+                  );
+            return SubscriptionDetailsView(
+              item: sampleItem,
+              onBack: () {},
+            );
+          },
+        ),
+        Scenario.loading(
+          name: 'Loading Shimmer Table',
+          group: 'Subscriptions',
+          description: 'Skeleton table and hero card loader during API synchronization',
+          metadata: const {'isLoading': true},
+          builder: (context) => SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: isDesktop ? 32 : 16,
+              vertical: isDesktop ? 24 : 16,
+            ),
+            child: const CustomListLoaderWidget.table(
+              showHeroSkeleton: true,
+              rowCount: 5,
+              minTableWidth: 960.0,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildView(BuildContext context, {required bool isDesktop}) {
     final theme = Theme.of(context);
 
     return Container(

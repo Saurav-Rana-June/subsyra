@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/analytics/controllers/analytics.controller.dart';
 import 'package:subsyra/presentation/analytics/widgets/analytics_event_details_drawer.widget.dart';
@@ -24,6 +25,48 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
 
   @override
   Widget build(BuildContext context) {
+    return ScenarioKit(
+      scenarios: [
+        Scenario.success(
+          name: 'SaaS Intelligence (Default)',
+          group: 'Analytics',
+          isDefault: true,
+          description: '6 live KPIs, dual-series revenue charts, plan mix, and event ledger',
+          metadata: const {'view': 'full_dashboard'},
+          builder: (context) => _buildScaffold(context),
+        ),
+        Scenario(
+          name: 'Event Diagnostic Drawer',
+          group: 'Analytics',
+          description: 'Slide-over drawer inspecting payment reference, reason, and net MRR impact',
+          metadata: const {'view': 'drawer_open'},
+          builder: (context) {
+            final sampleEvent = controller.recentEvents.isNotEmpty
+                ? controller.recentEvents.first
+                : const AnalyticsEventItem(
+                    type: 'UPGRADE',
+                    name: 'Northwind Labs Inc.',
+                    plan: 'Enterprise Tier',
+                    date: '24.11.2026',
+                    amount: 8999.0,
+                    isNegative: false,
+                    payRef: 'pay_Nz92Kla8910B',
+                    invoice: 'INV-2026-0042',
+                    status: 'Captured',
+                    note: 'Immediate self-service expansion upgrade',
+                    bg: AppColors.successContainer,
+                    fg: AppColors.successText,
+                    statusBg: AppColors.successContainer,
+                    statusFg: AppColors.successText,
+                  );
+            return _buildScaffold(context, forceEvent: sampleEvent);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context, {AnalyticsEventItem? forceEvent}) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
     final theme = Theme.of(context);
@@ -68,14 +111,20 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
           ),
 
           // Slide-over Event Details Inspection Drawer
-          Obx(() {
-            final event = controller.selectedEvent.value;
-            if (event == null) return const SizedBox.shrink();
-            return AnalyticsEventDetailsDrawer(
-              event: event,
-              onClose: controller.closeEvent,
-            );
-          }),
+          if (forceEvent != null)
+            AnalyticsEventDetailsDrawer(
+              event: forceEvent,
+              onClose: () {},
+            )
+          else
+            Obx(() {
+              final event = controller.selectedEvent.value;
+              if (event == null) return const SizedBox.shrink();
+              return AnalyticsEventDetailsDrawer(
+                event: event,
+                onClose: controller.closeEvent,
+              );
+            }),
         ],
       ),
     );

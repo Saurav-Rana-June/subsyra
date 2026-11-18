@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
 import 'package:subsyra/presentation/customers/view/customer_details.view.dart';
@@ -30,6 +31,52 @@ class CustomersScreen extends GetView<CustomersController> {
 
   @override
   Widget build(BuildContext context) {
+    return ScenarioKit(
+      scenarios: [
+        Scenario.success(
+          name: 'Customer Directory (Default)',
+          group: 'Customers',
+          isDefault: true,
+          description: 'Live customer directory table with 4 KPI cards and filter tabs',
+          metadata: const {'view': 'table'},
+          builder: (context) => _buildScaffold(context),
+        ),
+        Scenario(
+          name: 'Register Customer Modal',
+          group: 'Customers',
+          description: 'Add new subscriber dialog with email, name, and plan inputs',
+          metadata: const {'modal': 'register'},
+          builder: (context) => _buildScaffold(context, forceModal: true),
+        ),
+        Scenario(
+          name: 'Customer Details View',
+          group: 'Customers',
+          description: 'Single subscriber profile, payment methods, invoices, and activity timeline',
+          metadata: const {'view': 'details'},
+          builder: (context) {
+            final sampleCustomer = controller.customersList.isNotEmpty
+                ? controller.customersList.first
+                : const CustomerItem(
+                    id: 1,
+                    name: 'Acme Studio Inc.',
+                    email: 'billing@acmestudio.com',
+                    mobile: '+91 98765 43210',
+                    address: 'Level 4, Innov8 Tech Park, Bengaluru, Karnataka, 560103',
+                    roleLabel: 'Admin',
+                    status: 'Active',
+                    spent: '₹ 15,920.00',
+                  );
+            return CustomerDetailsView(
+              item: sampleCustomer,
+              onBack: () {},
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context, {bool forceModal = false}) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
     final theme = Theme.of(context);
@@ -38,7 +85,7 @@ class CustomersScreen extends GetView<CustomersController> {
       color: theme.scaffoldBackgroundColor,
       child: Obx(() {
         final selected = controller.selectedCustomer.value;
-        if (selected != null) {
+        if (selected != null && !forceModal) {
           return CustomerDetailsView(
             item: selected,
             onBack: controller.clearSelectedCustomer,
@@ -62,12 +109,15 @@ class CustomersScreen extends GetView<CustomersController> {
             ),
 
             // Modal Overlay Slot
-            Obx(() {
-              if (controller.isModalOpen.value) {
-                return _buildRegisterModal(context);
-              }
-              return const SizedBox.shrink();
-            }),
+            if (forceModal)
+              _buildRegisterModal(context)
+            else
+              Obx(() {
+                if (controller.isModalOpen.value) {
+                  return _buildRegisterModal(context);
+                }
+                return const SizedBox.shrink();
+              }),
           ],
         );
       }),

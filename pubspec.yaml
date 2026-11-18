@@ -55,6 +55,12 @@ dependencies:
   file_picker: ^11.0.3
   razorpay_flutter: ^1.4.7
 
+  # Scenario Kit
+  scenario_kit_flutter:
+    git:
+      url: https://github.com/Saurav-Rana-June/scenario_kit_flutter.git
+      ref: main
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

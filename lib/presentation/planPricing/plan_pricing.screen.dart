@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/planPricing/controllers/plan_pricing.controller.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
@@ -26,6 +27,75 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
 
   @override
   Widget build(BuildContext context) {
+    return ScenarioKit(
+      scenarios: [
+        Scenario.success(
+          name: 'Monthly Pricing Tiers (Default)',
+          group: 'Pricing & Plans',
+          isDefault: true,
+          description: 'Tier cards, comparison matrix, and FAQ accordion on monthly interval',
+          metadata: const {'cadence': 'monthly', 'currency': 'INR'},
+          builder: (context) => _buildScaffold(context),
+        ),
+        Scenario(
+          name: 'Annual Billing (17% Off)',
+          group: 'Pricing & Plans',
+          description: 'Annual interval toggled with 17% savings badge and annual prices',
+          metadata: const {'cadence': 'annual', 'discount': '17%'},
+          builder: (context) => _buildScaffold(context, isAnnual: true),
+        ),
+        Scenario(
+          name: 'Plan Change Confirmation Modal',
+          group: 'Pricing & Plans',
+          description: 'Proration preview dialog displaying unused credit & tax breakdown',
+          metadata: const {'type': 'upgrade_modal'},
+          builder: (context) {
+            const sampleData = PlanChangeModalData(
+              kind: 'upgrade',
+              isTrial: false,
+              title: 'Upgrade to Growth Plan',
+              subtitle: 'Review the prorated charge for the remaining 14 days of this billing period.',
+              lines: [
+                ModalBreakdownLine(
+                  label: 'Prorated Growth Plan (14 days)',
+                  value: '₹ 825.45',
+                ),
+                ModalBreakdownLine(
+                  label: 'Unused Starter Credit',
+                  value: '-₹ 233.33',
+                  color: AppColors.successText,
+                ),
+                ModalBreakdownLine(
+                  label: 'GST (18%)',
+                  value: '₹ 106.58',
+                ),
+              ],
+              totalLabel: 'Net Due Today',
+              total: '₹ 698.70',
+              effective: 'New billing cycle begins on 24.11.2026',
+              cancelLabel: 'Keep Current Plan',
+              confirmLabel: 'Pay ₹ 698.70 & Upgrade',
+            );
+            return _buildScaffold(context, customModalData: sampleData);
+          },
+        ),
+        Scenario(
+          name: 'Enterprise Sales Inquiry Dialog',
+          group: 'Pricing & Plans',
+          description: 'Enterprise inquiry dialog for custom contracts and volume billing',
+          metadata: const {'type': 'contact_sales_modal'},
+          builder: (context) => _buildScaffold(context, showContactSales: true),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context, {
+    bool? isAnnual,
+    PlanChangeModalData? customModalData,
+    bool? showContactSales,
+  }) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
     final isTablet = screenWidth > 640 && !isDesktop;
@@ -77,16 +147,21 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
           ),
 
           // Overlays / Modals
-          Obx(() {
-            final modalData = controller.activeModalData;
-            if (modalData != null) {
-              return _buildPlanChangeModal(context, data: modalData);
-            }
-            if (controller.showContactSalesModal.value) {
-              return _buildContactSalesModal(context);
-            }
-            return const SizedBox.shrink();
-          }),
+          if (customModalData != null)
+            _buildPlanChangeModal(context, data: customModalData)
+          else if (showContactSales == true)
+            _buildContactSalesModal(context)
+          else
+            Obx(() {
+              final modalData = controller.activeModalData;
+              if (modalData != null) {
+                return _buildPlanChangeModal(context, data: modalData);
+              }
+              if (controller.showContactSalesModal.value) {
+                return _buildContactSalesModal(context);
+              }
+              return const SizedBox.shrink();
+            }),
         ],
       ),
     );
@@ -1005,14 +1080,10 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
         // Calculate ROI
         InkWell(
           onTap: () {
-            Get.snackbar(
-              'ROI Calculator',
-              'Subsyra saves an average of 42 engineering hours and ₹1.8L in failed churn recovery per quarter.',
-              snackPosition: SnackPosition.TOP,
-              backgroundColor: AppColors.primaryDark,
-              colorText: AppColors.lightSurface,
-              margin: const EdgeInsets.all(16),
-              duration: const Duration(seconds: 4),
+            CustomSnackbar.showInfo(
+              title: 'ROI Calculator',
+              message:
+                  'Subsyra saves an average of 42 engineering hours and ₹1.8L in failed churn recovery per quarter.',
             );
           },
           borderRadius: BorderRadius.circular(AppRadius.input),

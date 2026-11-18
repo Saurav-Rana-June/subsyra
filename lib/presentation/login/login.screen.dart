@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/data/enums/spacing.enum.dart';
 import 'package:subsyra/data/extensions/spacing.extension.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
@@ -23,26 +24,278 @@ class LoginScreen extends GetView<LoginController> {
 
   @override
   Widget build(BuildContext context) {
+    return ScenarioKit(
+      scenarios: [
+        // ---------------------------------------------------------------------
+        // Group: Standard Flow (Core Login Lifecycle)
+        // ---------------------------------------------------------------------
+        Scenario.success(
+          name: 'Default Login',
+          group: 'Standard Flow',
+          isDefault: true,
+          description:
+              'Ready state with interactive form connected to controller',
+          metadata: const {'state': 'ready', 'remember_me': true},
+          builder: (context) => _buildScaffold(context),
+        ),
+        Scenario(
+          name: 'Email Suggestions',
+          group: 'Standard Flow',
+          description: 'Autocomplete dropdown showing remembered accounts',
+          metadata: const {'suggestions_count': 3},
+          builder: (context) => _buildScaffold(
+            context,
+            email: 'al',
+            showEmailSuggestions: true,
+            emailSuggestions: const [
+              'alex@subsyra.com',
+              'admin@subsyra.com',
+              'billing@subsyra.com',
+            ],
+          ),
+        ),
+        Scenario.loading(
+          name: 'Submitting (Loading)',
+          group: 'Standard Flow',
+          description: 'Log in button shows loading spinner during API call',
+          metadata: const {
+            'isSubmitting': true,
+            'endpoint': 'POST /api/users/login',
+          },
+          builder: (context) => _buildScaffold(
+            context,
+            email: 'alex@subsyra.com',
+            password: '••••••••••••',
+            isSubmitting: true,
+          ),
+        ),
+        Scenario(
+          name: 'Password Revealed',
+          group: 'Standard Flow',
+          description: 'Password input unmasked via visibility toggle',
+          metadata: const {'isPasswordVisible': true},
+          builder: (context) => _buildScaffold(
+            context,
+            email: 'alex@subsyra.com',
+            password: 'SubsyraSecure2026!',
+            isPasswordVisible: true,
+          ),
+        ),
+
+        // ---------------------------------------------------------------------
+        // Group: Form Validation
+        // ---------------------------------------------------------------------
+        Scenario.error(
+          name: 'Missing Required Fields',
+          group: 'Validation',
+          description: 'Validation error when submitting empty form',
+          metadata: const {
+            'email_error': 'Please enter your email',
+            'password_error': 'Please enter your password',
+          },
+          builder: (context) => _buildScaffold(
+            context,
+            emailError: 'Please enter your email',
+            passwordError: 'Please enter your password',
+          ),
+        ),
+        Scenario.error(
+          name: 'Invalid Email & Short Password',
+          group: 'Validation',
+          description:
+              'Validation error for malformed email and password under 6 chars',
+          metadata: const {
+            'email_error': 'Please enter a valid email address',
+            'password_error': 'Password must be at least 6 characters',
+          },
+          builder: (context) => _buildScaffold(
+            context,
+            email: 'not-an-email',
+            password: '123',
+            emailError: 'Please enter a valid email address',
+            passwordError: 'Password must be at least 6 characters',
+          ),
+        ),
+
+        // ---------------------------------------------------------------------
+        // Group: Two-Factor Authentication Flow
+        // ---------------------------------------------------------------------
+        Scenario(
+          name: '2FA Code Prompt',
+          group: 'Two-Factor Auth',
+          description:
+              'Modal challenge asking for 6-digit authenticator or recovery code',
+          metadata: const {
+            'requires2fa': true,
+            'endpoint': 'POST /api/users/login/2fa',
+          },
+          builder: (context) => _buildScaffold(
+            context,
+            email: 'alex@subsyra.com',
+            password: '••••••••••••',
+            showTwoFactor: true,
+          ),
+        ),
+        Scenario.loading(
+          name: '2FA Verifying',
+          group: 'Two-Factor Auth',
+          description:
+              'Modal verify button shows spinner during code verification',
+          metadata: const {'isVerifyingTwoFactor': true},
+          builder: (context) => _buildScaffold(
+            context,
+            email: 'alex@subsyra.com',
+            password: '••••••••••••',
+            showTwoFactor: true,
+            twoFactorCode: '582910',
+            isVerifyingTwoFactor: true,
+          ),
+        ),
+        Scenario.error(
+          name: '2FA Invalid Code Error',
+          group: 'Two-Factor Auth',
+          description:
+              'Modal displays inline error when code is wrong or expired',
+          metadata: const {
+            'twoFactorError': 'Invalid verification or recovery code.',
+          },
+          builder: (context) => _buildScaffold(
+            context,
+            email: 'alex@subsyra.com',
+            password: '••••••••••••',
+            showTwoFactor: true,
+            twoFactorCode: '000000',
+            twoFactorError: 'Invalid verification or recovery code.',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context, {
+    String? email,
+    String? emailError,
+    bool? showEmailSuggestions,
+    List<String>? emailSuggestions,
+    String? password,
+    String? passwordError,
+    bool? isPasswordVisible,
+    bool? rememberMe,
+    bool? isSubmitting,
+    bool? showTwoFactor,
+    String? twoFactorCode,
+    String? twoFactorError,
+    bool? isVerifyingTwoFactor,
+  }) {
     final mediaQuery = MediaQuery.of(context);
     final bool isDesktop = mediaQuery.size.width > 1024;
     final theme = Theme.of(context);
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      body: Stack(
-        children: [
-          SafeArea(
-            child: isDesktop
-                ? _buildDesktopLayout(context)
-                : _buildMobileTabletLayout(context),
-          ),
-          _buildTwoFactorChallengeModal(),
-        ],
+    return ScenarioRepaintBoundary(
+      child: Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        body: Stack(
+          children: [
+            SafeArea(
+              child: isDesktop
+                  ? _buildDesktopLayout(
+                      context,
+                      email: email,
+                      emailError: emailError,
+                      showEmailSuggestions: showEmailSuggestions,
+                      emailSuggestions: emailSuggestions,
+                      password: password,
+                      passwordError: passwordError,
+                      isPasswordVisible: isPasswordVisible,
+                      rememberMe: rememberMe,
+                      isSubmitting: isSubmitting,
+                    )
+                  : _buildMobileTabletLayout(
+                      context,
+                      email: email,
+                      emailError: emailError,
+                      showEmailSuggestions: showEmailSuggestions,
+                      emailSuggestions: emailSuggestions,
+                      password: password,
+                      passwordError: passwordError,
+                      isPasswordVisible: isPasswordVisible,
+                      rememberMe: rememberMe,
+                      isSubmitting: isSubmitting,
+                    ),
+            ),
+            _buildTwoFactorChallengeModal(
+              showModal: showTwoFactor,
+              codeValue: twoFactorCode,
+              errorText: twoFactorError,
+              isVerifying: isVerifyingTwoFactor,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildTwoFactorChallengeModal() {
+  Widget _buildTwoFactorChallengeModal({
+    bool? showModal,
+    String? codeValue,
+    String? errorText,
+    bool? isVerifying,
+  }) {
+    if (showModal != null) {
+      if (!showModal) return const SizedBox.shrink();
+      return CustomModalWidget(
+        title: 'Two-factor verification',
+        subtitle:
+            'Enter the 6-digit code from your authenticator app or a recovery code.',
+        maxWidth: 420,
+        onClose: controller.cancelTwoFactorChallenge,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomTextField(
+              label: 'Verification or recovery code',
+              hintText: '123456 or SUB-1234-5678',
+              initialValue: codeValue,
+            ),
+            if (errorText != null && errorText.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  errorText,
+                  style: AppTypography.r12.copyWith(
+                    color: AppColors.dangerText,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        footer: Row(
+          children: [
+            Expanded(
+              child: CustomOutlinedButton(
+                text: 'Cancel',
+                height: 44,
+                onPressed: controller.cancelTwoFactorChallenge,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: CustomPrimaryButton(
+                text: 'Verify & sign in',
+                isLoading: isVerifying ?? false,
+                backgroundColor: AppColors.primaryDark,
+                foregroundColor: AppColors.lightSurface,
+                height: 44,
+                onPressed: () {},
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Obx(() {
       if (!controller.isAwaitingTwoFactor.value) {
         return const SizedBox.shrink();
@@ -67,7 +320,9 @@ class LoginScreen extends GetView<LoginController> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   controller.twoFactorError.value,
-                  style: AppTypography.r12.copyWith(color: AppColors.dangerText),
+                  style: AppTypography.r12.copyWith(
+                    color: AppColors.dangerText,
+                  ),
                 ),
               ),
           ],
@@ -101,7 +356,18 @@ class LoginScreen extends GetView<LoginController> {
   // ---------------------------------------------------------------------------
   // Top-Level Layout Builders
   // ---------------------------------------------------------------------------
-  Widget _buildDesktopLayout(BuildContext context) {
+  Widget _buildDesktopLayout(
+    BuildContext context, {
+    String? email,
+    String? emailError,
+    bool? showEmailSuggestions,
+    List<String>? emailSuggestions,
+    String? password,
+    String? passwordError,
+    bool? isPasswordVisible,
+    bool? rememberMe,
+    bool? isSubmitting,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -120,7 +386,18 @@ class LoginScreen extends GetView<LoginController> {
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 400),
-                        child: _buildLoginForm(context),
+                        child: _buildLoginForm(
+                          context,
+                          email: email,
+                          emailError: emailError,
+                          showEmailSuggestions: showEmailSuggestions,
+                          emailSuggestions: emailSuggestions,
+                          password: password,
+                          passwordError: passwordError,
+                          isPasswordVisible: isPasswordVisible,
+                          rememberMe: rememberMe,
+                          isSubmitting: isSubmitting,
+                        ),
                       ),
                     ),
                   ),
@@ -137,7 +414,18 @@ class LoginScreen extends GetView<LoginController> {
     );
   }
 
-  Widget _buildMobileTabletLayout(BuildContext context) {
+  Widget _buildMobileTabletLayout(
+    BuildContext context, {
+    String? email,
+    String? emailError,
+    bool? showEmailSuggestions,
+    List<String>? emailSuggestions,
+    String? password,
+    String? passwordError,
+    bool? isPasswordVisible,
+    bool? rememberMe,
+    bool? isSubmitting,
+  }) {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
@@ -148,7 +436,18 @@ class LoginScreen extends GetView<LoginController> {
             children: [
               _buildBrandLogo(height: 48),
               Spacing.s32.h,
-              _buildLoginForm(context),
+              _buildLoginForm(
+                context,
+                email: email,
+                emailError: emailError,
+                showEmailSuggestions: showEmailSuggestions,
+                emailSuggestions: emailSuggestions,
+                password: password,
+                passwordError: passwordError,
+                isPasswordVisible: isPasswordVisible,
+                rememberMe: rememberMe,
+                isSubmitting: isSubmitting,
+              ),
               Spacing.s40.h,
               _buildShowcaseCard(context, isDesktop: false),
               Spacing.s32.h,
@@ -163,22 +462,54 @@ class LoginScreen extends GetView<LoginController> {
   // ---------------------------------------------------------------------------
   // Left Form & Input Helper Methods
   // ---------------------------------------------------------------------------
-  Widget _buildLoginForm(BuildContext context) {
+  Widget _buildLoginForm(
+    BuildContext context, {
+    String? email,
+    String? emailError,
+    bool? showEmailSuggestions,
+    List<String>? emailSuggestions,
+    String? password,
+    String? passwordError,
+    bool? isPasswordVisible,
+    bool? rememberMe,
+    bool? isSubmitting,
+  }) {
+    final hasOverrides =
+        email != null ||
+        emailError != null ||
+        showEmailSuggestions != null ||
+        emailSuggestions != null ||
+        password != null ||
+        passwordError != null ||
+        isPasswordVisible != null ||
+        rememberMe != null ||
+        isSubmitting != null;
+
     return Form(
-      key: controller.formKey,
+      key: hasOverrides ? null : controller.formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildFormHeader(context),
           Spacing.s28.h,
-          _buildEmailField(),
+          _buildEmailField(
+            initialText: email,
+            errorText: emailError,
+            showSuggestions: showEmailSuggestions,
+            suggestions: emailSuggestions,
+          ),
           Spacing.s20.h,
-          _buildPasswordField(context),
+          _buildPasswordField(
+            context,
+            initialText: password,
+            errorText: passwordError,
+            isPasswordVisible: isPasswordVisible,
+          ),
           Spacing.s16.h,
-          _buildRememberAndForgotRow(context),
+          _buildRememberAndForgotRow(context, rememberMe: rememberMe),
           Spacing.s24.h,
-          _buildSubmitButton(context),
+          _buildSubmitButton(context, isLoading: isSubmitting),
           Spacing.s24.h,
           _buildRequestAccessRow(context),
         ],
@@ -210,9 +541,36 @@ class LoginScreen extends GetView<LoginController> {
     );
   }
 
-  Widget _buildEmailField() {
+  Widget _buildEmailField({
+    String? initialText,
+    String? errorText,
+    bool? showSuggestions,
+    List<String>? suggestions,
+  }) {
+    if (initialText != null ||
+        errorText != null ||
+        showSuggestions != null ||
+        suggestions != null) {
+      return CustomTextField(
+        key: const ValueKey('email_input'),
+        label: 'Email',
+        initialValue: initialText,
+        errorText: errorText,
+        validator: controller.validateEmail,
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.next,
+        hintText: 'name@company.com',
+        prefixIconData: AppIcons.email,
+        showSuggestions: showSuggestions ?? false,
+        suggestions: suggestions ?? const [],
+        onSuggestionSelected: controller.selectEmailSuggestion,
+        onTap: controller.onEmailFieldTapped,
+      );
+    }
+
     return Obx(
       () => CustomTextField(
+        key: const ValueKey('email_input'),
         label: 'Email',
         controller: controller.emailController,
         validator: controller.validateEmail,
@@ -228,9 +586,39 @@ class LoginScreen extends GetView<LoginController> {
     );
   }
 
-  Widget _buildPasswordField(BuildContext context) {
+  Widget _buildPasswordField(
+    BuildContext context, {
+    String? initialText,
+    String? errorText,
+    bool? isPasswordVisible,
+  }) {
+    if (initialText != null || errorText != null || isPasswordVisible != null) {
+      final visible = isPasswordVisible ?? false;
+      return CustomTextField(
+        key: const ValueKey('password_input'),
+        label: 'Password',
+        initialValue: initialText,
+        errorText: errorText,
+        validator: controller.validatePassword,
+        textInputAction: TextInputAction.done,
+        onFieldSubmitted: (_) => controller.onLoginPressed(),
+        obscureText: !visible,
+        hintText: 'Enter your password',
+        prefixIconData: AppIcons.lock,
+        suffixIcon: IconButton(
+          onPressed: () {},
+          icon: Icon(
+            visible ? AppIcons.eyeSlash : AppIcons.eye,
+            size: 18,
+            color: AppColors.textMutedLight,
+          ),
+        ),
+      );
+    }
+
     return Obx(
       () => CustomTextField(
+        key: const ValueKey('password_input'),
         label: 'Password',
         controller: controller.passwordController,
         validator: controller.validatePassword,
@@ -253,8 +641,44 @@ class LoginScreen extends GetView<LoginController> {
     );
   }
 
-  Widget _buildRememberAndForgotRow(BuildContext context) {
+  Widget _buildRememberAndForgotRow(BuildContext context, {bool? rememberMe}) {
     final theme = Theme.of(context);
+    if (rememberMe != null) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Remember Me Toggle
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CustomCheckbox(value: rememberMe, onChanged: (_) {}),
+                Spacing.s8.w,
+                Flexible(
+                  child: Text(
+                    'Remember me',
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.r13.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Forgot Password Action
+          CustomTextButton(
+            text: 'Forgot password?',
+            onPressed: () {},
+            underline: true,
+            fontWeight: FontWeight.w600,
+          ),
+        ],
+      );
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -295,9 +719,21 @@ class LoginScreen extends GetView<LoginController> {
     );
   }
 
-  Widget _buildSubmitButton(BuildContext context) {
+  Widget _buildSubmitButton(BuildContext context, {bool? isLoading}) {
+    if (isLoading != null) {
+      return CustomElevatedButton(
+        key: const ValueKey('login_button'),
+        text: 'Log in',
+        isLoading: isLoading,
+        onPressed: isLoading ? null : controller.onLoginPressed,
+        isFullWidth: true,
+        height: 48,
+      );
+    }
+
     return Obx(
       () => CustomElevatedButton(
+        key: const ValueKey('login_button'),
         text: 'Log in',
         isLoading: controller.isLoading.value,
         onPressed: controller.onLoginPressed,

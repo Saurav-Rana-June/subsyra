@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
@@ -23,9 +24,99 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
   @override
   Widget build(BuildContext context) {
+    return ScenarioKit(
+      scenarios: [
+        Scenario.success(
+          name: 'Invoices Ledger (Default)',
+          group: 'Invoices',
+          isDefault: true,
+          description: 'Live invoice directory with KPI cards, status filters, and table actions',
+          metadata: const {'view': 'table'},
+          builder: (context) => _buildScaffold(context),
+        ),
+        Scenario(
+          name: 'Manual Invoice Modal',
+          group: 'Invoices',
+          description: 'Create manual billing invoice dialog for custom customer charges',
+          metadata: const {'modal': 'create_manual'},
+          builder: (context) => _buildScaffold(context, forceCreateModal: true),
+        ),
+        Scenario(
+          name: 'Invoice Details Viewer',
+          group: 'Invoices',
+          description: 'Full invoice tax breakdown, line items, and receipt viewer modal',
+          metadata: const {'modal': 'invoice_viewer'},
+          builder: (context) {
+            final sampleInvoice = controller.invoicesList.isNotEmpty
+                ? controller.invoicesList.first
+                : const InvoiceItem(
+                    id: 'INV-1042',
+                    number: 'INV-2026-0042',
+                    customerName: 'Acme Studio Inc.',
+                    customerEmail: 'billing@acmestudio.com',
+                    plan: 'Growth Plan',
+                    reasonKey: 'RENEWAL',
+                    issuedDate: '24.10.2026',
+                    dueDate: '24.11.2026',
+                    subtotal: 1768.82,
+                    status: 'PAID',
+                    subscriptionId: '#SUB-1042',
+                  );
+            return _buildScaffold(context, forceInvoice: sampleInvoice);
+          },
+        ),
+        Scenario.loading(
+          name: 'Invoices Loading Skeleton',
+          group: 'Invoices',
+          description: 'KPI skeleton and table shimmer loaders during synchronization',
+          metadata: const {'isLoading': true},
+          builder: (context) => _buildScaffold(context, forceLoading: true),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context, {
+    bool forceLoading = false,
+    bool forceCreateModal = false,
+    InvoiceItem? forceInvoice,
+  }) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
     final theme = Theme.of(context);
+
+    if (forceLoading) {
+      return Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        body: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 32 : 16,
+            vertical: isDesktop ? 24 : 16,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (showStandaloneHeader) ...[
+                _buildStandaloneHeader(context, isDesktop: isDesktop),
+                const SizedBox(height: 24),
+              ],
+              CustomKpiCardLoader.section(isDesktop: isDesktop, count: 4),
+              const SizedBox(height: 24),
+              const CustomListLoaderWidget.table(
+                showLeadingAvatar: true,
+                rowCount: 6,
+                columnFlexes: [16, 24, 13, 13, 13, 11, 12, 6],
+                subtitleColumnIndices: {1, 3},
+                badgeColumnIndex: 6,
+                actionColumnIndex: 7,
+                minTableWidth: 1080.0,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -106,7 +197,51 @@ class InvoicesScreen extends GetView<InvoicesController> {
           }),
 
           // Global Invoice Viewer Drawer
-          Obx(() {
+          if (forceInvoice != null)
+            InvoiceViewerWidget(
+              invoiceNumber: forceInvoice.number,
+              status: forceInvoice.status,
+              statusBackgroundColor: forceInvoice.statusBackgroundColor,
+              statusForegroundColor: forceInvoice.statusForegroundColor,
+              statusBorder: forceInvoice.statusBorder,
+              billedToName: forceInvoice.customerName,
+              billedToEmail: forceInvoice.customerEmail,
+              issuedDate: forceInvoice.issuedDate,
+              dueDate: forceInvoice.dueDate,
+              metadataDetails: {
+                'Billing reason': forceInvoice.reasonLabel,
+                'Subscription': forceInvoice.subscriptionId,
+                'Payment': forceInvoice.paymentId ?? '—',
+                'Paid on':
+                    forceInvoice.paidOn ?? (forceInvoice.status == 'PAID' ? forceInvoice.dueDate : '—'),
+              },
+              lineItems: [
+                CustomLedgerLineItem(
+                  title: forceInvoice.lineTitle,
+                  subtitle: forceInvoice.plan,
+                  amount: forceInvoice.subtotalFormatted,
+                ),
+              ],
+              summaryRows: [
+                CustomLedgerSummaryRow(
+                  label: 'Subtotal',
+                  value: forceInvoice.subtotalFormatted,
+                ),
+                CustomLedgerSummaryRow(
+                  label: forceInvoice.explicitTax != null ? 'Tax / GST' : 'GST (18%)',
+                  value: forceInvoice.taxFormatted,
+                ),
+                CustomLedgerSummaryRow(
+                  label: 'Total',
+                  value: forceInvoice.totalFormatted,
+                  isTotal: true,
+                ),
+              ],
+              paidLabel: forceInvoice.paidLabel,
+              onClose: () {},
+            )
+          else
+            Obx(() {
             final inv = controller.selectedInvoice.value;
             if (inv == null) return const SizedBox.shrink();
 
@@ -163,7 +298,10 @@ class InvoicesScreen extends GetView<InvoicesController> {
           }),
 
           // Manual Invoice Creation Modal (Admin)
-          Obx(() {
+          if (forceCreateModal)
+            _buildCreateManualInvoiceModal(context)
+          else
+            Obx(() {
             if (!controller.isCreateModalRequested.value) {
               return const SizedBox.shrink();
             }

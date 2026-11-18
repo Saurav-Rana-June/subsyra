@@ -1185,13 +1185,9 @@ class PlanPricingController extends GetxController {
     final email = contactEmailController.text.trim();
 
     if (name.isEmpty || email.isEmpty) {
-      Get.snackbar(
-        'Required Fields',
-        'Please enter your full name and work email address.',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: AppColors.danger,
-        colorText: AppColors.lightSurface,
-        margin: const EdgeInsets.all(16),
+      CustomSnackbar.showWarning(
+        title: 'Required Fields',
+        message: 'Please enter your full name and work email address.',
       );
       return;
     }
@@ -1222,15 +1218,16 @@ class PlanPricingController extends GetxController {
       contactVolumeController.clear();
       contactMessageController.clear();
 
-      Get.snackbar(
-        'Inquiry Received',
-        response.message ??
+      CustomSnackbar.showSuccess(
+        title: 'Inquiry Received',
+        message: response.message ??
             'Our enterprise solutions architect will reach out within 2 business hours.',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: AppColors.primaryDark,
-        colorText: AppColors.lightSurface,
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 4),
+      );
+    } else {
+      CustomSnackbar.showFailure(
+        title: 'Submission Failed',
+        message: response.message ??
+            'Failed to submit inquiry. Please try again later.',
       );
     }
   }

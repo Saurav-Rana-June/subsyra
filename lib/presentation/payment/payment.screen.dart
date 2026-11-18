@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
@@ -36,6 +37,75 @@ class PaymentScreen extends GetView<PaymentController> {
 
   @override
   Widget build(BuildContext context) {
+    return ScenarioKit(
+      scenarios: [
+        Scenario.success(
+          name: 'Transactions Ledger (Default)',
+          group: 'Payments',
+          isDefault: true,
+          description: 'Razorpay settlement table with live KPIs and dual-verification badges',
+          metadata: const {'view': 'table'},
+          builder: (context) => _buildScaffold(context),
+        ),
+        Scenario(
+          name: 'Payment Diagnostic Drawer',
+          group: 'Payments',
+          description: 'Slide-over inspector showing gateway timestamps, order ID & card details',
+          metadata: const {'view': 'diagnostic_drawer'},
+          builder: (context) {
+            final samplePayment = controller.payments.isNotEmpty
+                ? controller.payments.first
+                : PaymentItem(
+                    id: '1042',
+                    providerPaymentId: 'pay_Nz82Kl091Bda',
+                    providerOrderId: 'order_Kq812Mopq19',
+                    subscriptionId: '#SUB-1042',
+                    customerName: 'Acme Studio Inc.',
+                    customerEmail: 'billing@acmestudio.com',
+                    amount: 1768.82,
+                    currency: 'INR',
+                    method: 'card',
+                    methodIcon: LucideIcons.creditCard,
+                    status: 'CAPTURED',
+                    createdAt: DateTime(2026, 11, 24, 14, 30),
+                  );
+            return _buildScaffold(context, forcePayment: samplePayment);
+          },
+        ),
+        Scenario(
+          name: 'Issue Refund Modal',
+          group: 'Payments',
+          description: 'Partial and full refund workflow dialog with Razorpay settlement reversal',
+          metadata: const {'modal': 'issue_refund'},
+          builder: (context) {
+            final sampleRefund = controller.payments.isNotEmpty
+                ? controller.payments.first
+                : PaymentItem(
+                    id: '1042',
+                    providerPaymentId: 'pay_Nz82Kl091Bda',
+                    providerOrderId: 'order_Kq812Mopq19',
+                    subscriptionId: '#SUB-1042',
+                    customerName: 'Acme Studio Inc.',
+                    customerEmail: 'billing@acmestudio.com',
+                    amount: 1768.82,
+                    currency: 'INR',
+                    method: 'card',
+                    methodIcon: LucideIcons.creditCard,
+                    status: 'CAPTURED',
+                    createdAt: DateTime(2026, 11, 24, 14, 30),
+                  );
+            return _buildScaffold(context, forceRefund: sampleRefund);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context, {
+    PaymentItem? forcePayment,
+    PaymentItem? forceRefund,
+  }) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
     final theme = Theme.of(context);
@@ -72,29 +142,45 @@ class PaymentScreen extends GetView<PaymentController> {
           ),
 
           // Slide-over Diagnostic Drawer
-          Obx(() {
-            final payment = controller.selectedPayment.value;
-            if (payment == null) return const SizedBox.shrink();
-            return _buildPaymentDetailsDrawer(context, payment);
-          }),
+          if (forcePayment != null)
+            _buildPaymentDetailsDrawer(context, forcePayment)
+          else
+            Obx(() {
+              final payment = controller.selectedPayment.value;
+              if (payment == null) return const SizedBox.shrink();
+              return _buildPaymentDetailsDrawer(context, payment);
+            }),
 
           // Issue Refund Modal Overlay
-          Obx(() {
-            final refundTarget = controller.refundingPayment.value;
-            if (refundTarget == null) return const SizedBox.shrink();
-
-            return IssueRefundModalWidget(
+          if (forceRefund != null)
+            IssueRefundModalWidget(
               payment: RefundPaymentDetails(
-                paymentId: refundTarget.providerPaymentId,
-                method: refundTarget.method,
-                amount: refundTarget.amount,
-                refundedAmount: refundTarget.refundedAmount,
-                orderId: refundTarget.providerOrderId,
+                paymentId: forceRefund.providerPaymentId,
+                method: forceRefund.method,
+                amount: forceRefund.amount,
+                refundedAmount: forceRefund.refundedAmount,
+                orderId: forceRefund.providerOrderId,
               ),
-              onClose: controller.closeRefundModal,
-              onConfirm: controller.confirmRefund,
-            );
-          }),
+              onClose: () {},
+              onConfirm: (_) {},
+            )
+          else
+            Obx(() {
+              final refundTarget = controller.refundingPayment.value;
+              if (refundTarget == null) return const SizedBox.shrink();
+
+              return IssueRefundModalWidget(
+                payment: RefundPaymentDetails(
+                  paymentId: refundTarget.providerPaymentId,
+                  method: refundTarget.method,
+                  amount: refundTarget.amount,
+                  refundedAmount: refundTarget.refundedAmount,
+                  orderId: refundTarget.providerOrderId,
+                ),
+                onClose: controller.closeRefundModal,
+                onConfirm: controller.confirmRefund,
+              );
+            }),
         ],
       ),
     );

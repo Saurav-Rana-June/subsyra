@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
@@ -27,10 +28,52 @@ class DashboardScreen extends GetView<DashboardController> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isDesktop = screenWidth > 960;
-
-    return _buildScrollableContent(context, isDesktop: isDesktop);
+    return ScenarioKit(
+      scenarios: [
+        Scenario.success(
+          name: 'Executive Overview (Default)',
+          group: 'Dashboard',
+          isDefault: true,
+          description: 'Live KPIs, subscription summary ledger, and status bar chart',
+          metadata: const {'role': 'admin', 'state': 'populated'},
+          builder: (context) {
+            final screenWidth = MediaQuery.of(context).size.width;
+            final isDesktop = screenWidth > 960;
+            return _buildScrollableContent(context, isDesktop: isDesktop);
+          },
+        ),
+        Scenario.loading(
+          name: 'Dashboard Loading Skeleton',
+          group: 'Dashboard',
+          description: 'Shimmer skeleton loaders for KPI cards, table, and charts',
+          metadata: const {'isLoading': true},
+          builder: (context) {
+            final screenWidth = MediaQuery.of(context).size.width;
+            final isDesktop = screenWidth > 960;
+            return _buildScrollableContent(
+              context,
+              isDesktop: isDesktop,
+              forceLoading: true,
+            );
+          },
+        ),
+        Scenario(
+          name: 'Customer Account Hero',
+          group: 'Dashboard',
+          description: 'Customer view showing active plan tier, next renewal date, and amount',
+          metadata: const {'role': 'customer', 'plan': 'Growth Plan'},
+          builder: (context) {
+            final screenWidth = MediaQuery.of(context).size.width;
+            final isDesktop = screenWidth > 960;
+            return _buildScrollableContent(
+              context,
+              isDesktop: isDesktop,
+              forceCustomer: true,
+            );
+          },
+        ),
+      ],
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -39,13 +82,15 @@ class DashboardScreen extends GetView<DashboardController> {
   Widget _buildScrollableContent(
     BuildContext context, {
     required bool isDesktop,
+    bool? forceLoading,
+    bool? forceCustomer,
   }) {
     final theme = Theme.of(context);
     final globalController = Get.isRegistered<GlobalController>()
         ? GlobalController.to
         : null;
 
-    final isCustomer = globalController?.isCustomer ?? false;
+    final isCustomer = forceCustomer ?? (globalController?.isCustomer ?? false);
 
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
@@ -58,14 +103,26 @@ class DashboardScreen extends GetView<DashboardController> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isCustomer) ...[
-              _buildCustomerSummaryHero(context, isDesktop: isDesktop),
+              _buildCustomerSummaryHero(
+                context,
+                isDesktop: isDesktop,
+                forceLoading: forceLoading,
+              ),
               const SizedBox(height: 24),
             ],
             _buildOverviewHeaderRow(context),
             const SizedBox(height: 24),
-            _buildKpiSection(context, isDesktop: isDesktop),
+            _buildKpiSection(
+              context,
+              isDesktop: isDesktop,
+              forceLoading: forceLoading,
+            ),
             const SizedBox(height: 24),
-            _buildLowerSection(context, isDesktop: isDesktop),
+            _buildLowerSection(
+              context,
+              isDesktop: isDesktop,
+              forceLoading: forceLoading,
+            ),
           ],
         ),
       ),
@@ -75,8 +132,13 @@ class DashboardScreen extends GetView<DashboardController> {
   Widget _buildCustomerSummaryHero(
     BuildContext context, {
     required bool isDesktop,
+    bool? forceLoading,
   }) {
     final theme = Theme.of(context);
+
+    if (forceLoading == true) {
+      return CustomCustomerHeroLoader(isDesktop: isDesktop);
+    }
 
     return Obx(() {
       if (controller.isLoading.value) {
@@ -233,7 +295,14 @@ class DashboardScreen extends GetView<DashboardController> {
   // ---------------------------------------------------------------------------
   // KPI Section Helper Methods
   // ---------------------------------------------------------------------------
-  Widget _buildKpiSection(BuildContext context, {required bool isDesktop}) {
+  Widget _buildKpiSection(
+    BuildContext context, {
+    required bool isDesktop,
+    bool? forceLoading,
+  }) {
+    if (forceLoading == true) {
+      return CustomKpiCardLoader.section(isDesktop: isDesktop);
+    }
     return Obx(() {
       if (controller.isLoading.value) {
         return CustomKpiCardLoader.section(isDesktop: isDesktop);
@@ -318,23 +387,43 @@ class DashboardScreen extends GetView<DashboardController> {
   // ---------------------------------------------------------------------------
   // Lower Row: Summary Table + Status Chart
   // ---------------------------------------------------------------------------
-  Widget _buildLowerSection(BuildContext context, {required bool isDesktop}) {
+  Widget _buildLowerSection(
+    BuildContext context, {
+    required bool isDesktop,
+    bool? forceLoading,
+  }) {
     if (isDesktop) {
-      return const Row(
+      return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(flex: 6, child: _SubscriptionSummaryCard(isDesktop: true)),
-          SizedBox(width: 16),
-          Expanded(flex: 5, child: _SubscriptionStatusChartCard()),
+          Expanded(
+            flex: 6,
+            child: _SubscriptionSummaryCard(
+              isDesktop: true,
+              forceLoading: forceLoading,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            flex: 5,
+            child: _SubscriptionStatusChartCard(
+              forceLoading: forceLoading,
+            ),
+          ),
         ],
       );
     }
 
-    return const Column(
+    return Column(
       children: [
-        _SubscriptionSummaryCard(isDesktop: false),
-        SizedBox(height: 16),
-        _SubscriptionStatusChartCard(),
+        _SubscriptionSummaryCard(
+          isDesktop: false,
+          forceLoading: forceLoading,
+        ),
+        const SizedBox(height: 16),
+        _SubscriptionStatusChartCard(
+          forceLoading: forceLoading,
+        ),
       ],
     );
   }
@@ -345,10 +434,14 @@ class DashboardScreen extends GetView<DashboardController> {
 // -----------------------------------------------------------------------------
 class _SubscriptionSummaryCard extends GetView<DashboardController> {
   final bool isDesktop;
-  const _SubscriptionSummaryCard({this.isDesktop = true});
+  final bool? forceLoading;
+  const _SubscriptionSummaryCard({this.isDesktop = true, this.forceLoading});
 
   @override
   Widget build(BuildContext context) {
+    if (forceLoading == true) {
+      return CustomSubscriptionSummaryLoader(isDesktop: isDesktop);
+    }
     return Obx(() {
       if (controller.isLoading.value) {
         return CustomSubscriptionSummaryLoader(isDesktop: isDesktop);
@@ -529,10 +622,14 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
 // Component: Subscription Status Chart Card
 // -----------------------------------------------------------------------------
 class _SubscriptionStatusChartCard extends GetView<DashboardController> {
-  const _SubscriptionStatusChartCard();
+  final bool? forceLoading;
+  const _SubscriptionStatusChartCard({this.forceLoading});
 
   @override
   Widget build(BuildContext context) {
+    if (forceLoading == true) {
+      return const CustomStatusChartLoader();
+    }
     return Obx(() {
       if (controller.isLoading.value) {
         return const CustomStatusChartLoader();

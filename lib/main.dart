@@ -8,6 +8,7 @@ import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/navigation/navigation.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
+import 'package:subsyra/testing/app_tests.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,12 +19,22 @@ void main() async {
   // Register app-wide singleton services
   Get.put(GlobalController(), permanent: true);
 
+  // Register functional test suites for ScenarioKit live in-app testing
+  registerAppFunctionalTests();
+
   runApp(const SubsyraApp());
 }
 
 /// Root Application Widget configured with responsive ScreenUtilInit and GetMaterialApp.
 class SubsyraApp extends StatelessWidget {
-  const SubsyraApp({super.key});
+  const SubsyraApp({
+    super.key,
+    this.initialRoute = Routes.splash,
+  });
+
+  /// Configurable initial route (defaults to [Routes.splash] in production;
+  /// can be set to [Routes.login] for widget tests).
+  final String initialRoute;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +54,7 @@ class SubsyraApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
 
             // Navigation & Routing
-            initialRoute: Routes.splash,
+            initialRoute: initialRoute,
             getPages: Nav.routes,
 
             // Theme Configuration

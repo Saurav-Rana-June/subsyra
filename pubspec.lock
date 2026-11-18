@@ -616,6 +616,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.7"
+  scenario_kit_flutter:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: main
+      resolved-ref: "95362c04bff1d96c6a289518285c5e22c162bae6"
+      url: "https://github.com/Saurav-Rana-June/scenario_kit_flutter.git"
+    source: git
+    version: "0.2.1"
   shelf:
     dependency: transitive
     description:

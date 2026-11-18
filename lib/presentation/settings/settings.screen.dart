@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/settings/controllers/settings.controller.dart';
 import 'package:subsyra/presentation/settings/views/billing_tab.view.dart';
@@ -21,6 +22,60 @@ class SettingsScreen extends GetView<SettingsController> {
 
   @override
   Widget build(BuildContext context) {
+    return ScenarioKit(
+      scenarios: [
+        Scenario.success(
+          name: 'Organization Profile (Default)',
+          group: 'Settings',
+          isDefault: true,
+          description: 'Company information, branding colors, and contact address tab',
+          metadata: const {'tab': 'organization'},
+          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.org),
+        ),
+        Scenario(
+          name: 'Gateways & Razorpay Setup',
+          group: 'Settings',
+          description: 'Payment gateway API credentials, test mode toggle, and webhook configuration',
+          metadata: const {'tab': 'gateways'},
+          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.gateways),
+        ),
+        Scenario(
+          name: 'Billing & Invoicing Rules',
+          group: 'Settings',
+          description: 'Billing cycle intervals, dunning grace period, and invoice numbering',
+          metadata: const {'tab': 'billing'},
+          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.billing),
+        ),
+        Scenario(
+          name: 'Security & 2FA Rules',
+          group: 'Settings',
+          description: 'Two-factor enforcement, session timeouts, and password complexity',
+          metadata: const {'tab': 'security'},
+          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.security),
+        ),
+        Scenario(
+          name: 'Team & RBAC Matrix',
+          group: 'Settings',
+          description: 'Operator directory and granular role-based access entitlements',
+          metadata: const {'tab': 'team'},
+          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.team),
+        ),
+        Scenario(
+          name: 'Invite Member Modal',
+          group: 'Settings',
+          description: 'Modal dialog to invite new platform administrators with role selector',
+          metadata: const {'modal': 'invite_member'},
+          builder: (context) => _buildScaffold(context, forceInviteModal: true),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context, {
+    SettingsTab? forceTab,
+    bool forceInviteModal = false,
+  }) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
     final theme = Theme.of(context);
@@ -50,9 +105,17 @@ class SettingsScreen extends GetView<SettingsController> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildTabsNavigation(context, isHorizontal: true),
+                          _buildTabsNavigation(
+                            context,
+                            isHorizontal: true,
+                            forceTab: forceTab,
+                          ),
                           const SizedBox(height: 20),
-                          _buildActiveTabContent(context, isDesktop: isDesktop),
+                          _buildActiveTabContent(
+                            context,
+                            isDesktop: isDesktop,
+                            forceTab: forceTab,
+                          ),
                         ],
                       );
                     }
@@ -65,6 +128,7 @@ class SettingsScreen extends GetView<SettingsController> {
                           child: _buildTabsNavigation(
                             context,
                             isHorizontal: false,
+                            forceTab: forceTab,
                           ),
                         ),
                         const SizedBox(width: 24),
@@ -72,6 +136,7 @@ class SettingsScreen extends GetView<SettingsController> {
                           child: _buildActiveTabContent(
                             context,
                             isDesktop: isDesktop,
+                            forceTab: forceTab,
                           ),
                         ),
                       ],
@@ -90,18 +155,21 @@ class SettingsScreen extends GetView<SettingsController> {
           }),
 
           // Modals
-          Obx(() {
-            if (controller.isInviteModalOpen.value) {
-              return _buildInviteMemberModal(context);
-            }
-            if (controller.isCreateKeyModalOpen.value) {
-              return _buildCreateApiKeyModal(context);
-            }
-            if (controller.dangerModalAction.value != null) {
-              return _buildDangerConfirmationModal(context);
-            }
-            return const SizedBox.shrink();
-          }),
+          if (forceInviteModal)
+            _buildInviteMemberModal(context)
+          else
+            Obx(() {
+              if (controller.isInviteModalOpen.value) {
+                return _buildInviteMemberModal(context);
+              }
+              if (controller.isCreateKeyModalOpen.value) {
+                return _buildCreateApiKeyModal(context);
+              }
+              if (controller.dangerModalAction.value != null) {
+                return _buildDangerConfirmationModal(context);
+              }
+              return const SizedBox.shrink();
+            }),
         ],
       ),
     );
@@ -177,7 +245,139 @@ class SettingsScreen extends GetView<SettingsController> {
   Widget _buildTabsNavigation(
     BuildContext context, {
     required bool isHorizontal,
+    SettingsTab? forceTab,
   }) {
+    if (forceTab != null) {
+      final current = forceTab;
+
+      if (isHorizontal) {
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: SettingsTab.values.map((tab) {
+              final isSelected = current == tab;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InkWell(
+                  onTap: () => controller.onTab(tab),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.primaryDark
+                          : AppColors.lightInputBackground,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          tab.icon,
+                          size: 16,
+                          color: isSelected
+                              ? AppColors.lightSurface
+                              : AppColors.textPrimaryLight,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          tab.title,
+                          style: AppTypography.r13.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: isSelected
+                                ? AppColors.lightSurface
+                                : AppColors.textPrimaryLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        );
+      }
+
+      return Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppColors.lightSurface,
+          border: Border.all(color: AppColors.lightBorder),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: SettingsTab.values.map((tab) {
+            final isSelected = current == tab;
+            return InkWell(
+              onTap: () => controller.onTab(tab),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppColors.primaryDark
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(
+                        tab.icon,
+                        size: 16,
+                        color: isSelected
+                            ? AppColors.lightSurface
+                            : AppColors.textPrimaryLight,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tab.title,
+                            style: AppTypography.r13.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: isSelected
+                                  ? AppColors.lightSurface
+                                  : AppColors.textPrimaryLight,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            tab.subtitle,
+                            style: AppTypography.r12.copyWith(
+                              color: isSelected
+                                  ? AppColors.lightSurface.withValues(
+                                      alpha: 0.8,
+                                    )
+                                  : AppColors.textSecondaryLight,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      );
+    }
+
     return Obx(() {
       final current = controller.activeTab.value;
 
@@ -317,7 +517,29 @@ class SettingsScreen extends GetView<SettingsController> {
   Widget _buildActiveTabContent(
     BuildContext context, {
     required bool isDesktop,
+    SettingsTab? forceTab,
   }) {
+    if (forceTab != null) {
+      switch (forceTab) {
+        case SettingsTab.org:
+          return OrganizationTabView(isDesktop: isDesktop);
+        case SettingsTab.billing:
+          return BillingTabView(isDesktop: isDesktop);
+        case SettingsTab.gateways:
+          return GatewaysTabView(isDesktop: isDesktop);
+        case SettingsTab.tax:
+          return TaxTabView(isDesktop: isDesktop);
+        case SettingsTab.notif:
+          return NotificationsTabView(isDesktop: isDesktop);
+        case SettingsTab.team:
+          return TeamTabView(isDesktop: isDesktop);
+        case SettingsTab.dev:
+          return DevelopersTabView(isDesktop: isDesktop);
+        case SettingsTab.security:
+          return SecurityTabView(isDesktop: isDesktop);
+      }
+    }
+
     return Obx(() {
       final tab = controller.activeTab.value;
       switch (tab) {
