@@ -4,12 +4,16 @@ import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 void registerAppFunctionalTests() {
   final registry = ScenarioTestRegistry.instance;
 
-  // Idempotency check: avoid duplicate registration across hot reloads or test setups
-  if (registry.findSuite('Login Screen') != null) {
-    return;
+  if (registry.findSuite('Login Screen') == null) {
+    _registerLoginTests(registry);
   }
 
-  // 1. Register test suite for the Login Screen
+  if (registry.findSuite('Dashboard Screen') == null) {
+    _registerDashboardTests(registry);
+  }
+}
+
+void _registerLoginTests(ScenarioTestRegistry registry) {
   registry.registerSuite(
     ScenarioTestSuite(
       screenName: 'Login Screen',
@@ -140,6 +144,179 @@ void registerAppFunctionalTests() {
               finder: StepFinder.byKeyString('password_input'),
               expectedText: 'SubsyraSecure2026!',
             ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+void _registerDashboardTests(ScenarioTestRegistry registry) {
+  registry.registerSuite(
+    ScenarioTestSuite(
+      screenName: 'Dashboard Screen',
+      tests: [
+        // Test Case 1: Overview Header & KPI Metrics Smoke Check
+        ScenarioTest(
+          name: 'Verify Overview Header & KPI Metrics',
+          group: 'Smoke',
+          description:
+              'Asserts Overview title, period filter, and all 4 KPI metric cards are displayed',
+          screenshotPolicy: const ScreenshotPolicy(
+            captureOnSuccess: true,
+            captureOnFailure: true,
+          ),
+          steps: [
+            SelectScenarioStep(scenarioId: 'executive_overview'),
+            AssertExistsStep(finder: StepFinder.byKeyString('overview_title')),
+            AssertExistsStep(finder: StepFinder.byKeyString('period_filter_button')),
+            AssertExistsStep(finder: StepFinder.byText('Last 30 Days')),
+            AssertExistsStep(
+              finder: StepFinder.byText('Monthly Recurring Revenue'),
+            ),
+            AssertExistsStep(
+              finder: StepFinder.byText('Active Subscriptions'),
+            ),
+            AssertExistsStep(finder: StepFinder.byText('Churn Rate')),
+            AssertExistsStep(finder: StepFinder.byText('Overdue Invoices')),
+            AssertExistsStep(finder: StepFinder.byText('₹ 50,000')),
+            AssertExistsStep(finder: StepFinder.byText('1,240')),
+          ],
+        ),
+
+        // Test Case 2: Subscription Summary Ledger Check
+        ScenarioTest(
+          name: 'Verify Subscription Summary Ledger',
+          group: 'Smoke',
+          description:
+              'Asserts subscription table card, columns, plan filter, and customer entries exist',
+          screenshotPolicy: const ScreenshotPolicy(
+            captureOnSuccess: true,
+            captureOnFailure: true,
+          ),
+          steps: [
+            SelectScenarioStep(scenarioId: 'executive_overview'),
+            AssertExistsStep(
+              finder: StepFinder.byKeyString('subscription_summary_card'),
+            ),
+            AssertExistsStep(finder: StepFinder.byText('Subscription summary')),
+            AssertExistsStep(finder: StepFinder.byKeyString('plan_filter_button')),
+            AssertExistsStep(finder: StepFinder.byText('Customer')),
+            AssertExistsStep(finder: StepFinder.byText('Renewal Date')),
+            AssertExistsStep(finder: StepFinder.byText('Status')),
+            AssertExistsStep(finder: StepFinder.byText('Northwind Labs')),
+            AssertExistsStep(finder: StepFinder.byText('Acme Studio')),
+            AssertExistsStep(finder: StepFinder.byText('Brightloop Co.')),
+          ],
+        ),
+
+        // Test Case 3: Subscription Status Distribution Chart Check
+        ScenarioTest(
+          name: 'Verify Subscription Status Distribution',
+          group: 'Analytics',
+          description:
+              'Asserts status chart card, dropdown filter, and distribution bars render properly',
+          screenshotPolicy: const ScreenshotPolicy(
+            captureOnSuccess: true,
+            captureOnFailure: true,
+          ),
+          steps: [
+            SelectScenarioStep(scenarioId: 'executive_overview'),
+            AssertExistsStep(
+              finder: StepFinder.byKeyString('subscription_status_chart_card'),
+            ),
+            AssertExistsStep(finder: StepFinder.byText('Subscription Status')),
+            AssertExistsStep(
+              finder: StepFinder.byKeyString('status_filter_button'),
+            ),
+            AssertExistsStep(finder: StepFinder.byText('Active')),
+            AssertExistsStep(finder: StepFinder.byText('72%')),
+            AssertExistsStep(finder: StepFinder.byText('Trialing')),
+            AssertExistsStep(finder: StepFinder.byText('Past Due')),
+            AssertExistsStep(finder: StepFinder.byText('Cancelled')),
+          ],
+        ),
+
+        // Test Case 4: Period Filter Dropdown Interaction
+        ScenarioTest(
+          name: 'Verify Period Filter Selection',
+          group: 'Interaction',
+          description:
+              'Interacts with period dropdown filter and selects a new timeframe',
+          screenshotPolicy: const ScreenshotPolicy(
+            captureOnSuccess: true,
+            captureOnFailure: true,
+          ),
+          steps: [
+            SelectScenarioStep(scenarioId: 'executive_overview'),
+            AssertExistsStep(
+              finder: StepFinder.byKeyString('period_filter_button'),
+            ),
+            TapStep(finder: StepFinder.byKeyString('period_filter_button')),
+            WaitForWidgetStep(
+              finder: StepFinder.byText('Last 7 Days'),
+              waitTimeout: const Duration(seconds: 2),
+            ),
+            AssertExistsStep(finder: StepFinder.byText('Last 7 Days')),
+            TapStep(finder: StepFinder.byText('Last 7 Days')),
+            WaitForWidgetStep(
+              finder: StepFinder.byText('Last 7 Days'),
+              waitTimeout: const Duration(seconds: 2),
+            ),
+            AssertExistsStep(finder: StepFinder.byText('Last 7 Days')),
+          ],
+        ),
+
+        // Test Case 5: Customer Account Hero View
+        ScenarioTest(
+          name: 'Customer Account Hero & Quick Actions',
+          group: 'Customer',
+          description:
+              'Switches to Customer view and verifies active plan tier, billing info, and action buttons',
+          screenshotPolicy: const ScreenshotPolicy(
+            captureBeforeTest: true,
+            captureOnSuccess: true,
+            captureOnFailure: true,
+          ),
+          steps: [
+            SelectScenarioStep(scenarioId: 'customer_account_hero'),
+            AssertExistsStep(
+              finder: StepFinder.byKeyString('customer_hero_card'),
+            ),
+            AssertExistsStep(finder: StepFinder.byText('Growth Plan')),
+            AssertExistsStep(finder: StepFinder.byText('ACTIVE')),
+            AssertExistsStep(
+              finder: StepFinder.byKeyString('customer_view_invoices_btn'),
+            ),
+            AssertExistsStep(
+              finder: StepFinder.byKeyString('customer_manage_plan_btn'),
+            ),
+            AssertExistsStep(finder: StepFinder.byText('View Invoices')),
+            AssertExistsStep(finder: StepFinder.byText('Manage Plan')),
+          ],
+        ),
+
+        // Test Case 6: Server Error Resilience & Retry Action
+        ScenarioTest(
+          name: 'Server Error Resilience',
+          group: 'Errors',
+          description:
+              'Switches to Error state and verifies error message banner and retry action appear',
+          screenshotPolicy: const ScreenshotPolicy(
+            captureOnSuccess: true,
+            captureOnFailure: true,
+          ),
+          steps: [
+            SelectScenarioStep(scenarioId: 'server_error_500'),
+            AssertExistsStep(
+              finder: StepFinder.byKeyString('dashboard_error_banner'),
+            ),
+            AssertExistsStep(
+              finder: StepFinder.byText(
+                'Unable to load dashboard analytics. Please check your connection and retry.',
+              ),
+            ),
+            AssertExistsStep(finder: StepFinder.byText('Retry')),
           ],
         ),
       ],

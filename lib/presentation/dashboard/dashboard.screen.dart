@@ -28,51 +28,128 @@ class DashboardScreen extends GetView<DashboardController> {
 
   @override
   Widget build(BuildContext context) {
-    return ScenarioKit(
-      scenarios: [
-        Scenario.success(
-          name: 'Executive Overview (Default)',
-          group: 'Dashboard',
-          isDefault: true,
-          description: 'Live KPIs, subscription summary ledger, and status bar chart',
-          metadata: const {'role': 'admin', 'state': 'populated'},
-          builder: (context) {
-            final screenWidth = MediaQuery.of(context).size.width;
-            final isDesktop = screenWidth > 960;
-            return _buildScrollableContent(context, isDesktop: isDesktop);
-          },
-        ),
-        Scenario.loading(
-          name: 'Dashboard Loading Skeleton',
-          group: 'Dashboard',
-          description: 'Shimmer skeleton loaders for KPI cards, table, and charts',
-          metadata: const {'isLoading': true},
-          builder: (context) {
-            final screenWidth = MediaQuery.of(context).size.width;
-            final isDesktop = screenWidth > 960;
-            return _buildScrollableContent(
-              context,
-              isDesktop: isDesktop,
-              forceLoading: true,
-            );
-          },
-        ),
-        Scenario(
-          name: 'Customer Account Hero',
-          group: 'Dashboard',
-          description: 'Customer view showing active plan tier, next renewal date, and amount',
-          metadata: const {'role': 'customer', 'plan': 'Growth Plan'},
-          builder: (context) {
-            final screenWidth = MediaQuery.of(context).size.width;
-            final isDesktop = screenWidth > 960;
-            return _buildScrollableContent(
-              context,
-              isDesktop: isDesktop,
-              forceCustomer: true,
-            );
-          },
-        ),
-      ],
+    return ScenarioRepaintBoundary(
+      child: ScenarioKit(
+        scenarios: [
+          // 1. Executive Overview (Default Populated)
+          Scenario.success(
+            name: 'Executive Overview',
+            group: 'Dashboard',
+            isDefault: true,
+            description:
+                'Live KPIs, subscription summary ledger, and status distribution chart',
+            metadata: const {'role': 'admin', 'state': 'populated'},
+            builder: (context) {
+              final screenWidth = MediaQuery.of(context).size.width;
+              final isDesktop = screenWidth > 960;
+              return _buildScrollableContent(
+                context,
+                isDesktop: isDesktop,
+                overrideKpis: DashboardController.kpiMetrics,
+                overrideRows: DashboardController.subscriptionRows,
+                overrideBars: DashboardController.statusBars,
+              );
+            },
+          ),
+
+          // 2. Dashboard Loading Skeleton
+          Scenario.loading(
+            name: 'Loading Skeleton',
+            group: 'Dashboard',
+            description:
+                'Shimmer skeleton loaders for KPI cards, table, and charts',
+            metadata: const {'isLoading': true},
+            builder: (context) {
+              final screenWidth = MediaQuery.of(context).size.width;
+              final isDesktop = screenWidth > 960;
+              return _buildScrollableContent(
+                context,
+                isDesktop: isDesktop,
+                forceLoading: true,
+              );
+            },
+          ),
+
+          // 3. Customer Account Hero View
+          Scenario(
+            name: 'Customer Account Hero',
+            group: 'Customer',
+            description:
+                'Customer view showing active plan tier, next renewal date, and amount',
+            metadata: const {'role': 'customer', 'plan': 'Growth Plan'},
+            builder: (context) {
+              final screenWidth = MediaQuery.of(context).size.width;
+              final isDesktop = screenWidth > 960;
+              return _buildScrollableContent(
+                context,
+                isDesktop: isDesktop,
+                forceCustomer: true,
+                forcePlanName: 'Growth Plan',
+                overrideKpis: DashboardController.kpiMetrics,
+                overrideRows: DashboardController.subscriptionRows,
+                overrideBars: DashboardController.statusBars,
+              );
+            },
+          ),
+
+          // 4. Empty State (Zero Activity)
+          Scenario.empty(
+            name: 'Empty Dashboard',
+            group: 'Dashboard',
+            description:
+                'Clean slate state for new organizations with zero subscriptions and activity',
+            metadata: const {'state': 'empty', 'subscriptions_count': 0},
+            builder: (context) {
+              final screenWidth = MediaQuery.of(context).size.width;
+              final isDesktop = screenWidth > 960;
+              return _buildScrollableContent(
+                context,
+                isDesktop: isDesktop,
+                forceEmpty: true,
+              );
+            },
+          ),
+
+          // 5. Server Error State
+          Scenario.error(
+            name: 'Server Error 500',
+            group: 'Errors',
+            description:
+                'Simulated backend communication failure displaying retry banner',
+            metadata: const {'status_code': 500, 'error': 'Network timeout'},
+            builder: (context) {
+              final screenWidth = MediaQuery.of(context).size.width;
+              final isDesktop = screenWidth > 960;
+              return _buildScrollableContent(
+                context,
+                isDesktop: isDesktop,
+                forceErrorMessage:
+                    'Unable to load dashboard analytics. Please check your connection and retry.',
+              );
+            },
+          ),
+
+          // 6. High Churn Alert State
+          Scenario(
+            name: 'High Churn Alert',
+            group: 'Analytics',
+            description:
+                'Elevated churn rate warning state with past-due and cancelled subscription distribution',
+            metadata: const {'churn_rate': '6.8%', 'alert': 'critical'},
+            builder: (context) {
+              final screenWidth = MediaQuery.of(context).size.width;
+              final isDesktop = screenWidth > 960;
+              return _buildScrollableContent(
+                context,
+                isDesktop: isDesktop,
+                overrideKpis: DashboardController.highChurnKpis,
+                overrideRows: DashboardController.subscriptionRows,
+                overrideBars: DashboardController.statusBars,
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -84,6 +161,12 @@ class DashboardScreen extends GetView<DashboardController> {
     required bool isDesktop,
     bool? forceLoading,
     bool? forceCustomer,
+    bool? forceEmpty,
+    String? forceErrorMessage,
+    String? forcePlanName,
+    List<KpiMetricItem>? overrideKpis,
+    List<SubscriptionRow>? overrideRows,
+    List<StatusBarItem>? overrideBars,
   }) {
     final theme = Theme.of(context);
     final globalController = Get.isRegistered<GlobalController>()
@@ -102,11 +185,16 @@ class DashboardScreen extends GetView<DashboardController> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (forceErrorMessage != null) ...[
+              _buildErrorBanner(context, forceErrorMessage),
+              const SizedBox(height: 20),
+            ],
             if (isCustomer) ...[
               _buildCustomerSummaryHero(
                 context,
                 isDesktop: isDesktop,
                 forceLoading: forceLoading,
+                forcePlanName: forcePlanName,
               ),
               const SizedBox(height: 24),
             ],
@@ -116,15 +204,58 @@ class DashboardScreen extends GetView<DashboardController> {
               context,
               isDesktop: isDesktop,
               forceLoading: forceLoading,
+              forceEmpty: forceEmpty,
+              overrideKpis: overrideKpis,
             ),
             const SizedBox(height: 24),
             _buildLowerSection(
               context,
               isDesktop: isDesktop,
               forceLoading: forceLoading,
+              forceEmpty: forceEmpty,
+              overrideRows: overrideRows,
+              overrideBars: overrideBars,
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner(BuildContext context, String message) {
+    return Container(
+      key: const ValueKey('dashboard_error_banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.dangerContainer,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.dangerBorder),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            LucideIcons.alertTriangle,
+            color: AppColors.dangerText,
+            size: 20,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTypography.r14.copyWith(
+                color: AppColors.dangerText,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          CustomTextButton(
+            text: 'Retry',
+            foregroundColor: AppColors.dangerText,
+            fontWeight: FontWeight.w600,
+            onPressed: () => controller.fetchDashboardData(),
+          ),
+        ],
       ),
     );
   }
@@ -133,6 +264,7 @@ class DashboardScreen extends GetView<DashboardController> {
     BuildContext context, {
     required bool isDesktop,
     bool? forceLoading,
+    String? forcePlanName,
   }) {
     final theme = Theme.of(context);
 
@@ -145,14 +277,20 @@ class DashboardScreen extends GetView<DashboardController> {
         return CustomCustomerHeroLoader(isDesktop: isDesktop);
       }
       final hero = controller.customerHero;
-      final planName = hero?.planName.isNotEmpty == true ? hero!.planName : 'Growth Plan';
-      final statusLabel = hero?.status.isNotEmpty == true ? hero!.status : 'ACTIVE';
+      final planName =
+          forcePlanName ??
+          (hero?.planName.isNotEmpty == true ? hero!.planName : 'Growth Plan');
+      final statusLabel = hero?.status.isNotEmpty == true
+          ? hero!.status
+          : 'ACTIVE';
       final statusBg = hero?.statusBg ?? AppColors.successContainer;
       final statusFg = hero?.statusFg ?? AppColors.successText;
-      final billingSubtitle = hero?.billingSubtitle ??
+      final billingSubtitle =
+          hero?.billingSubtitle ??
           'Next billing · 24.11.2026 · ₹1,768.82 (via Razorpay)';
 
       return CustomPrimaryCard(
+        key: const ValueKey('customer_hero_card'),
         width: double.infinity,
         padding: EdgeInsets.all(isDesktop ? 24 : 16),
         child: SizedBox(
@@ -224,16 +362,20 @@ class DashboardScreen extends GetView<DashboardController> {
                 runSpacing: 12,
                 children: [
                   CustomOutlinedButton(
+                    key: const ValueKey('customer_view_invoices_btn'),
                     text: 'View Invoices',
                     iconData: LucideIcons.fileText,
                     height: 42,
                     onPressed: () {
                       if (Get.isRegistered<LandingController>()) {
-                        Get.find<LandingController>().onNavigate(Routes.invoices);
+                        Get.find<LandingController>().onNavigate(
+                          Routes.invoices,
+                        );
                       }
                     },
                   ),
                   CustomPrimaryButton(
+                    key: const ValueKey('customer_manage_plan_btn'),
                     text: 'Manage Plan',
                     iconData: LucideIcons.arrowUpRight,
                     backgroundColor: AppColors.primaryDark,
@@ -267,6 +409,7 @@ class DashboardScreen extends GetView<DashboardController> {
         Expanded(
           child: Text(
             'Overview',
+            key: const ValueKey('overview_title'),
             style: AppTypography.h2.copyWith(
               fontSize: AppScale.font(22),
               fontWeight: FontWeight.w500,
@@ -283,6 +426,7 @@ class DashboardScreen extends GetView<DashboardController> {
   Widget _buildPeriodFilterButton(BuildContext context) {
     return Obx(
       () => CustomFilterButton<String>(
+        key: const ValueKey('period_filter_button'),
         value: controller.selectedPeriod.value,
         items: controller.dynamicPeriodOptions,
         onSelected: controller.onPeriodFilterChanged,
@@ -299,6 +443,8 @@ class DashboardScreen extends GetView<DashboardController> {
     BuildContext context, {
     required bool isDesktop,
     bool? forceLoading,
+    bool? forceEmpty,
+    List<KpiMetricItem>? overrideKpis,
   }) {
     if (forceLoading == true) {
       return CustomKpiCardLoader.section(isDesktop: isDesktop);
@@ -307,10 +453,13 @@ class DashboardScreen extends GetView<DashboardController> {
       if (controller.isLoading.value) {
         return CustomKpiCardLoader.section(isDesktop: isDesktop);
       }
-      final metrics = controller.currentKpis;
-      final kpiCards = metrics
-          .map((item) => _buildKpiCard(context, item))
-          .toList();
+      final metrics = forceEmpty == true
+          ? DashboardController.emptyKpis
+          : (overrideKpis ?? controller.currentKpis);
+      final kpiCards = [
+        for (int i = 0; i < metrics.length; i++)
+          _buildKpiCard(context, metrics[i], i),
+      ];
 
       if (kpiCards.isEmpty) {
         return const SizedBox.shrink();
@@ -371,9 +520,10 @@ class DashboardScreen extends GetView<DashboardController> {
     });
   }
 
-  Widget _buildKpiCard(BuildContext context, KpiMetricItem item) {
+  Widget _buildKpiCard(BuildContext context, KpiMetricItem item, int index) {
     final theme = Theme.of(context);
     return CustomKpiCard(
+      key: ValueKey('kpi_card_$index'),
       icon: Icon(item.icon, size: 18, color: theme.colorScheme.onSurface),
       badgeText: item.badgeText,
       badgeBackgroundColor: item.badgeBg,
@@ -391,6 +541,9 @@ class DashboardScreen extends GetView<DashboardController> {
     BuildContext context, {
     required bool isDesktop,
     bool? forceLoading,
+    bool? forceEmpty,
+    List<SubscriptionRow>? overrideRows,
+    List<StatusBarItem>? overrideBars,
   }) {
     if (isDesktop) {
       return Row(
@@ -401,6 +554,8 @@ class DashboardScreen extends GetView<DashboardController> {
             child: _SubscriptionSummaryCard(
               isDesktop: true,
               forceLoading: forceLoading,
+              forceEmpty: forceEmpty,
+              overrideRows: overrideRows,
             ),
           ),
           const SizedBox(width: 16),
@@ -408,6 +563,8 @@ class DashboardScreen extends GetView<DashboardController> {
             flex: 5,
             child: _SubscriptionStatusChartCard(
               forceLoading: forceLoading,
+              forceEmpty: forceEmpty,
+              overrideBars: overrideBars,
             ),
           ),
         ],
@@ -419,10 +576,14 @@ class DashboardScreen extends GetView<DashboardController> {
         _SubscriptionSummaryCard(
           isDesktop: false,
           forceLoading: forceLoading,
+          forceEmpty: forceEmpty,
+          overrideRows: overrideRows,
         ),
         const SizedBox(height: 16),
         _SubscriptionStatusChartCard(
           forceLoading: forceLoading,
+          forceEmpty: forceEmpty,
+          overrideBars: overrideBars,
         ),
       ],
     );
@@ -435,7 +596,15 @@ class DashboardScreen extends GetView<DashboardController> {
 class _SubscriptionSummaryCard extends GetView<DashboardController> {
   final bool isDesktop;
   final bool? forceLoading;
-  const _SubscriptionSummaryCard({this.isDesktop = true, this.forceLoading});
+  final bool? forceEmpty;
+  final List<SubscriptionRow>? overrideRows;
+
+  const _SubscriptionSummaryCard({
+    this.isDesktop = true,
+    this.forceLoading,
+    this.forceEmpty,
+    this.overrideRows,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -447,13 +616,16 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
         return CustomSubscriptionSummaryLoader(isDesktop: isDesktop);
       }
       return CustomPrimaryCard(
+        key: const ValueKey('subscription_summary_card'),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(context),
             const SizedBox(height: 12),
-            if (isDesktop)
+            if (forceEmpty == true)
+              _buildEmptyPlaceholder(context)
+            else if (isDesktop)
               _buildTableContent(context)
             else
               SingleChildScrollView(
@@ -464,6 +636,31 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
         ),
       );
     });
+  }
+
+  Widget _buildEmptyPlaceholder(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 36),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              LucideIcons.inbox,
+              size: 36,
+              color: AppColors.textMutedLight,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'No subscriptions recorded yet',
+              style: AppTypography.r13.copyWith(
+                color: AppColors.textSecondaryLight,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -489,6 +686,7 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
   Widget _buildPlanDropdown(BuildContext context) {
     return Obx(
       () => CustomFilterButton<String>(
+        key: const ValueKey('plan_filter_button'),
         value: controller.selectedPlanFilter.value,
         items: controller.dynamicPlanOptions,
         onSelected: controller.onPlanFilterChanged,
@@ -548,18 +746,25 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
   }
 
   Widget _buildTableRows(BuildContext context) {
+    if (overrideRows != null) {
+      return _buildRowList(context, overrideRows!);
+    }
     return Obx(() {
       final rows = controller.currentSubscriptionRows;
-      return ListView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: rows.length,
-        itemBuilder: (context, index) {
-          final row = rows[index];
-          return _buildTableRowItem(context, row);
-        },
-      );
+      return _buildRowList(context, rows);
     });
+  }
+
+  Widget _buildRowList(BuildContext context, List<SubscriptionRow> rows) {
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: rows.length,
+      itemBuilder: (context, index) {
+        final row = rows[index];
+        return _buildTableRowItem(context, row);
+      },
+    );
   }
 
   Widget _buildTableRowItem(BuildContext context, SubscriptionRow row) {
@@ -623,7 +828,14 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
 // -----------------------------------------------------------------------------
 class _SubscriptionStatusChartCard extends GetView<DashboardController> {
   final bool? forceLoading;
-  const _SubscriptionStatusChartCard({this.forceLoading});
+  final bool? forceEmpty;
+  final List<StatusBarItem>? overrideBars;
+
+  const _SubscriptionStatusChartCard({
+    this.forceLoading,
+    this.forceEmpty,
+    this.overrideBars,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -635,16 +847,45 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
         return const CustomStatusChartLoader();
       }
       return CustomPrimaryCard(
+        key: const ValueKey('subscription_status_chart_card'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(context),
             const SizedBox(height: 16),
-            _buildChartBody(context),
+            if (forceEmpty == true)
+              _buildEmptyChartPlaceholder(context)
+            else
+              _buildChartBody(context),
           ],
         ),
       );
     });
+  }
+
+  Widget _buildEmptyChartPlaceholder(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              LucideIcons.barChart2,
+              size: 36,
+              color: AppColors.textMutedLight,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'No distribution data available',
+              style: AppTypography.r13.copyWith(
+                color: AppColors.textSecondaryLight,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -670,6 +911,7 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
   Widget _buildStatusDropdown(BuildContext context) {
     return Obx(
       () => CustomFilterButton<String>(
+        key: const ValueKey('status_filter_button'),
         value: controller.selectedStatusFilter.value,
         items: controller.dynamicStatusOptions,
         onSelected: controller.onStatusFilterChanged,
@@ -678,20 +920,27 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
   }
 
   Widget _buildChartBody(BuildContext context) {
+    if (overrideBars != null) {
+      return _buildBarChart(context, overrideBars!);
+    }
     return Obx(() {
       final bars = controller.currentStatusBars;
-      return CustomBarChart(
-        items: bars
-            .map(
-              (bar) => CustomBarChartItem(
-                heightFactor: bar.heightFactor,
-                label: bar.label,
-                valueLabel: bar.percentage,
-              ),
-            )
-            .toList(),
-        yAxisLabels: controller.dynamicChartYAxisLabels,
-      );
+      return _buildBarChart(context, bars);
     });
+  }
+
+  Widget _buildBarChart(BuildContext context, List<StatusBarItem> bars) {
+    return CustomBarChart(
+      items: bars
+          .map(
+            (bar) => CustomBarChartItem(
+              heightFactor: bar.heightFactor,
+              label: bar.label,
+              valueLabel: bar.percentage,
+            ),
+          )
+          .toList(),
+      yAxisLabels: controller.dynamicChartYAxisLabels,
+    );
   }
 }
