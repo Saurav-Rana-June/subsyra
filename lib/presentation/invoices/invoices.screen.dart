@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
+import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
@@ -24,7 +25,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
 
   @override
   Widget build(BuildContext context) {
-    return ScenarioKit(
+    return SubsyraScenarioKit(
       scenarios: [
         Scenario.success(
           name: 'Invoices Ledger (Default)',

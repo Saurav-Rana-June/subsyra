@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
+import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/data/enums/spacing.enum.dart';
 import 'package:subsyra/data/extensions/spacing.extension.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
@@ -25,7 +26,7 @@ class LoginScreen extends GetView<LoginController> {
 
   @override
   Widget build(BuildContext context) {
-    return ScenarioKit(
+    return SubsyraScenarioKit(
       screenName: 'Login Screen',
       onNavigateToScreen: (screenName) {
         if (screenName == 'Dashboard Screen') {

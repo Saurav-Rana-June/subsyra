@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
+import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/settings/controllers/settings.controller.dart';
 import 'package:subsyra/presentation/settings/views/billing_tab.view.dart';
@@ -22,7 +23,7 @@ class SettingsScreen extends GetView<SettingsController> {
 
   @override
   Widget build(BuildContext context) {
-    return ScenarioKit(
+    return SubsyraScenarioKit(
       scenarios: [
         Scenario.success(
           name: 'Organization Profile (Default)',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
+import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
 import 'package:subsyra/presentation/subscriptions/views/add_subscription.view.dart';
@@ -27,7 +28,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
 
-    return ScenarioKit(
+    return SubsyraScenarioKit(
       scenarios: [
         Scenario.success(
           name: 'Subscriptions Ledger (Default)',

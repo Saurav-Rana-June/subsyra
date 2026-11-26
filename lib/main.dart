@@ -19,8 +19,9 @@ void main() async {
   // Register app-wide singleton services
   Get.put(GlobalController(), permanent: true);
 
-  // Register functional test suites for ScenarioKit live in-app testing
-  registerAppFunctionalTests();
+  if (AppConfig.scenarioKitEnabled) {
+    registerAppFunctionalTests();
+  }
 
   runApp(const SubsyraApp());
 }

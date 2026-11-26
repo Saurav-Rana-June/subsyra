@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
+import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/analytics/controllers/analytics.controller.dart';
 import 'package:subsyra/presentation/analytics/widgets/analytics_event_details_drawer.widget.dart';
@@ -25,7 +26,7 @@ class AnalyticsScreen extends GetView<AnalyticsController> {
 
   @override
   Widget build(BuildContext context) {
-    return ScenarioKit(
+    return SubsyraScenarioKit(
       scenarios: [
         Scenario.success(
           name: 'SaaS Intelligence (Default)',
