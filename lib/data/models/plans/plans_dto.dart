@@ -478,6 +478,94 @@ class SubscriptionActivityDto {
   }
 }
 
+/// FAQ row returned from GET /api/plans/faqs.
+class PlanFaqDto {
+  const PlanFaqDto({
+    required this.id,
+    required this.sortOrder,
+    required this.question,
+    required this.answer,
+    this.isActive = true,
+  });
+
+  final int id;
+  final int sortOrder;
+  final String question;
+  final String answer;
+  final bool isActive;
+
+  factory PlanFaqDto.fromJson(Map<String, dynamic> json) {
+    return PlanFaqDto(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+      question: json['question'] as String? ?? '',
+      answer: json['answer'] as String? ?? '',
+      isActive: json['is_active'] as bool? ?? true,
+    );
+  }
+}
+
+/// Single feature comparison matrix row from GET /api/plans/feature-comparisons.
+class PlanComparisonItemDto {
+  const PlanComparisonItemDto({
+    required this.id,
+    required this.name,
+    this.tooltip,
+    required this.starter,
+    required this.growth,
+    required this.enterprise,
+    required this.sortOrder,
+  });
+
+  final int id;
+  final String name;
+  final String? tooltip;
+  final String starter;
+  final String growth;
+  final String enterprise;
+  final int sortOrder;
+
+  factory PlanComparisonItemDto.fromJson(Map<String, dynamic> json) {
+    return PlanComparisonItemDto(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      name: json['name'] as String? ?? '',
+      tooltip: json['tooltip'] as String?,
+      starter: json['starter'] as String? ?? '—',
+      growth: json['growth'] as String? ?? '—',
+      enterprise: json['enterprise'] as String? ?? '—',
+      sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Comparison category grouping with nested items.
+class PlanComparisonCategoryDto {
+  const PlanComparisonCategoryDto({
+    required this.id,
+    required this.name,
+    required this.sortOrder,
+    this.items = const [],
+  });
+
+  final int id;
+  final String name;
+  final int sortOrder;
+  final List<PlanComparisonItemDto> items;
+
+  factory PlanComparisonCategoryDto.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'] as List<dynamic>? ?? const [];
+    return PlanComparisonCategoryDto(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      name: json['name'] as String? ?? '',
+      sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+      items: rawItems
+          .whereType<Map<String, dynamic>>()
+          .map(PlanComparisonItemDto.fromJson)
+          .toList(),
+    );
+  }
+}
+
 /// Consolidated DTO returned from GET /api/subscription/{id}/details.
 class SubscriptionDetailsDto {
   const SubscriptionDetailsDto({

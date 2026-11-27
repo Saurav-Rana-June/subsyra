@@ -709,7 +709,8 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
     required bool isDesktop,
   }) {
     return Obx(() {
-      if (controller.isLoadingPlans.value && controller.apiPlans.isEmpty) {
+      if (controller.isLoadingMarketingContent.value &&
+          !controller.hasLoadedComparisonsFromApi.value) {
         return CustomPlanComparisonLoader(isDesktop: isDesktop);
       }
       final theme = Theme.of(context);
@@ -1210,7 +1211,8 @@ class PlanPricingScreen extends GetView<PlanPricingController> {
   // ---------------------------------------------------------------------------
   Widget _buildFaqSection(BuildContext context, {required bool isDesktop}) {
     return Obx(() {
-      if (controller.isLoadingPlans.value && controller.apiPlans.isEmpty) {
+      if (controller.isLoadingMarketingContent.value &&
+          !controller.hasLoadedFaqsFromApi.value) {
         return const CustomFaqLoader();
       }
       return CustomFaqSection(

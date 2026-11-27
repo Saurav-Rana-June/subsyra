@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/data/methods/app_method.dart';
+import 'package:subsyra/data/models/api/api_response.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
 import 'package:subsyra/data/services/plan_pricing_service.dart';
 import 'package:subsyra/data/services/razorpay_checkout_service.dart';
@@ -207,6 +208,16 @@ class PlanPricingController extends GetxController {
   /// Indicates whether active plans are loading from backend.
   final RxBool isLoadingPlans = false.obs;
 
+  /// Indicates whether FAQ + comparison marketing content is loading.
+  final RxBool isLoadingMarketingContent = false.obs;
+
+  final RxBool hasLoadedFaqsFromApi = false.obs;
+  final RxBool hasLoadedComparisonsFromApi = false.obs;
+
+  final RxList<FaqItemModel> apiFaqs = <FaqItemModel>[].obs;
+  final RxList<ComparisonCategoryModel> apiComparisonCategories =
+      <ComparisonCategoryModel>[].obs;
+
   /// Indicates whether user subscriptions are loading.
   final RxBool isLoadingSubscription = false.obs;
 
@@ -247,9 +258,9 @@ class PlanPricingController extends GetxController {
     final isTest =
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
     if (!isTest) {
-      // Fetch live backend data
       fetchActivePlans();
       fetchActiveSubscription();
+      fetchMarketingContent();
     }
   }
 
@@ -283,6 +294,81 @@ class PlanPricingController extends GetxController {
     if (response.success && response.data != null) {
       apiPlans.assignAll(response.data!);
     }
+  }
+
+  /// Fetches FAQs and feature comparison matrix from GET /api/plans/faqs and /feature-comparisons.
+  Future<void> fetchMarketingContent({bool silent = false}) async {
+    final isTest =
+        WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    if (isTest) return;
+
+    if (!silent) {
+      isLoadingMarketingContent.value = true;
+    }
+
+    try {
+      final results = await Future.wait([
+        _planService.getPlanFaqs(),
+        _planService.getPlanFeatureComparisons(),
+      ]);
+
+      final faqResponse =
+          results[0] as ApiResponse<List<PlanFaqDto>>;
+      final comparisonResponse =
+          results[1] as ApiResponse<List<PlanComparisonCategoryDto>>;
+
+      if (faqResponse.success && faqResponse.data != null) {
+        apiFaqs.assignAll(_mapFaqs(faqResponse.data!));
+        hasLoadedFaqsFromApi.value = apiFaqs.isNotEmpty;
+      }
+
+      if (comparisonResponse.success && comparisonResponse.data != null) {
+        apiComparisonCategories.assignAll(
+          _mapComparisonCategories(comparisonResponse.data!),
+        );
+        hasLoadedComparisonsFromApi.value =
+            apiComparisonCategories.isNotEmpty;
+      }
+    } finally {
+      if (!silent) {
+        isLoadingMarketingContent.value = false;
+      }
+    }
+  }
+
+  List<FaqItemModel> _mapFaqs(List<PlanFaqDto> rows) {
+    final sorted = List<PlanFaqDto>.from(rows)
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return sorted
+        .map(
+          (f) => FaqItemModel(question: f.question, answer: f.answer),
+        )
+        .toList();
+  }
+
+  List<ComparisonCategoryModel> _mapComparisonCategories(
+    List<PlanComparisonCategoryDto> categories,
+  ) {
+    final sorted = List<PlanComparisonCategoryDto>.from(categories)
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return sorted.map((category) {
+      final items = List<PlanComparisonItemDto>.from(category.items)
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      return ComparisonCategoryModel(
+        name: category.name,
+        items: items
+            .map(
+              (item) => ComparisonItemModel(
+                name: item.name,
+                tooltip: item.tooltip,
+                starter: item.starter,
+                growth: item.growth,
+                enterprise: item.enterprise,
+              ),
+            )
+            .toList(),
+      );
+    }).toList();
   }
 
   /// Fetches the authenticated user's active subscription via GET /api/subscription
@@ -581,8 +667,11 @@ class PlanPricingController extends GetxController {
   // Getters & Perspective Resolvers
   // ---------------------------------------------------------------------------
   List<ComparisonCategoryModel> get comparisonCategories =>
-      defaultComparisonCategories;
-  List<FaqItemModel> get faqs => defaultFaqs;
+      hasLoadedComparisonsFromApi.value
+      ? apiComparisonCategories.toList()
+      : defaultComparisonCategories;
+  List<FaqItemModel> get faqs =>
+      hasLoadedFaqsFromApi.value ? apiFaqs.toList() : defaultFaqs;
 
   bool get isMonthly => cadence.value == 'month';
 
@@ -1097,6 +1186,7 @@ class PlanPricingController extends GetxController {
     await Future.wait([
       fetchActiveSubscription(),
       fetchActivePlans(),
+      fetchMarketingContent(silent: true),
     ]);
 
     final dependentRefreshes = <Future<void>>[];
