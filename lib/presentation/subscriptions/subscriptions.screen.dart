@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
+import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
@@ -756,6 +757,8 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     final isPaused = item.status == 'Paused';
     final isCancelledOrPendingCancel =
         item.status == 'Cancelled' || item.cancelAtPeriodEnd;
+    final isAdmin =
+        Get.isRegistered<GlobalController>() && GlobalController.to.isAdmin;
 
     return CustomMoreActionButton<String>(
       onSelected: (action) => _handleRowMenuAction(context, action, item),
@@ -775,11 +778,12 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           iconData: LucideIcons.creditCard,
           label: 'Update Payment Method',
         ),
-        const CustomMoreActionItem(
-          value: 'refund',
-          iconData: LucideIcons.rotateCcw,
-          label: 'Issue Refund',
-        ),
+        if (isAdmin)
+          const CustomMoreActionItem(
+            value: 'refund',
+            iconData: LucideIcons.rotateCcw,
+            label: 'Issue Refund',
+          ),
         const CustomMoreActionItem.divider(),
         if (item.status == 'Active' || item.status == 'Trialing' || isPaused)
           CustomMoreActionItem(
@@ -833,24 +837,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         }
         break;
       case 'refund':
-        final parsedAmount = item.rawPriceAmount > 0
-            ? item.rawPriceAmount / 100.0
-            : (double.tryParse(item.price.replaceAll(RegExp(r'[^0-9.]'), '')) ??
-                  4999.00);
-        final result = await IssueRefundModalWidget.show(
-          context: context,
-          paymentId: 'pay_${item.id.toLowerCase()}',
-          paymentMethod: 'Razorpay Payment',
-          amount: parsedAmount,
-        );
-        if (result != null) {
-          controller.onIssueRefundForItem(
-            item,
-            amount: result.amount,
-            isFull: result.isFull,
-            reason: result.reason,
-          );
-        }
+        await controller.openIssueRefundFlow(context, item);
         break;
       case 'pause_resume':
         final isPausing = item.status != 'Paused';

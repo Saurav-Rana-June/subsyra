@@ -2,7 +2,16 @@
 
 **Scope:** `UserRole.customer` — sidebar routes, login, and shared shell actions customers actually see.
 
-**Audit date:** November 27, 2026
+**Audit date:** November 27, 2026  
+**Last updated:** November 27, 2026 (post-remediation for Plans marketing content & Subscriptions refund RBAC)
+
+### Remediated since initial audit
+
+| Item | Status |
+|------|--------|
+| Plans FAQ accordion | **Done** — `GET /api/plans/faqs` |
+| Plans feature comparison matrix | **Done** — `GET /api/plans/feature-comparisons` |
+| Issue Refund on Subscriptions ⋮ menu | **Done** — hidden for **Customer**; admin flow uses live payment + refund APIs |
 
 ---
 
@@ -79,8 +88,10 @@
 | Subscribe (no active sub) | **Yes** | `POST /subscription` → checkout → `POST /payments/checkout` → Razorpay → `POST /payments/verify` |
 | Upgrade / downgrade | **Yes** | `preview-change`, `change-plan`, Razorpay when needed |
 | Enterprise “Contact sales” | **Yes** | `POST /inquiries` |
-| FAQ accordion | **Yes** | `GET /plans/faqs` (falls back to `defaultFaqs` if API fails) |
-| Feature comparison matrix | **Yes** | `GET /plans/feature-comparisons` (falls back to `defaultComparisonCategories` if API fails) |
+| FAQ accordion | **Yes** | `GET /plans/faqs` via `PlanPricingService.getPlanFaqs()`; fallback `defaultFaqs` |
+| Feature comparison matrix | **Yes** | `GET /plans/feature-comparisons` via `getPlanFeatureComparisons()`; fallback defaults |
+
+Backend auto-seeds FAQ/comparison rows on first request when tables are empty (`content_services.py`).
 
 ---
 
@@ -98,7 +109,7 @@
 | Update payment method (details modal) | **Yes** | `POST /subscription/{id}/payment-method` (metadata, not Razorpay tokenization) |
 | Update payment method (row menu) | **Partial** | Routes to **Pay Now** (Razorpay), not the metadata form |
 | **Re-subscribe / Expired → “New Subscription”** | **Major gap** | Opens **`AddSubscriptionView`** — **mock flow**, local `buildNewSubscription()`; **no** `createSubscription` API |
-| **Issue Refund** (⋮ menu) | API exists | `GET /payments` + `POST /payments/{id}/refund` — shown to **customer UI too** (admin leakage, not “missing API”) |
+| **Issue Refund** (⋮ menu) | **N/A for Customer** | Menu item **hidden** when `GlobalController.isCustomer`. Backend `POST /payments/{id}/refund` is **admin-only** (`403` for customers). Admins on the shared screen use `openIssueRefundFlow()` → `GET /payments`, `GET /payments/{id}/refunds`, then refund POST. |
 
 **Hindi gap (critical):** **Expired** subscription par **Re-subscribe** wala **Add Subscription** wizard **pure mock** hai — customer ko **Plans** wale `POST /subscription` flow par le jana chahiye, yahan API integrate nahi hai.
 
@@ -167,18 +178,18 @@ Works when `AppMethod.hasToken()` (`_hasLiveBackend`).
 ### Partial / design note (API hai, behavior alag)
 
 8. Row action **“Update Payment Method”** → Razorpay checkout, not `payment-method` POST (details modal does use API).
-9. **Issue Refund** in subscription menu — API wired but likely admin-only; customer UI mein hide karna chahiye (integration issue nahi, RBAC/UI issue).
 
 ### Resilience (API fail)
 
-12. Subscriptions, Invoices, Dashboard, Plans — **mock/fallback data** API fail ya first paint par dikha sakte hain (`hasLoadedFromApi` / empty API checks).
+9. Subscriptions, Invoices, Dashboard, Plans — **mock/fallback data** API fail ya first paint par dikha sakte hain (`hasLoadedFromApi` / empty API checks).
 
 ---
 
 ## Overall verdict
 
-- **Core customer journey** (login, dashboard hero, plans subscribe/change, subscription lifecycle, Razorpay pay, invoices, profile) is **largely wired** to `DashboardService`, `PlanPricingService`, `SubscriptionService`, `InvoiceService`, `AuthService`, and Razorpay verify.
-- **Clear API gaps for CUSTOMER:** forgot password, request access, notifications, support, global search, **re-subscribe mock wizard**, and **entire Payments ledger page** (if product expects Payment History).
+- **Core customer journey** (login, dashboard hero, plans subscribe/change + marketing FAQ/comparison, subscription lifecycle, Razorpay pay, invoices, profile) is **largely wired** to `DashboardService`, `PlanPricingService`, `SubscriptionService`, `InvoiceService`, `AuthService`, and Razorpay verify.
+- **Remaining API gaps for CUSTOMER:** forgot password, request access, notifications, support, global search, **re-subscribe mock wizard**, and **entire Payments ledger page** (if product expects Payment History).
+- **Admin-only actions on customer-shared screens** (e.g. Issue Refund) are now **hidden** for the customer role; customers do not see refund entry points on My Subscriptions.
 
 ---
 
@@ -190,7 +201,9 @@ Works when `AppMethod.hasToken()` (`_hasLiveBackend`).
 | Role guard | `lib/presentation/landing/landing.screen.dart` |
 | Dashboard | `lib/presentation/dashboard/controllers/dashboard.controller.dart`, `lib/data/services/dashboard_service.dart` |
 | Plans | `lib/presentation/planPricing/controllers/plan_pricing.controller.dart`, `lib/data/services/plan_pricing_service.dart` |
+| Plan FAQs / comparison (backend) | `Subsyra_Backend/src/plans_pricing/content_services.py`, `content_defaults.py`, routes `/plans/faqs`, `/plans/feature-comparisons` |
 | Subscriptions | `lib/presentation/subscriptions/controllers/subscriptions.controller.dart`, `lib/presentation/subscriptions/views/add_subscription.view.dart` |
+| Subscriptions refund (admin) | `openIssueRefundFlow()` in `subscriptions.controller.dart`, `SubscriptionService.getPaymentRefunds()` / `issueRefund()` |
 | Invoices | `lib/presentation/invoices/controllers/invoices.controller.dart`, `lib/data/services/invoice_service.dart` |
 | Profile / Auth | `lib/presentation/profile/controllers/profile.controller.dart`, `lib/data/services/auth_service.dart` |
 | Payments (mock) | `lib/presentation/payment/controllers/payment.controller.dart` |

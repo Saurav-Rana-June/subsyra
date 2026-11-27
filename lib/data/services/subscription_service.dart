@@ -287,6 +287,28 @@ class SubscriptionService extends BaseService {
     }
   }
 
+  /// Fetches refund ledger entries via GET /api/payments/{id}/refunds.
+  Future<ApiResponse<List<Map<String, dynamic>>>> getPaymentRefunds(
+    int paymentId,
+  ) async {
+    try {
+      final response = await _apiClient.dio.get('/payments/$paymentId/refunds');
+
+      return ApiResponse<List<Map<String, dynamic>>>.fromJson(
+        _asMap(response.data),
+        (json) => (json as List<dynamic>? ?? [])
+            .map((e) => _asMap(e))
+            .toList(),
+      );
+    } catch (e) {
+      handleError(e, defaultMessage: 'Failed to fetch payment refunds');
+      return ApiResponse<List<Map<String, dynamic>>>(
+        success: false,
+        message: e is DioException ? e.message : e.toString(),
+      );
+    }
+  }
+
   /// Issues a full or partial refund for a payment via POST /api/payments/{id}/refund.
   Future<ApiResponse<Map<String, dynamic>>> issueRefund({
     required int paymentId,

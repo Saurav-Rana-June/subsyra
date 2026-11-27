@@ -13,6 +13,8 @@ import 'package:subsyra/presentation/invoices/controllers/invoices.controller.da
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/planPricing/controllers/plan_pricing.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/add_subscription.controller.dart';
+import 'package:subsyra/presentation/subscriptions/controllers/subscription_details.controller.dart';
+import 'package:subsyra/presentation/widgets/global/issue.refund.modal.widget.dart';
 import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Model representing a single subscription row and its live API metadata.
@@ -172,6 +174,16 @@ class SubscriptionItem {
   /// Clean cadence unit string (e.g. ` / month` or ` / year`).
   String get intervalUnit =>
       cadence.toLowerCase() == 'annual' ? ' / year' : ' / month';
+}
+
+class _RefundablePaymentTarget {
+  const _RefundablePaymentTarget({
+    required this.details,
+    required this.paymentDbId,
+  });
+
+  final RefundPaymentDetails details;
+  final int paymentDbId;
 }
 
 /// Model representing a status filter pill tab with count.
@@ -923,67 +935,195 @@ class SubscriptionsController extends GetxController {
   Future<void> onCancelSubscriptionForItem(SubscriptionItem item) =>
       onCancelSubscription(item);
 
-  Future<void> onIssueRefundForItem(
-    SubscriptionItem item, {
-    required double amount,
-    required bool isFull,
-    required String reason,
-  }) async {
-    logger.i(
-      'Refund requested for ${item.id}: ₹$amount (isFull: $isFull, reason: "$reason")',
-    );
+  bool get _isAdminRefundEligible =>
+      Get.isRegistered<GlobalController>() && GlobalController.to.isAdmin;
 
+  bool _isRefundablePaymentStatus(String? status) {
+    final normalized = status?.toUpperCase() ?? '';
+    return normalized == 'SUCCESS' || normalized == 'PARTIALLY_REFUNDED';
+  }
+
+  /// Resolves the latest refundable payment for a subscription and loads refund totals.
+  Future<_RefundablePaymentTarget?> resolveRefundablePayment(
+    SubscriptionItem item,
+  ) async {
     final subId = item.subscriptionId;
-    if (subId == null) {
-      _showSnackbar(
-        title: 'Refund Issued',
-        message:
-            '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued for ${item.customer} (${item.id}).',
-        isSuccess: true,
-      );
-      return;
-    }
+    if (subId == null) return null;
 
-    isProcessingAction.value = true;
     final paymentsResp = await _subscriptionService.getSubscriptionPayments(
       subscriptionId: subId,
-      status: 'SUCCESS',
     );
 
-    if (!paymentsResp.success ||
-        paymentsResp.data == null ||
-        paymentsResp.data!.isEmpty) {
-      isProcessingAction.value = false;
+    if (!paymentsResp.success || paymentsResp.data == null) {
+      return null;
+    }
+
+    final eligible = paymentsResp.data!.where((payment) {
+      return _isRefundablePaymentStatus(payment['status'] as String?);
+    }).toList();
+
+    if (eligible.isEmpty) return null;
+
+    eligible.sort((a, b) {
+      final aId = (a['id'] as num?)?.toInt() ?? 0;
+      final bId = (b['id'] as num?)?.toInt() ?? 0;
+      return bId.compareTo(aId);
+    });
+
+    final latest = eligible.first;
+    final paymentDbId = (latest['id'] as num?)?.toInt();
+    if (paymentDbId == null) return null;
+
+    double refundedPaise = 0;
+    final refundsResp = await _subscriptionService.getPaymentRefunds(paymentDbId);
+    if (refundsResp.success && refundsResp.data != null) {
+      for (final entry in refundsResp.data!) {
+        final refundStatus = (entry['status'] as String?)?.toUpperCase() ?? '';
+        if (refundStatus == 'FAILED') continue;
+        refundedPaise += (entry['amount'] as num?)?.toDouble() ?? 0;
+      }
+    }
+
+    final amountPaise = (latest['amount'] as num?)?.toDouble() ?? 0;
+    final providerPaymentId = latest['provider_payment_id'] as String?;
+    final provider = (latest['provider'] as String?)?.trim();
+
+    final details = RefundPaymentDetails(
+      paymentId: providerPaymentId?.isNotEmpty == true
+          ? providerPaymentId!
+          : 'PAY-$paymentDbId',
+      method: provider?.isNotEmpty == true ? provider! : 'Razorpay',
+      amount: amountPaise / 100.0,
+      refundedAmount: refundedPaise / 100.0,
+      orderId: latest['provider_order_id'] as String?,
+    );
+
+    if (!details.canRefund) return null;
+
+    return _RefundablePaymentTarget(
+      details: details,
+      paymentDbId: paymentDbId,
+    );
+  }
+
+  /// Loads live payment/refund data from the API, opens the refund modal, and posts the refund.
+  Future<void> openIssueRefundFlow(
+    BuildContext context,
+    SubscriptionItem item,
+  ) async {
+    if (!_isAdminRefundEligible) {
       _showSnackbar(
-        title: 'No Settled Payment Found',
-        message:
-            'No successful payment record was found for ${item.id} to refund.',
+        title: 'Admin Only',
+        message: 'Only platform administrators can issue refunds.',
         isError: true,
       );
       return;
     }
 
-    final latestPaymentId = (paymentsResp.data!.first['id'] as num?)?.toInt();
-    if (latestPaymentId == null) {
-      isProcessingAction.value = false;
+    isProcessingAction.value = true;
+    final target = await resolveRefundablePayment(item);
+    isProcessingAction.value = false;
+
+    if (target == null) {
+      _showSnackbar(
+        title: 'No Refundable Payment',
+        message:
+            'No successful payment with a remaining refundable balance was found for ${item.id}.',
+        isError: true,
+      );
       return;
     }
 
+    if (!context.mounted) return;
+
+    final result = await IssueRefundModalWidget.show(
+      context: context,
+      payment: target.details,
+    );
+
+    if (result == null) return;
+
+    await onIssueRefundForItem(
+      item,
+      paymentId: target.paymentDbId,
+      amount: result.amount,
+      isFull: result.isFull,
+      reason: result.reason,
+    );
+  }
+
+  Future<void> onIssueRefundForItem(
+    SubscriptionItem item, {
+    required int paymentId,
+    required double amount,
+    required bool isFull,
+    required String reason,
+  }) async {
+    logger.i(
+      'Refund requested for ${item.id} on payment #$paymentId: ₹$amount (isFull: $isFull, reason: "$reason")',
+    );
+
+    if (!_isAdminRefundEligible) {
+      _showSnackbar(
+        title: 'Admin Only',
+        message: 'Only platform administrators can issue refunds.',
+        isError: true,
+      );
+      return;
+    }
+
+    final subId = item.subscriptionId;
+    if (subId == null) {
+      if (!hasLoadedFromApi.value) {
+        _showSnackbar(
+          title: 'Refund Issued',
+          message:
+              '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} issued for ${item.customer} (${item.id}).',
+          isSuccess: true,
+        );
+      } else {
+        _showSnackbar(
+          title: 'Refund Failed',
+          message: 'No payment record is linked to ${item.id}.',
+          isError: true,
+        );
+      }
+      return;
+    }
+
+    isProcessingAction.value = true;
     final refundResp = await _subscriptionService.issueRefund(
-      paymentId: latestPaymentId,
+      paymentId: paymentId,
       amountPaise: (amount * 100).round(),
-      reason: reason,
+      reason: reason.trim().isEmpty ? 'Admin initiated refund' : reason.trim(),
     );
     isProcessingAction.value = false;
 
     if (refundResp.success) {
+      final apiMessage = refundResp.message?.trim();
       _showSnackbar(
         title: 'Refund Issued',
-        message:
-            '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} processed for ${item.customer} (${item.id}).',
+        message: apiMessage?.isNotEmpty == true
+            ? apiMessage!
+            : '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} processed for ${item.customer} (${item.id}).',
         isSuccess: true,
       );
       await fetchSubscriptions(silent: true);
+      if (selectedSubscription.value?.subscriptionId == subId &&
+          Get.isRegistered<SubscriptionDetailsController>()) {
+        await Get.find<SubscriptionDetailsController>().fetchDetails(
+          subId,
+          silent: true,
+        );
+      }
+    } else {
+      _showSnackbar(
+        title: 'Refund Failed',
+        message:
+            refundResp.message ??
+            'Unable to process refund for payment #$paymentId.',
+        isError: true,
+      );
     }
   }
 }
