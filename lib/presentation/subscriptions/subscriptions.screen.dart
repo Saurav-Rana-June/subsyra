@@ -25,6 +25,56 @@ import 'package:subsyra/presentation/widgets/widgets.dart';
 class SubscriptionsScreen extends GetView<SubscriptionsController> {
   const SubscriptionsScreen({super.key});
 
+  /// Widget tests run without [GlobalController]; default allow like legacy admin UX.
+  bool _canFeature(String feature) =>
+      !Get.isRegistered<GlobalController>() ||
+      GlobalController.to.can(feature);
+
+  void _denyFeature(String actionLabel) {
+    CustomSnackbar.showFailure(
+      title: 'Not allowed for your role',
+      message: 'You do not have permission to $actionLabel.',
+    );
+  }
+
+  bool _canPrimaryRowAction(SubscriptionItem item) {
+    switch (item.status) {
+      case 'Active':
+        return _canFeature(AppFeature.subscriptionsViewDetails);
+      case 'Trialing':
+        return _canFeature(AppFeature.subscriptionsChangePlan);
+      case 'Past Due':
+      case 'Pending Payment':
+        return _canFeature(AppFeature.subscriptionsPayNow);
+      case 'Paused':
+        return _canFeature(AppFeature.subscriptionsPauseResume);
+      case 'Cancelled':
+        return _canFeature(AppFeature.subscriptionsReactivate);
+      case 'Expired':
+        return _canFeature(AppFeature.subscriptionsCreate) ||
+            _canFeature(AppFeature.plansSubscribe) ||
+            _canFeature(AppFeature.subscriptionsChangePlan);
+      default:
+        return _canFeature(AppFeature.subscriptionsViewDetails);
+    }
+  }
+
+  void _onRowPrimaryAction(SubscriptionItem item) {
+    if (!_canPrimaryRowAction(item)) {
+      _denyFeature(item.action);
+      return;
+    }
+    if (item.status == 'Expired' &&
+        !_canFeature(AppFeature.subscriptionsCreate)) {
+      if (_canFeature(AppFeature.plansSubscribe) ||
+          _canFeature(AppFeature.subscriptionsChangePlan)) {
+        controller.onChangePlan();
+        return;
+      }
+    }
+    controller.onRowAction(item);
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
@@ -104,18 +154,32 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
       color: theme.scaffoldBackgroundColor,
       child: Obx(() {
         if (controller.isCreatingSubscription.value) {
-          return AddSubscriptionView(
-            onBack: controller.cancelCreateSubscription,
-            onCreated: controller.addSubscription,
-          );
+          if (!_canFeature(AppFeature.subscriptionsCreate)) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              controller.cancelCreateSubscription();
+              _denyFeature('create a new subscription');
+            });
+          } else {
+            return AddSubscriptionView(
+              onBack: controller.cancelCreateSubscription,
+              onCreated: controller.addSubscription,
+            );
+          }
         }
 
         final selected = controller.selectedSubscription.value;
         if (selected != null) {
-          return SubscriptionDetailsView(
-            item: selected,
-            onBack: controller.clearSelectedSubscription,
-          );
+          if (!_canFeature(AppFeature.subscriptionsViewDetails)) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              controller.clearSelectedSubscription();
+              _denyFeature('view subscription details');
+            });
+          } else {
+            return SubscriptionDetailsView(
+              item: selected,
+              onBack: controller.clearSelectedSubscription,
+            );
+          }
         }
 
         if (controller.isLoading.value && !controller.hasLoadedFromApi.value) {
@@ -133,7 +197,9 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         }
 
         return RefreshIndicator(
-          onRefresh: () => controller.fetchSubscriptions(),
+          onRefresh: _canFeature(AppFeature.subscriptionsView)
+              ? () => controller.fetchSubscriptions()
+              : () async {},
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.symmetric(
@@ -164,21 +230,23 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           _buildErrorBanner(context, errorMsg),
           const SizedBox(height: 16),
         ],
-        if (pastDue != null) ...[
+        if (pastDue != null && _canFeature(AppFeature.subscriptionsView)) ...[
           _buildDunningBanner(context, pastDue),
           const SizedBox(height: 16),
         ],
-        if (downgradeSub != null) ...[
+        if (downgradeSub != null && _canFeature(AppFeature.subscriptionsView)) ...[
           _buildDowngradeBanner(context, downgradeSub),
           const SizedBox(height: 16),
         ],
-        if (hero != null) ...[
+        if (hero != null && _canFeature(AppFeature.subscriptionsView)) ...[
           _buildHeroCard(context, hero, isDesktop: isDesktop),
           const SizedBox(height: 24),
         ],
-        _buildFilterBar(context, isDesktop: isDesktop),
-        const SizedBox(height: 16),
-        _buildSubscriptionsTable(context, isDesktop: isDesktop),
+        if (_canFeature(AppFeature.subscriptionsView)) ...[
+          _buildFilterBar(context, isDesktop: isDesktop),
+          const SizedBox(height: 16),
+          _buildSubscriptionsTable(context, isDesktop: isDesktop),
+        ],
       ],
     );
   }
@@ -191,12 +259,14 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     return CustomInfoBanner.danger(
       title: 'Failed to sync subscriptions',
       description: message,
-      action: CustomOutlinedButton(
-        text: 'Retry',
-        onPressed: () => controller.fetchSubscriptions(),
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-      ),
+      action: _canFeature(AppFeature.subscriptionsView)
+          ? CustomOutlinedButton(
+              text: 'Retry',
+              onPressed: () => controller.fetchSubscriptions(),
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+            )
+          : null,
     );
   }
 
@@ -205,7 +275,8 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     return CustomInfoBanner.danger(
       title: controller.activeDunningTitle,
       description: controller.activeDunningDescription,
-      action: CustomPrimaryButton(
+      action: _canFeature(AppFeature.subscriptionsPayNow)
+          ? CustomPrimaryButton(
         text: 'Pay Now',
         onPressed: () async {
           final confirmed = await CustomConfirmationModal.show(
@@ -225,7 +296,8 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         foregroundColor: AppColors.lightSurface,
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-      ),
+      )
+          : null,
     );
   }
 
@@ -237,7 +309,8 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     return CustomInfoBanner.info(
       title: SubscriptionsController.downgradeTitle,
       description: controller.activeDowngradeDescription,
-      action: CustomOutlinedButton(
+      action: _canFeature(AppFeature.subscriptionsChangePlan)
+          ? CustomOutlinedButton(
         text: 'Keep Current Plan',
         onPressed: () async {
           final confirmed = await CustomConfirmationModal.show(
@@ -256,7 +329,8 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         borderColor: AppColors.lightBorder,
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-      ),
+      )
+          : null,
     );
   }
 
@@ -467,36 +541,40 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
       ),
       child: Row(
         children: [
-          CustomPrimaryButton(
-            text: 'Change Plan',
-            onPressed: () async {
-              final confirmed = await CustomConfirmationModal.show(
-                context: context,
-                title: 'Change Subscription Plan',
-                message:
-                    'Are you sure you want to change your current plan? You will be able to review prorated pricing before finalizing.',
-                confirmText: 'Continue',
-                cancelText: 'Cancel',
-                iconData: LucideIcons.layers,
-              );
-              if (confirmed == true) {
-                controller.onChangePlan();
-              }
-            },
-            backgroundColor: AppColors.primaryDark,
-            foregroundColor: AppColors.lightSurface,
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-          ),
-          const SizedBox(width: 12),
-          CustomOutlinedButton(
-            text: 'View Invoices',
-            onPressed: () => controller.onViewInvoices(hero),
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-          ),
+          if (_canFeature(AppFeature.subscriptionsChangePlan)) ...[
+            CustomPrimaryButton(
+              text: 'Change Plan',
+              onPressed: () async {
+                final confirmed = await CustomConfirmationModal.show(
+                  context: context,
+                  title: 'Change Subscription Plan',
+                  message:
+                      'Are you sure you want to change your current plan? You will be able to review prorated pricing before finalizing.',
+                  confirmText: 'Continue',
+                  cancelText: 'Cancel',
+                  iconData: LucideIcons.layers,
+                );
+                if (confirmed == true) {
+                  controller.onChangePlan();
+                }
+              },
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: AppColors.lightSurface,
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+            ),
+            const SizedBox(width: 12),
+          ],
+          if (_canFeature(AppFeature.subscriptionsViewInvoices))
+            CustomOutlinedButton(
+              text: 'View Invoices',
+              onPressed: () => controller.onViewInvoices(hero),
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+            ),
           const Spacer(),
-          if (!isAlreadyCancelledOrExpired)
+          if (!isAlreadyCancelledOrExpired &&
+              _canFeature(AppFeature.subscriptionsCancel))
             CustomTextButton(
               text: 'Cancel Subscription',
               onPressed: () async {
@@ -734,16 +812,17 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Flexible(
-                  child: CustomOutlinedButton(
-                    text: item.action,
-                    onPressed: () => controller.onRowAction(item),
-                    height: 36,
+                if (_canPrimaryRowAction(item))
+                  Flexible(
+                    child: CustomOutlinedButton(
+                      text: item.action,
+                      onPressed: () => _onRowPrimaryAction(item),
+                      height: 36,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
                 const SizedBox(width: 4),
                 _buildRowActionsMenu(context, item),
               ],
@@ -758,56 +837,96 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     final isPaused = item.status == 'Paused';
     final isCancelledOrPendingCancel =
         item.status == 'Cancelled' || item.cancelAtPeriodEnd;
-    final canRefund = Get.isRegistered<GlobalController>() &&
-        GlobalController.to.can(AppFeature.subscriptionsIssueRefund);
 
-    return CustomMoreActionButton<String>(
-      onSelected: (action) => _handleRowMenuAction(context, action, item),
-      items: [
+    final generalItems = <CustomMoreActionItem<String>>[];
+    if (_canFeature(AppFeature.subscriptionsViewDetails)) {
+      generalItems.add(
         const CustomMoreActionItem(
           value: 'details',
           iconData: LucideIcons.fileText,
           label: 'View Details',
         ),
+      );
+    }
+    if (_canFeature(AppFeature.subscriptionsViewInvoices)) {
+      generalItems.add(
         const CustomMoreActionItem(
           value: 'invoices',
           iconData: LucideIcons.receipt,
           label: 'View Invoices',
         ),
+      );
+    }
+    if (_canFeature(AppFeature.subscriptionsUpdatePaymentMethod)) {
+      generalItems.add(
         const CustomMoreActionItem(
           value: 'payment_method',
           iconData: LucideIcons.creditCard,
           label: 'Update Payment Method',
         ),
-        if (canRefund)
-          const CustomMoreActionItem(
-            value: 'refund',
-            iconData: LucideIcons.rotateCcw,
-            label: 'Issue Refund',
-          ),
-        const CustomMoreActionItem.divider(),
-        if (item.status == 'Active' || item.status == 'Trialing' || isPaused)
-          CustomMoreActionItem(
-            value: 'pause_resume',
-            iconData: isPaused
-                ? LucideIcons.playCircle
-                : LucideIcons.pauseCircle,
-            label: isPaused ? 'Resume Subscription' : 'Pause Subscription',
-          ),
-        if (isCancelledOrPendingCancel)
-          const CustomMoreActionItem(
-            value: 'reactivate',
-            iconData: LucideIcons.refreshCw,
-            label: 'Reactivate Subscription',
-          )
-        else
-          const CustomMoreActionItem(
-            value: 'cancel',
-            iconData: LucideIcons.trash2,
-            label: 'Cancel Subscription',
-            isDestructive: true,
-          ),
-      ],
+      );
+    }
+    if (_canFeature(AppFeature.subscriptionsIssueRefund)) {
+      generalItems.add(
+        const CustomMoreActionItem(
+          value: 'refund',
+          iconData: LucideIcons.rotateCcw,
+          label: 'Issue Refund',
+        ),
+      );
+    }
+
+    final lifecycleItems = <CustomMoreActionItem<String>>[];
+    if ((item.status == 'Active' ||
+            item.status == 'Trialing' ||
+            isPaused) &&
+        _canFeature(AppFeature.subscriptionsPauseResume)) {
+      lifecycleItems.add(
+        CustomMoreActionItem(
+          value: 'pause_resume',
+          iconData: isPaused
+              ? LucideIcons.playCircle
+              : LucideIcons.pauseCircle,
+          label: isPaused ? 'Resume Subscription' : 'Pause Subscription',
+        ),
+      );
+    }
+    if (isCancelledOrPendingCancel &&
+        _canFeature(AppFeature.subscriptionsReactivate)) {
+      lifecycleItems.add(
+        const CustomMoreActionItem(
+          value: 'reactivate',
+          iconData: LucideIcons.refreshCw,
+          label: 'Reactivate Subscription',
+        ),
+      );
+    } else if (!isCancelledOrPendingCancel &&
+        _canFeature(AppFeature.subscriptionsCancel)) {
+      lifecycleItems.add(
+        const CustomMoreActionItem(
+          value: 'cancel',
+          iconData: LucideIcons.trash2,
+          label: 'Cancel Subscription',
+          isDestructive: true,
+        ),
+      );
+    }
+
+    final items = <CustomMoreActionItem<String>>[...generalItems];
+    if (lifecycleItems.isNotEmpty) {
+      if (generalItems.isNotEmpty) {
+        items.add(const CustomMoreActionItem.divider());
+      }
+      items.addAll(lifecycleItems);
+    }
+
+    if (items.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return CustomMoreActionButton<String>(
+      onSelected: (action) => _handleRowMenuAction(context, action, item),
+      items: items,
     );
   }
 
@@ -818,12 +937,24 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
   ) async {
     switch (action) {
       case 'details':
+        if (!_canFeature(AppFeature.subscriptionsViewDetails)) {
+          _denyFeature('view subscription details');
+          return;
+        }
         controller.onViewDetails(item);
         break;
       case 'invoices':
+        if (!_canFeature(AppFeature.subscriptionsViewInvoices)) {
+          _denyFeature('view invoices');
+          return;
+        }
         controller.onViewInvoicesForItem(item);
         break;
       case 'payment_method':
+        if (!_canFeature(AppFeature.subscriptionsUpdatePaymentMethod)) {
+          _denyFeature('update the payment method');
+          return;
+        }
         final confirmed = await CustomConfirmationModal.show(
           context: context,
           title: 'Update Payment Method',
@@ -838,9 +969,17 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         }
         break;
       case 'refund':
+        if (!_canFeature(AppFeature.subscriptionsIssueRefund)) {
+          _denyFeature('issue a refund');
+          return;
+        }
         await controller.openIssueRefundFlow(context, item);
         break;
       case 'pause_resume':
+        if (!_canFeature(AppFeature.subscriptionsPauseResume)) {
+          _denyFeature('pause or resume this subscription');
+          return;
+        }
         final isPausing = item.status != 'Paused';
         final confirmed = await CustomConfirmationModal.show(
           context: context,
@@ -859,6 +998,10 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         }
         break;
       case 'reactivate':
+        if (!_canFeature(AppFeature.subscriptionsReactivate)) {
+          _denyFeature('reactivate this subscription');
+          return;
+        }
         final confirmed = await CustomConfirmationModal.show(
           context: context,
           title: 'Reactivate Subscription',
@@ -873,6 +1016,10 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
         }
         break;
       case 'cancel':
+        if (!_canFeature(AppFeature.subscriptionsCancel)) {
+          _denyFeature('cancel this subscription');
+          return;
+        }
         final confirmed = await CustomConfirmationModal.show(
           context: context,
           title: 'Cancel Subscription',
