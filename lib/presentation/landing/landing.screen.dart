@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/customers/controllers/customer_details.controller.dart';
 import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
@@ -67,9 +68,7 @@ class LandingScreen extends GetView<LandingController> {
           isCollapsed: false,
           currentRoute: controller.currentRoute.value,
           onSupportPressed: controller.onSupportPressed,
-          items: globalController.isCustomer
-              ? CustomSidebar.customerItems
-              : CustomSidebar.adminItems,
+          items: CustomSidebar.navigationFor(globalController.role),
           onItemSelected: (item) {
             controller.onNavigate(item.route);
             Navigator.of(context).pop();
@@ -97,9 +96,7 @@ class LandingScreen extends GetView<LandingController> {
         onToggleCollapse: controller.toggleSidebar,
         currentRoute: controller.currentRoute.value,
         onSupportPressed: controller.onSupportPressed,
-        items: globalController.isCustomer
-            ? CustomSidebar.customerItems
-            : CustomSidebar.adminItems,
+        items: CustomSidebar.navigationFor(globalController.role),
         onItemSelected: (item) => controller.onNavigate(item.route),
       ),
     );
@@ -371,7 +368,12 @@ class LandingScreen extends GetView<LandingController> {
     final globalController = Get.find<GlobalController>();
 
     return Obx(() {
-      final isCustomer = globalController.isCustomer;
+      final canCreateSubscription =
+          globalController.can(AppFeature.subscriptionsCreate);
+      final canCreateCustomer = globalController.can(AppFeature.customersCreate);
+      final canEditCustomer = globalController.can(AppFeature.customersEdit);
+      final canExportPayments = globalController.can(AppFeature.paymentsExport);
+      final canUseAnalytics = globalController.can(AppFeature.analyticsView);
       final isSubscriptions =
           controller.currentRoute.value == Routes.subscriptions;
       final isCustomers = controller.currentRoute.value == Routes.customers;
@@ -393,25 +395,26 @@ class LandingScreen extends GetView<LandingController> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!isCustomer && isSubscriptions && !isDetailOrAdd) ...[
+          if (canCreateSubscription && isSubscriptions && !isDetailOrAdd) ...[
             _buildNewSubscriptionButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
-          ] else if (isCustomerDetail) ...[
+          ] else if (canEditCustomer && isCustomerDetail) ...[
             _buildEditProfileButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
-          ] else if (!isCustomer && isCustomers) ...[
+          ] else if (canCreateCustomer && isCustomers) ...[
             _buildAddCustomerButton(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (isInvoices) ...[
             _buildInvoicesTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
-          ] else if (!isCustomer && isPayments) ...[
+          ] else if (canExportPayments && isPayments) ...[
             _buildPaymentsTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
-          ] else if (!isCustomer && isAnalytics) ...[
+          ] else if (canUseAnalytics && isAnalytics) ...[
             _buildAnalyticsTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
-          ] else if (isSettings) ...[
+          ] else if (isSettings &&
+              globalController.can(AppFeature.settingsView)) ...[
             _buildSettingsTopbarActions(context, isDesktop: isDesktop),
             const SizedBox(width: 12),
           ] else if (!isSubscriptions && isDesktop) ...[
@@ -434,20 +437,22 @@ class LandingScreen extends GetView<LandingController> {
         ? Get.find<InvoicesController>()
         : null;
     final globalController = Get.find<GlobalController>();
-    final isCustomer = globalController.isCustomer;
+    final canCreateManual =
+        globalController.can(AppFeature.invoicesCreateManual);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CustomOutlinedButton(
-          text: isDesktop ? 'Export CSV' : null,
-          iconData: LucideIcons.download,
-          tooltip: isDesktop ? null : 'Export CSV',
-          height: 44,
-          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 16 : 12),
-          onPressed: () => invController?.exportCsv(),
-        ),
-        if (!isCustomer) ...[
+        if (globalController.can(AppFeature.invoicesExport))
+          CustomOutlinedButton(
+            text: isDesktop ? 'Export CSV' : null,
+            iconData: LucideIcons.download,
+            tooltip: isDesktop ? null : 'Export CSV',
+            height: 44,
+            padding: EdgeInsets.symmetric(horizontal: isDesktop ? 16 : 12),
+            onPressed: () => invController?.exportCsv(),
+          ),
+        if (canCreateManual) ...[
           const SizedBox(width: 12),
           CustomPrimaryButton(
             text: isDesktop ? 'Create Manual Invoice' : null,
@@ -777,30 +782,20 @@ class LandingScreen extends GetView<LandingController> {
 
     return Obx(() {
       final route = controller.currentRoute.value;
-      final isCustomer = globalController.isCustomer;
-
-      // Role-Based Route Guard for Customer Prototyping
-      if (isCustomer) {
-        if (route == Routes.customers) {
-          return _buildRoleRestrictedView(
-            context,
-            title: 'Customer Directory is Admin-Only',
-            description:
-                'Subscriber management and platform-wide customer directories are reserved for platform operators.\nIn Customer mode, users manage their own personal subscriptions and profile.',
-            suggestedRoute: Routes.subscriptions,
-            suggestedLabel: 'Go to My Subscriptions',
-          );
-        }
-        if (route == Routes.analytics) {
-          return _buildRoleRestrictedView(
-            context,
-            title: 'Financial Analytics is Admin-Only',
-            description:
-                'Business MRR, ARR, churn forecasts, and payment gateway health metrics are restricted to Admin operators.\nIn Customer mode, view your personal billing receipts under Invoices.',
-            suggestedRoute: Routes.invoices,
-            suggestedLabel: 'View Billing & Invoices',
-          );
-        }
+      final blockedFeature = AppFeature.routeFeature[route];
+      if (blockedFeature != null && !globalController.can(blockedFeature)) {
+        return _buildRoleRestrictedView(
+          context,
+          title: 'This area is not available for your role',
+          description:
+              'Your account does not include this module. Use the sidebar to open a screen your role can access.',
+          suggestedRoute: globalController.can(AppFeature.subscriptionsView)
+              ? Routes.subscriptions
+              : Routes.dashboard,
+          suggestedLabel: globalController.can(AppFeature.subscriptionsView)
+              ? 'Go to Subscriptions'
+              : 'Go to Dashboard',
+        );
       }
 
       switch (route) {

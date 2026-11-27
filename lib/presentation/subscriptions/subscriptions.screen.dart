@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
@@ -757,8 +758,8 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
     final isPaused = item.status == 'Paused';
     final isCancelledOrPendingCancel =
         item.status == 'Cancelled' || item.cancelAtPeriodEnd;
-    final isAdmin =
-        Get.isRegistered<GlobalController>() && GlobalController.to.isAdmin;
+    final canRefund = Get.isRegistered<GlobalController>() &&
+        GlobalController.to.can(AppFeature.subscriptionsIssueRefund);
 
     return CustomMoreActionButton<String>(
       onSelected: (action) => _handleRowMenuAction(context, action, item),
@@ -778,7 +779,7 @@ class SubscriptionsScreen extends GetView<SubscriptionsController> {
           iconData: LucideIcons.creditCard,
           label: 'Update Payment Method',
         ),
-        if (isAdmin)
+        if (canRefund)
           const CustomMoreActionItem(
             value: 'refund',
             iconData: LucideIcons.rotateCcw,

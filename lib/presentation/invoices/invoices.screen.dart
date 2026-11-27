@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
@@ -21,7 +22,8 @@ class InvoicesScreen extends GetView<InvoicesController> {
   final bool showStandaloneHeader;
 
   bool get _isAdmin =>
-      !Get.isRegistered<GlobalController>() || GlobalController.to.isAdmin;
+      !Get.isRegistered<GlobalController>() ||
+      GlobalController.to.can(AppFeature.invoicesMarkPaid);
 
   @override
   Widget build(BuildContext context) {

@@ -5,6 +5,7 @@ import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
@@ -180,7 +181,12 @@ class DashboardScreen extends GetView<DashboardController> {
         ? GlobalController.to
         : null;
 
-    final isCustomer = forceCustomer ?? (globalController?.isCustomer ?? false);
+    final isCustomer = forceCustomer ??
+        (globalController?.can(AppFeature.dashboardPersonalHero) ?? false);
+    final showPlatformOverview = forceCustomer == true
+        ? false
+        : (globalController?.can(AppFeature.dashboardPlatformOverview) ??
+            true);
 
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
@@ -205,24 +211,26 @@ class DashboardScreen extends GetView<DashboardController> {
               ),
               const SizedBox(height: 24),
             ],
-            _buildOverviewHeaderRow(context),
-            const SizedBox(height: 24),
-            _buildKpiSection(
-              context,
-              isDesktop: isDesktop,
-              forceLoading: forceLoading,
-              forceEmpty: forceEmpty,
-              overrideKpis: overrideKpis,
-            ),
-            const SizedBox(height: 24),
-            _buildLowerSection(
-              context,
-              isDesktop: isDesktop,
-              forceLoading: forceLoading,
-              forceEmpty: forceEmpty,
-              overrideRows: overrideRows,
-              overrideBars: overrideBars,
-            ),
+            if (showPlatformOverview) ...[
+              _buildOverviewHeaderRow(context),
+              const SizedBox(height: 24),
+              _buildKpiSection(
+                context,
+                isDesktop: isDesktop,
+                forceLoading: forceLoading,
+                forceEmpty: forceEmpty,
+                overrideKpis: overrideKpis,
+              ),
+              const SizedBox(height: 24),
+              _buildLowerSection(
+                context,
+                isDesktop: isDesktop,
+                forceLoading: forceLoading,
+                forceEmpty: forceEmpty,
+                overrideRows: overrideRows,
+                overrideBars: overrideBars,
+              ),
+            ],
           ],
         ),
       ),

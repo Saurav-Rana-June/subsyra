@@ -7,6 +7,7 @@ import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/models/auth/user_model.dart';
 import 'package:subsyra/data/services/auth_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/presentation/profile/controllers/profile.controller.dart';
 import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
@@ -63,6 +64,12 @@ class GlobalController extends GetxController {
 
   /// Whether current active role is Customer
   bool get isCustomer => role == UserRole.customer;
+
+  /// Feature gate backed by [AppPermissions] for the signed-in role.
+  bool can(String feature) {
+    ensureAppPermissionsSeeded();
+    return AppPermissions.allows(role, feature);
+  }
 
   /// String value of active role ('Admin' or 'Customer')
   String get roleValue => role.value;

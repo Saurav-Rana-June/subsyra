@@ -7,6 +7,7 @@ import 'package:subsyra/data/models/plans/plans_dto.dart';
 import 'package:subsyra/data/services/razorpay_checkout_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/dashboard/controllers/dashboard.controller.dart';
 import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
@@ -402,11 +403,11 @@ class SubscriptionsController extends GetxController {
       }
       errorMessage.value = null;
 
-      final isAdmin =
-          Get.isRegistered<GlobalController>() && GlobalController.to.isAdmin;
+      final listAll = Get.isRegistered<GlobalController>() &&
+          GlobalController.to.can(AppFeature.subscriptionsListAllUsers);
 
       final response = await _subscriptionService.getMySubscriptions(
-        allUsers: isAdmin,
+        allUsers: listAll,
       );
 
       if (response.success && response.data != null) {
@@ -936,7 +937,8 @@ class SubscriptionsController extends GetxController {
       onCancelSubscription(item);
 
   bool get _isAdminRefundEligible =>
-      Get.isRegistered<GlobalController>() && GlobalController.to.isAdmin;
+      Get.isRegistered<GlobalController>() &&
+      GlobalController.to.can(AppFeature.subscriptionsIssueRefund);
 
   bool _isRefundablePaymentStatus(String? status) {
     final normalized = status?.toUpperCase() ?? '';

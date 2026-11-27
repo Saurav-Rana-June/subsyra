@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scenario_kit_flutter/scenario_kit_flutter.dart';
 import 'package:subsyra/infrastructure/scenario/subsyra_scenario_kit.dart';
 import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
 import 'package:subsyra/presentation/payment/controllers/payment.controller.dart';
@@ -703,9 +704,10 @@ class PaymentScreen extends GetView<PaymentController> {
                     label: 'View details',
                   ),
                   if (p.canRefund &&
-                      (Get.isRegistered<GlobalController>()
-                          ? !GlobalController.to.isCustomer
-                          : true))
+                      (!Get.isRegistered<GlobalController>() ||
+                          GlobalController.to.can(
+                            AppFeature.paymentsIssueRefund,
+                          )))
                     const CustomMoreActionItem(
                       value: 'refund',
                       iconData: LucideIcons.rotateCcw,
@@ -889,9 +891,8 @@ class PaymentScreen extends GetView<PaymentController> {
           .toList(),
       onClose: controller.closePayment,
       onIssueRefund: (p.canRefund &&
-              (Get.isRegistered<GlobalController>()
-                  ? !GlobalController.to.isCustomer
-                  : true))
+              (!Get.isRegistered<GlobalController>() ||
+                  GlobalController.to.can(AppFeature.paymentsIssueRefund)))
           ? () {
               controller.closePayment();
               controller.startRefund(p);

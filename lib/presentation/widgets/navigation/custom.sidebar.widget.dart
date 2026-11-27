@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/data/enums/user_role.enum.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/widgets/buttons/custom.primary.button.dart';
 
@@ -167,6 +169,32 @@ class CustomSidebar extends StatelessWidget {
 
   /// Backwards-compatible default list (Admin suite)
   static const List<SidebarItem> defaultItems = adminItems;
+
+  static const Map<String, IconData> _routeIcons = {
+    Routes.dashboard: LucideIcons.layoutGrid,
+    Routes.subscriptions: LucideIcons.refreshCw,
+    Routes.plans: LucideIcons.layers,
+    Routes.customers: LucideIcons.users,
+    Routes.invoices: LucideIcons.fileText,
+    Routes.payments: LucideIcons.creditCard,
+    Routes.analytics: LucideIcons.trendingUp,
+    Routes.settings: LucideIcons.sliders,
+    Routes.profile: LucideIcons.user,
+  };
+
+  /// Sidebar built from [AppPermissions] for the signed-in role.
+  static List<SidebarItem> navigationFor(UserRole role) {
+    ensureAppPermissionsSeeded();
+    return [
+      for (final dest in AppPermissions.navigationFor(role))
+        SidebarItem(
+          title: dest.title,
+          icon: _routeIcons[dest.route] ?? LucideIcons.circle,
+          route: dest.route,
+          tooltip: dest.tooltip,
+        ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {

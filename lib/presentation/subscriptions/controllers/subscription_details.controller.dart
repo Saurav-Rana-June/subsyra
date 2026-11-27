@@ -4,6 +4,7 @@ import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/landing/controllers/landing.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
@@ -602,11 +603,11 @@ class SubscriptionDetailsController extends GetxController {
   }
 
   void onViewCustomerProfile(String customer) {
-    final isAdmin =
-        Get.isRegistered<GlobalController>() && GlobalController.to.isAdmin;
+    final openDirectory = Get.isRegistered<GlobalController>() &&
+        GlobalController.to.can(AppFeature.customersView);
     if (Get.isRegistered<LandingController>()) {
       Get.find<LandingController>().onNavigate(
-        isAdmin ? Routes.customers : Routes.profile,
+        openDirectory ? Routes.customers : Routes.profile,
       );
     } else {
       Get.snackbar(
