@@ -47,36 +47,29 @@ class SubsyraApp extends StatelessWidget {
       // Vital for dynamic desktop browser window resizing!
       rebuildFactor: RebuildFactors.change,
       builder: (context, child) {
-        final GlobalController globalController = Get.find<GlobalController>();
+        return GetMaterialApp(
+          title: AppConfig.appName,
+          debugShowCheckedModeBanner: false,
 
-        return Obx(() {
-          return GetMaterialApp(
-            title: AppConfig.appName,
-            debugShowCheckedModeBanner: false,
+          // Navigation & Routing
+          initialRoute: initialRoute,
+          getPages: Nav.routes,
 
-            // Navigation & Routing
-            initialRoute: initialRoute,
-            getPages: Nav.routes,
+          // Theme Configuration (light only)
+          theme: AppTheme.lightTheme,
+          themeMode: ThemeMode.light,
 
-            // Theme Configuration
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
-            themeMode: globalController.isDarkMode.value
-                ? ThemeMode.dark
-                : ThemeMode.light,
-
-            // Smooth cross-platform web scroll behavior (Mouse + Touch drag support)
-            scrollBehavior: const MaterialScrollBehavior().copyWith(
-              dragDevices: {
-                PointerDeviceKind.mouse,
-                PointerDeviceKind.touch,
-                PointerDeviceKind.stylus,
-                PointerDeviceKind.trackpad,
-                PointerDeviceKind.unknown,
-              },
-            ),
-          );
-        });
+          // Smooth cross-platform web scroll behavior (Mouse + Touch drag support)
+          scrollBehavior: const MaterialScrollBehavior().copyWith(
+            dragDevices: {
+              PointerDeviceKind.mouse,
+              PointerDeviceKind.touch,
+              PointerDeviceKind.stylus,
+              PointerDeviceKind.trackpad,
+              PointerDeviceKind.unknown,
+            },
+          ),
+        );
       },
     );
   }

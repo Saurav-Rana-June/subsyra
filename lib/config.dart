@@ -9,5 +9,11 @@ abstract final class AppConfig {
   /// Scenario Kit developer overlay and in-app functional test UI.
   static const bool scenarioKitEnabled = false;
 
+  /// When `true`, the app uses built-in mock datasets only and never calls the backend.
+  static const bool prototypeMode = true;
+
+  /// When `true`, the app always uses light theme (no dark or system appearance).
+  static const bool lightModeOnly = true;
+
   static String get apiBaseUrl => Environment.baseUrl;
 }

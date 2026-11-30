@@ -93,9 +93,9 @@ class DashboardScreen extends GetView<DashboardController> {
                 isDesktop: isDesktop,
                 forceCustomer: true,
                 forcePlanName: 'Growth Plan',
-                overrideKpis: DashboardController.kpiMetrics,
-                overrideRows: DashboardController.subscriptionRows,
-                overrideBars: DashboardController.statusBars,
+                overrideKpis: DashboardController.customerKpiMetrics,
+                overrideRows: DashboardController.customerSubscriptionRows,
+                overrideBars: DashboardController.customerStatusBars,
               );
             },
           ),
@@ -183,10 +183,13 @@ class DashboardScreen extends GetView<DashboardController> {
 
     final isCustomer = forceCustomer ??
         (globalController?.can(AppFeature.dashboardPersonalHero) ?? false);
-    final showPlatformOverview = forceCustomer == true
+    final showAdminOverview = forceCustomer == true
         ? false
         : (globalController?.can(AppFeature.dashboardPlatformOverview) ??
             true);
+    final showCustomerOverview = isCustomer;
+    final showMetricsSection = showAdminOverview || showCustomerOverview;
+    final useCustomerPresentation = isCustomer && !showAdminOverview;
 
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
@@ -203,6 +206,7 @@ class DashboardScreen extends GetView<DashboardController> {
               const SizedBox(height: 20),
             ],
             if (isCustomer) ...[
+              _buildCustomerAlertBanners(context),
               _buildCustomerSummaryHero(
                 context,
                 isDesktop: isDesktop,
@@ -211,15 +215,27 @@ class DashboardScreen extends GetView<DashboardController> {
               ),
               const SizedBox(height: 24),
             ],
-            if (showPlatformOverview) ...[
-              _buildOverviewHeaderRow(context),
+            if (showMetricsSection) ...[
+              _buildOverviewHeaderRow(
+                context,
+                isCustomerView: useCustomerPresentation,
+              ),
               const SizedBox(height: 24),
               _buildKpiSection(
                 context,
                 isDesktop: isDesktop,
                 forceLoading: forceLoading,
                 forceEmpty: forceEmpty,
-                overrideKpis: overrideKpis,
+                overrideKpis: useCustomerPresentation && overrideKpis == null
+                    ? (forceEmpty == true
+                        ? DashboardController.customerEmptyKpis
+                        : DashboardController.customerKpiMetrics)
+                    : overrideKpis,
+                fallbackKpis: useCustomerPresentation
+                    ? (forceEmpty == true
+                        ? DashboardController.customerEmptyKpis
+                        : controller.customerCurrentKpis)
+                    : null,
               ),
               const SizedBox(height: 24),
               _buildLowerSection(
@@ -227,8 +243,13 @@ class DashboardScreen extends GetView<DashboardController> {
                 isDesktop: isDesktop,
                 forceLoading: forceLoading,
                 forceEmpty: forceEmpty,
-                overrideRows: overrideRows,
-                overrideBars: overrideBars,
+                overrideRows: useCustomerPresentation && overrideRows == null
+                    ? DashboardController.customerSubscriptionRows
+                    : overrideRows,
+                overrideBars: useCustomerPresentation && overrideBars == null
+                    ? DashboardController.customerStatusBars
+                    : overrideBars,
+                isCustomerView: useCustomerPresentation,
               ),
             ],
           ],
@@ -416,14 +437,74 @@ class DashboardScreen extends GetView<DashboardController> {
   // ---------------------------------------------------------------------------
   // Overview Header Row
   // ---------------------------------------------------------------------------
-  Widget _buildOverviewHeaderRow(BuildContext context) {
+  Widget _buildCustomerAlertBanners(BuildContext context) {
+    return Obx(() {
+      final hero = controller.customerHero;
+      final normalized = (hero?.status ?? 'ACTIVE').toUpperCase();
+      final isPastDue =
+          normalized == 'PAST_DUE' || normalized == 'PAST DUE';
+      final isInactive =
+          normalized == 'INACTIVE' ||
+          normalized == 'EXPIRED' ||
+          normalized == 'NO ACTIVE PLAN';
+
+      if (!isPastDue && !isInactive) {
+        return const SizedBox.shrink();
+      }
+
+      if (isPastDue) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: CustomInfoBanner.danger(
+            title: 'Payment failed — action required',
+            description:
+                'We could not process your latest renewal. Update your payment method or pay now to avoid interruption.',
+            action: CustomPrimaryButton(
+              text: 'Pay Now',
+              height: 40,
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: AppColors.lightSurface,
+              onPressed: () {
+                if (Get.isRegistered<LandingController>()) {
+                  Get.find<LandingController>().onNavigate(Routes.subscriptions);
+                }
+              },
+            ),
+          ),
+        );
+      }
+
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: CustomInfoBanner.info(
+          title: 'No active subscription',
+          description:
+              'Browse plans to start or restore your subscription when you are ready.',
+          action: CustomOutlinedButton(
+            text: 'Browse Plans',
+            height: 40,
+            onPressed: () {
+              if (Get.isRegistered<LandingController>()) {
+                Get.find<LandingController>().onNavigate(Routes.plans);
+              }
+            },
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _buildOverviewHeaderRow(
+    BuildContext context, {
+    bool isCustomerView = false,
+  }) {
     final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
           child: Text(
-            'Overview',
+            isCustomerView ? 'Your overview' : 'Overview',
             key: const ValueKey('overview_title'),
             style: AppTypography.h2.copyWith(
               fontSize: AppScale.font(22),
@@ -460,6 +541,7 @@ class DashboardScreen extends GetView<DashboardController> {
     bool? forceLoading,
     bool? forceEmpty,
     List<KpiMetricItem>? overrideKpis,
+    List<KpiMetricItem>? fallbackKpis,
   }) {
     if (forceLoading == true) {
       return CustomKpiCardLoader.section(isDesktop: isDesktop);
@@ -468,9 +550,12 @@ class DashboardScreen extends GetView<DashboardController> {
       if (controller.isLoading.value) {
         return CustomKpiCardLoader.section(isDesktop: isDesktop);
       }
+      final adminEmpty = DashboardController.emptyKpis;
       final metrics = forceEmpty == true
-          ? DashboardController.emptyKpis
-          : (overrideKpis ?? controller.currentKpis);
+          ? (fallbackKpis ?? adminEmpty)
+          : (overrideKpis ??
+              fallbackKpis ??
+              controller.currentKpis);
       final kpiCards = [
         for (int i = 0; i < metrics.length; i++)
           _buildKpiCard(context, metrics[i], i),
@@ -559,6 +644,7 @@ class DashboardScreen extends GetView<DashboardController> {
     bool? forceEmpty,
     List<SubscriptionRow>? overrideRows,
     List<StatusBarItem>? overrideBars,
+    bool isCustomerView = false,
   }) {
     if (isDesktop) {
       return Row(
@@ -571,6 +657,7 @@ class DashboardScreen extends GetView<DashboardController> {
               forceLoading: forceLoading,
               forceEmpty: forceEmpty,
               overrideRows: overrideRows,
+              isCustomerView: isCustomerView,
             ),
           ),
           const SizedBox(width: 16),
@@ -580,6 +667,7 @@ class DashboardScreen extends GetView<DashboardController> {
               forceLoading: forceLoading,
               forceEmpty: forceEmpty,
               overrideBars: overrideBars,
+              isCustomerView: isCustomerView,
             ),
           ),
         ],
@@ -593,12 +681,14 @@ class DashboardScreen extends GetView<DashboardController> {
           forceLoading: forceLoading,
           forceEmpty: forceEmpty,
           overrideRows: overrideRows,
+          isCustomerView: isCustomerView,
         ),
         const SizedBox(height: 16),
         _SubscriptionStatusChartCard(
           forceLoading: forceLoading,
           forceEmpty: forceEmpty,
           overrideBars: overrideBars,
+          isCustomerView: isCustomerView,
         ),
       ],
     );
@@ -613,12 +703,14 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
   final bool? forceLoading;
   final bool? forceEmpty;
   final List<SubscriptionRow>? overrideRows;
+  final bool isCustomerView;
 
   const _SubscriptionSummaryCard({
     this.isDesktop = true,
     this.forceLoading,
     this.forceEmpty,
     this.overrideRows,
+    this.isCustomerView = false,
   });
 
   @override
@@ -636,16 +728,22 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(context),
+            _buildHeader(context, isCustomerView: isCustomerView),
             const SizedBox(height: 12),
             if (forceEmpty == true)
-              _buildEmptyPlaceholder(context)
+              _buildEmptyPlaceholder(context, isCustomerView: isCustomerView)
             else if (isDesktop)
-              _buildTableContent(context)
+              _buildTableContent(context, isCustomerView: isCustomerView)
             else
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: SizedBox(width: 440, child: _buildTableContent(context)),
+                child: SizedBox(
+                  width: 440,
+                  child: _buildTableContent(
+                    context,
+                    isCustomerView: isCustomerView,
+                  ),
+                ),
               ),
           ],
         ),
@@ -653,7 +751,10 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
     });
   }
 
-  Widget _buildEmptyPlaceholder(BuildContext context) {
+  Widget _buildEmptyPlaceholder(
+    BuildContext context, {
+    bool isCustomerView = false,
+  }) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 36),
@@ -667,7 +768,9 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
             ),
             const SizedBox(height: 8),
             Text(
-              'No subscriptions recorded yet',
+              isCustomerView
+                  ? 'You have no subscriptions yet'
+                  : 'No subscriptions recorded yet',
               style: AppTypography.r13.copyWith(
                 color: AppColors.textSecondaryLight,
               ),
@@ -678,14 +781,17 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(
+    BuildContext context, {
+    bool isCustomerView = false,
+  }) {
     final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
           child: Text(
-            'Subscription summary',
+            isCustomerView ? 'My subscriptions' : 'Subscription summary',
             overflow: TextOverflow.ellipsis,
             style: AppTypography.h3.copyWith(
               color: theme.colorScheme.onSurface,
@@ -709,13 +815,22 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
     );
   }
 
-  Widget _buildTableContent(BuildContext context) {
+  Widget _buildTableContent(
+    BuildContext context, {
+    bool isCustomerView = false,
+  }) {
     return Column(
-      children: [_buildTableHeader(context), _buildTableRows(context)],
+      children: [
+        _buildTableHeader(context, isCustomerView: isCustomerView),
+        _buildTableRows(context),
+      ],
     );
   }
 
-  Widget _buildTableHeader(BuildContext context) {
+  Widget _buildTableHeader(
+    BuildContext context, {
+    bool isCustomerView = false,
+  }) {
     final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -729,7 +844,7 @@ class _SubscriptionSummaryCard extends GetView<DashboardController> {
           Expanded(
             flex: 7,
             child: Text(
-              'Customer',
+              isCustomerView ? 'Plan' : 'Customer',
               style: AppTypography.r12.copyWith(
                 color: AppColors.textSecondaryLight,
               ),
@@ -845,11 +960,13 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
   final bool? forceLoading;
   final bool? forceEmpty;
   final List<StatusBarItem>? overrideBars;
+  final bool isCustomerView;
 
   const _SubscriptionStatusChartCard({
     this.forceLoading,
     this.forceEmpty,
     this.overrideBars,
+    this.isCustomerView = false,
   });
 
   @override
@@ -866,10 +983,10 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(context),
+            _buildHeader(context, isCustomerView: isCustomerView),
             const SizedBox(height: 16),
             if (forceEmpty == true)
-              _buildEmptyChartPlaceholder(context)
+              _buildEmptyChartPlaceholder(context, isCustomerView: isCustomerView)
             else
               _buildChartBody(context),
           ],
@@ -878,7 +995,10 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
     });
   }
 
-  Widget _buildEmptyChartPlaceholder(BuildContext context) {
+  Widget _buildEmptyChartPlaceholder(
+    BuildContext context, {
+    bool isCustomerView = false,
+  }) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 48),
@@ -892,7 +1012,9 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
             ),
             const SizedBox(height: 8),
             Text(
-              'No distribution data available',
+              isCustomerView
+                  ? 'No subscription status data yet'
+                  : 'No distribution data available',
               style: AppTypography.r13.copyWith(
                 color: AppColors.textSecondaryLight,
               ),
@@ -903,14 +1025,17 @@ class _SubscriptionStatusChartCard extends GetView<DashboardController> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(
+    BuildContext context, {
+    bool isCustomerView = false,
+  }) {
     final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
           child: Text(
-            'Subscription Status',
+            isCustomerView ? 'My subscription status' : 'Subscription Status',
             overflow: TextOverflow.ellipsis,
             style: AppTypography.h3.copyWith(
               color: theme.colorScheme.onSurface,

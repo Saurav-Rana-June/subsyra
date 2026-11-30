@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/permissions/permissions.dart';
@@ -215,6 +216,12 @@ class SubscriptionDetailsController extends GetxController {
   }
 
   Future<void> fetchDetails(int subscriptionId, {bool silent = false}) async {
+    if (PrototypeMode.guardFetch(
+      silent: silent,
+      setLoading: (v) => isLoadingDetails.value = v,
+    )) {
+      return;
+    }
     try {
       _lastLoadedSubId = subscriptionId;
       if (!silent) {
@@ -569,10 +576,12 @@ class SubscriptionDetailsController extends GetxController {
     }
 
     final subId = item.subscriptionId;
-    if (subId == null) {
+    if (subId == null || PrototypeMode.enabled) {
       CustomSnackbar.showSuccess(
         title: 'Payment Method Updated',
-        message: 'Updated payment credentials for ${item.customer}.',
+        message: subId == null
+            ? 'Updated payment credentials for ${item.customer}.'
+            : 'Payment method saved (prototype — no API call).',
       );
       return true;
     }

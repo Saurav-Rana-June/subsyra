@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:subsyra/data/models/api/api_response.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/data/services/invoice_service.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
@@ -430,6 +431,12 @@ class InvoicesController extends GetxController {
   // API Integration: Fetch Invoices & Summary KPIs
   // ---------------------------------------------------------------------------
   Future<void> fetchInvoicesData({bool silent = false}) async {
+    if (PrototypeMode.guardFetch(
+      silent: silent,
+      setLoading: (v) => isLoading.value = v,
+    )) {
+      return;
+    }
     try {
       if (!silent) {
         isLoading.value = true;
@@ -820,6 +827,15 @@ class InvoicesController extends GetxController {
       return false;
     }
 
+    if (PrototypeMode.enabled) {
+      isCreateModalRequested.value = false;
+      showNotice(
+        'Manual invoice created (prototype — no API call).',
+        tone: 'success',
+      );
+      return true;
+    }
+
     isSubmittingManualInvoice.value = true;
     final resp = await _invoiceService.createManualInvoice(
       userId: userId,
@@ -896,7 +912,7 @@ class InvoicesController extends GetxController {
     required Future<ApiResponse<InvoiceDto>> Function(int id) apiCall,
   }) async {
     final id = item.invoiceNumericId;
-    if (id == null) {
+    if (id == null || PrototypeMode.enabled) {
       statusOverrides[item.id] = fallbackStatus;
       selectedInvoice.value = null;
       showNotice(fallbackNotice, tone: 'success');

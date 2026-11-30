@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:subsyra/data/methods/api_client.dart';
 import 'package:subsyra/data/methods/app_method.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/data/models/api/api_response.dart';
 import 'package:subsyra/data/models/auth/login_response_model.dart';
 import 'package:subsyra/data/models/auth/user_model.dart';
@@ -35,6 +36,9 @@ class AuthService extends BaseService {
     bool showErrorSnackbar = false,
     String? defaultErrorMessage,
   }) async {
+    if (isPrototypeMode) {
+      return prototypeMutationOk<T>();
+    }
     try {
       final response = await requestFn();
       final parsed = ApiResponse<T>.fromJson(_asMap(response.data), parser);
@@ -86,6 +90,16 @@ class AuthService extends BaseService {
     required String email,
     required String password,
   }) async {
+    if (isPrototypeMode) {
+      final loginData = PrototypeMode.loginResponseFor(email);
+      await _persistLoginSession(loginData);
+      return ApiResponse<LoginResponseModel>(
+        success: true,
+        statusCode: 200,
+        message: 'Signed in (prototype).',
+        data: loginData,
+      );
+    }
     try {
       final response = await _apiClient.dio.post(
         '/users/login',
@@ -127,6 +141,17 @@ class AuthService extends BaseService {
     required String challengeToken,
     required String code,
   }) async {
+    if (isPrototypeMode) {
+      final loginData = PrototypeMode.loginResponseFor(
+        AppMethod.getUserEmail() ?? 'admin@subsyra.demo',
+      );
+      await _persistLoginSession(loginData);
+      return ApiResponse<LoginResponseModel>(
+        success: true,
+        statusCode: 200,
+        data: loginData,
+      );
+    }
     final res = await _execute<LoginResponseModel>(
       () => _apiClient.dio.post(
         '/users/login/2fa',
@@ -145,6 +170,25 @@ class AuthService extends BaseService {
 
   /// Fetches the profile of the currently authenticated user (GET /api/users/me).
   Future<ApiResponse<UserModel>?> getCurrentUser() async {
+    if (isPrototypeMode) {
+      final cached = AppMethod.getUserData();
+      if (cached != null) {
+        final user = UserModel.fromJson(cached);
+        return ApiResponse<UserModel>(
+          success: true,
+          statusCode: 200,
+          data: user,
+        );
+      }
+      final email = AppMethod.getUserEmail() ?? 'admin@subsyra.demo';
+      final user = PrototypeMode.userForLogin(email);
+      await _cacheUser(user);
+      return ApiResponse<UserModel>(
+        success: true,
+        statusCode: 200,
+        data: user,
+      );
+    }
     try {
       final response = await _apiClient.dio.get('/users/me');
       final apiResponse = ApiResponse<UserModel>.fromJson(
@@ -163,6 +207,10 @@ class AuthService extends BaseService {
 
   /// Blacklists current session token on the backend and clears local storage.
   Future<bool> logout() async {
+    if (isPrototypeMode) {
+      await AppMethod.clearSession();
+      return true;
+    }
     try {
       await _apiClient.dio.delete('/users/logout');
     } catch (e) {

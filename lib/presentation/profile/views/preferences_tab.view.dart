@@ -68,47 +68,19 @@ class PreferencesTabView extends GetView<ProfileController> {
             children: [
               _buildHeader(
                 'Appearance',
-                subtitle: 'Choose how Subsyra looks for you.',
+                subtitle: 'Subsyra uses light mode only.',
               ),
               const SizedBox(height: 20),
-
-              Obx(() {
-                final current = controller.selectedTheme.value;
-
-                return Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
-                  children: [
-                    _buildThemeCard(
-                      key: 'system',
-                      title: 'System default',
-                      subtitle: 'Matches your device',
-                      isSelected: current == 'system',
-                      previewBg: AppColors.lightSurface,
-                      sidebarColor: AppColors.lightInputBackground,
-                      barColor: AppColors.textMutedLight,
-                    ),
-                    _buildThemeCard(
-                      key: 'light',
-                      title: 'Light mode',
-                      subtitle: 'Always light',
-                      isSelected: current == 'light',
-                      previewBg: AppColors.lightSurface,
-                      sidebarColor: AppColors.lightInputBackground,
-                      barColor: AppColors.textMutedLight,
-                    ),
-                    _buildThemeCard(
-                      key: 'dark',
-                      title: 'Dark mode',
-                      subtitle: 'Always dark',
-                      isSelected: current == 'dark',
-                      previewBg: AppColors.darkSurface,
-                      sidebarColor: AppColors.darkBorder,
-                      barColor: AppColors.textSecondaryDark,
-                    ),
-                  ],
-                );
-              }),
+              _buildThemeCard(
+                key: 'light',
+                title: 'Light mode',
+                subtitle: 'Always on',
+                isSelected: true,
+                previewBg: AppColors.lightSurface,
+                sidebarColor: AppColors.lightInputBackground,
+                barColor: AppColors.textMutedLight,
+                selectable: false,
+              ),
             ],
           ),
         ),
@@ -230,12 +202,15 @@ class PreferencesTabView extends GetView<ProfileController> {
     required Color previewBg,
     required Color sidebarColor,
     required Color barColor,
+    bool selectable = true,
   }) {
     return InkWell(
-      onTap: () {
-        controller.selectedTheme.value = key;
-        controller.isDirty.value = true;
-      },
+      onTap: selectable
+          ? () {
+              controller.selectedTheme.value = key;
+              controller.isDirty.value = true;
+            }
+          : null,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         width: isDesktop ? 220 : double.infinity,

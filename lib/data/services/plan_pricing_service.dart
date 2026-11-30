@@ -12,6 +12,9 @@ class PlanPricingService extends BaseService {
   Future<ApiResponse<List<PlanPricingDto>>> getActivePlans({
     String? interval,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<List<PlanPricingDto>>();
+    }
     try {
       final queryParams = <String, dynamic>{
         if (interval != null && interval.isNotEmpty) 'interval': interval,
@@ -46,6 +49,9 @@ class PlanPricingService extends BaseService {
 
   /// Fetches pricing FAQs via GET /api/plans/faqs
   Future<ApiResponse<List<PlanFaqDto>>> getPlanFaqs() async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<List<PlanFaqDto>>();
+    }
     try {
       final response = await _apiClient.dio.get('/plans/faqs');
 
@@ -73,6 +79,9 @@ class PlanPricingService extends BaseService {
   /// Fetches tier feature comparison matrix via GET /api/plans/feature-comparisons
   Future<ApiResponse<List<PlanComparisonCategoryDto>>>
   getPlanFeatureComparisons() async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<List<PlanComparisonCategoryDto>>();
+    }
     try {
       final response = await _apiClient.dio.get('/plans/feature-comparisons');
 
@@ -101,6 +110,9 @@ class PlanPricingService extends BaseService {
   Future<ApiResponse<EnterpriseInquiryResponseDto>> submitEnterpriseInquiry(
     EnterpriseInquiryRequestDto request,
   ) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<EnterpriseInquiryResponseDto>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/inquiries',

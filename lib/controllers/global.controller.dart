@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:subsyra/config.dart';
 import 'package:subsyra/data/enums/user_role.enum.dart';
 import 'package:subsyra/data/methods/app_method.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/data/models/auth/user_model.dart';
 import 'package:subsyra/data/services/auth_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
@@ -20,7 +23,7 @@ import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart'
 ///                       directory, invoices ledger, payments/refunds, and analytics.
 /// - UserRole.customer : Subscriber portal, browse plans, manage personal subscriptions,
 ///                       billing & receipts, and profile.
-UserRole currentRole = UserRole.admin;
+UserRole currentRole = UserRole.customer;
 // =============================================================================
 
 /// Global controller managing app-wide states such as theme mode,
@@ -30,6 +33,9 @@ class GlobalController extends GetxController {
       : _authService = authService ?? AuthService();
 
   static GlobalController get to => Get.find<GlobalController>();
+
+  /// Mirrors [AppConfig.prototypeMode] for mock-only UI with no backend calls.
+  static bool get prototypeMode => AppConfig.prototypeMode;
 
   final AuthService _authService;
   bool _isHandlingSessionExpired = false;
@@ -104,10 +110,7 @@ class GlobalController extends GetxController {
   }
 
   void _loadPersistedSettings() {
-    final savedDark = AppMethod.getDarkMode();
-    if (savedDark != null) {
-      isDarkMode.value = savedDark;
-    }
+    _applyLightOnlyTheme();
 
     isSidebarCollapsed.value = AppMethod.getSidebarCollapsed();
     isAuthenticated.value = AppMethod.hasToken();
@@ -122,14 +125,26 @@ class GlobalController extends GetxController {
       } catch (_) {}
     }
 
-    // Automatically fetch latest profile details if authenticated
-    if (isAuthenticated.value) {
+    if (prototypeMode) {
+      currentRole = UserRole.customer;
+      if (isAuthenticated.value) {
+        final email = AppMethod.getUserEmail() ?? 'customer@subsyra.demo';
+        final prototypeUser = PrototypeMode.userForLogin(email);
+        currentUser.value = prototypeUser;
+        currentRole = prototypeUser.role;
+        unawaited(syncCurrentUser(prototypeUser));
+      }
+    } else if (isAuthenticated.value) {
       fetchProfileDetails(silent: true);
     }
   }
 
   /// Fetches the authenticated user profile from GET /api/users/me
   Future<UserModel?> fetchProfileDetails({bool silent = false}) async {
+    if (prototypeMode) {
+      if (!silent) isLoadingProfile.value = false;
+      return currentUser.value;
+    }
     if (!AppMethod.hasToken()) {
       isAuthenticated.value = false;
       currentUser.value = null;
@@ -172,7 +187,7 @@ class GlobalController extends GetxController {
     isAuthenticated.value = false;
     currentUser.value = null;
     localAvatarBytes.value = null;
-    currentRole = UserRole.admin;
+    currentRole = prototypeMode ? UserRole.customer : UserRole.admin;
     isLoadingProfile.value = false;
     await AppMethod.clearSession();
 
@@ -251,8 +266,12 @@ class GlobalController extends GetxController {
     applyThemePreference(user.preferences.theme);
   }
 
-  /// Applies `'system' | 'light' | 'dark'` theme selection cleanly.
+  /// Appearance is fixed to light mode when [AppConfig.lightModeOnly] is enabled.
   void applyThemePreference(String themeKey) {
+    if (AppConfig.lightModeOnly) {
+      _applyLightOnlyTheme();
+      return;
+    }
     switch (themeKey) {
       case 'dark':
         isDarkMode.value = true;
@@ -271,8 +290,18 @@ class GlobalController extends GetxController {
     }
   }
 
-  /// Toggle dark mode and persist preference
+  void _applyLightOnlyTheme() {
+    isDarkMode.value = false;
+    AppMethod.setDarkMode(false);
+    Get.changeThemeMode(ThemeMode.light);
+  }
+
+  /// No-op while [AppConfig.lightModeOnly] is enabled.
   void toggleTheme() {
+    if (AppConfig.lightModeOnly) {
+      _applyLightOnlyTheme();
+      return;
+    }
     isDarkMode.value = !isDarkMode.value;
     AppMethod.setDarkMode(isDarkMode.value);
     Get.changeThemeMode(isDarkMode.value ? ThemeMode.dark : ThemeMode.light);

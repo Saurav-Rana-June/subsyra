@@ -18,6 +18,9 @@ class SubscriptionService extends BaseService {
     required String errorMessage,
     Map<String, dynamic>? body,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<SubscriptionDto>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/subscription/$subscriptionId/$actionPath',
@@ -44,6 +47,9 @@ class SubscriptionService extends BaseService {
     int? userId,
     bool allUsers = false,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<List<SubscriptionDto>>();
+    }
     try {
       final queryParams = <String, dynamic>{
         if (status != null && status.isNotEmpty) 'status': status,
@@ -76,6 +82,9 @@ class SubscriptionService extends BaseService {
   Future<ApiResponse<SubscriptionDto>> getSubscriptionById(
     int subscriptionId,
   ) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<SubscriptionDto>();
+    }
     try {
       final response = await _apiClient.dio.get('/subscription/$subscriptionId');
 
@@ -97,6 +106,9 @@ class SubscriptionService extends BaseService {
     required int subscriptionId,
     required int newPlanId,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<ProrationPreviewDto>();
+    }
     try {
       final response = await _apiClient.dio.get(
         '/subscription/$subscriptionId/preview-change',
@@ -121,6 +133,9 @@ class SubscriptionService extends BaseService {
     required int subscriptionId,
     required int newPlanId,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<Map<String, dynamic>>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/subscription/$subscriptionId/change-plan',
@@ -144,6 +159,9 @@ class SubscriptionService extends BaseService {
   Future<ApiResponse<SubscriptionDto>> createSubscription({
     required int planId,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<SubscriptionDto>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/subscription',
@@ -210,6 +228,9 @@ class SubscriptionService extends BaseService {
   Future<ApiResponse<Map<String, dynamic>>> initiateCheckout(
     int subscriptionId,
   ) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<Map<String, dynamic>>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/payments/checkout',
@@ -235,6 +256,9 @@ class SubscriptionService extends BaseService {
     required String razorpayPaymentId,
     required String razorpaySignature,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<Map<String, dynamic>>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/payments/verify',
@@ -263,6 +287,9 @@ class SubscriptionService extends BaseService {
     required int subscriptionId,
     String? status,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<List<Map<String, dynamic>>>();
+    }
     try {
       final response = await _apiClient.dio.get(
         '/payments',
@@ -291,6 +318,9 @@ class SubscriptionService extends BaseService {
   Future<ApiResponse<List<Map<String, dynamic>>>> getPaymentRefunds(
     int paymentId,
   ) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<List<Map<String, dynamic>>>();
+    }
     try {
       final response = await _apiClient.dio.get('/payments/$paymentId/refunds');
 
@@ -315,6 +345,9 @@ class SubscriptionService extends BaseService {
     required int amountPaise,
     required String reason,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<Map<String, dynamic>>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/payments/$paymentId/refund',
@@ -338,6 +371,9 @@ class SubscriptionService extends BaseService {
   Future<ApiResponse<SubscriptionDetailsDto>> getSubscriptionDetails(
     int subscriptionId,
   ) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<SubscriptionDetailsDto>();
+    }
     try {
       final response = await _apiClient.dio.get(
         '/subscription/$subscriptionId/details',
@@ -360,6 +396,9 @@ class SubscriptionService extends BaseService {
   Future<ApiResponse<List<SubscriptionActivityDto>>> getSubscriptionActivity(
     int subscriptionId,
   ) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<List<SubscriptionActivityDto>>();
+    }
     try {
       final response = await _apiClient.dio.get(
         '/subscription/$subscriptionId/activity',
@@ -388,6 +427,9 @@ class SubscriptionService extends BaseService {
     String? last4,
     String? expiry,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<PaymentMethodDto>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/subscription/$subscriptionId/payment-method',

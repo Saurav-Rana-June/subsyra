@@ -17,6 +17,9 @@ class DashboardService extends BaseService {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<DashboardDataDto>();
+    }
     try {
       final queryParams = <String, dynamic>{
         'period': period,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/data/services/razorpay_checkout_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
@@ -755,6 +756,13 @@ class PaymentController extends GetxController {
   }
 
   Future<void> retryPayment(PaymentItem p) async {
+    if (PrototypeMode.enabled) {
+      showNotice(
+        'Payment ${p.id} verified (prototype — no API call).',
+        tone: 'success',
+      );
+      return;
+    }
     final numericSubId = int.tryParse(p.subscriptionId.trim());
     if (numericSubId == null) {
       showNotice(

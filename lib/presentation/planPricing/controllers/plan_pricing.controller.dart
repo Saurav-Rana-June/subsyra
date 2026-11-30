@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/models/api/api_response.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/data/services/plan_pricing_service.dart';
 import 'package:subsyra/data/services/razorpay_checkout_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
@@ -287,6 +288,10 @@ class PlanPricingController extends GetxController {
 
   /// Fetches all active pricing plan tiers via GET /api/plans
   Future<void> fetchActivePlans() async {
+    if (PrototypeMode.enabled) {
+      isLoadingPlans.value = false;
+      return;
+    }
     isLoadingPlans.value = true;
     final response = await _planService.getActivePlans();
     isLoadingPlans.value = false;
@@ -301,6 +306,13 @@ class PlanPricingController extends GetxController {
     final isTest =
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
     if (isTest) return;
+
+    if (PrototypeMode.guardFetch(
+      silent: silent,
+      setLoading: (v) => isLoadingMarketingContent.value = v,
+    )) {
+      return;
+    }
 
     if (!silent) {
       isLoadingMarketingContent.value = true;
@@ -375,6 +387,12 @@ class PlanPricingController extends GetxController {
   Future<void> fetchActiveSubscription() async {
     final token = AppMethod.getUserToken();
     if (token == null || token.isEmpty) {
+      activeSubscription.value = null;
+      return;
+    }
+
+    if (PrototypeMode.enabled) {
+      isLoadingSubscription.value = false;
       activeSubscription.value = null;
       return;
     }
@@ -964,7 +982,7 @@ class PlanPricingController extends GetxController {
     }
 
     // If customer has a live subscription, calculate proration via API
-    if (targetPlanId != null) {
+    if (targetPlanId != null && !PrototypeMode.enabled) {
       isLoadingProration.value = true;
       final response = await _subscriptionService.previewPlanChange(
         subscriptionId: activeSubscription.value!.id,
@@ -991,6 +1009,19 @@ class PlanPricingController extends GetxController {
     if (targetIndex == null) return;
 
     final target = tiers[targetIndex];
+
+    if (PrototypeMode.enabled) {
+      isSubmittingChange.value = false;
+      modalPlanIndex.value = null;
+      activeProrationPreview.value = null;
+      _emitPlanNotice(
+        bg: AppColors.successContainer,
+        fg: AppColors.successText,
+        title: 'You are now on ${target.name}',
+        text: 'Plan change simulated (prototype — no API call).',
+      );
+      return;
+    }
     final targetPlanId = getPlanIdForTier(target);
     final modal = activeModalData;
 
@@ -1279,6 +1310,20 @@ class PlanPricingController extends GetxController {
         title: 'Required Fields',
         message: 'Please enter your full name and work email address.',
       );
+      return;
+    }
+
+    if (PrototypeMode.guardMutation(
+      _planService,
+      title: 'Inquiry Sent',
+      message: 'Enterprise inquiry recorded (prototype — no API call).',
+    )) {
+      showContactSalesModal.value = false;
+      contactNameController.clear();
+      contactEmailController.clear();
+      contactCompanyController.clear();
+      contactVolumeController.clear();
+      contactMessageController.clear();
       return;
     }
 

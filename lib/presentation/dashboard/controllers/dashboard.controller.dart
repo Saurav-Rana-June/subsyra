@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/models/dashboard/dashboard_dto.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/data/services/dashboard_service.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 
@@ -141,6 +143,98 @@ class DashboardController extends GetxController {
     ),
   ];
 
+  /// Customer-scoped KPI fallbacks (mirrors `GET /api/dashboard` customer persona).
+  static const List<KpiMetricItem> customerKpiMetrics = [
+    KpiMetricItem(
+      icon: LucideIcons.refreshCw,
+      badgeText: 'Active',
+      badgeBg: AppColors.successContainer,
+      badgeFg: AppColors.successText,
+      title: 'Active Subscriptions',
+      mainValue: '1',
+      subValue: ' / 1',
+    ),
+    KpiMetricItem(
+      icon: LucideIcons.barChart2,
+      badgeText: 'YTD',
+      badgeBg: AppColors.infoContainer,
+      badgeFg: AppColors.infoText,
+      title: 'Total Amount Spent',
+      mainValue: '₹ 5,306',
+    ),
+    KpiMetricItem(
+      icon: LucideIcons.fileText,
+      badgeText: '100%',
+      badgeBg: AppColors.successContainer,
+      badgeFg: AppColors.successText,
+      title: 'Invoices Paid',
+      mainValue: '3',
+      subValue: ' / 3',
+    ),
+    KpiMetricItem(
+      icon: LucideIcons.trendingUp,
+      badgeText: 'Auto-Pay',
+      badgeBg: AppColors.successContainer,
+      badgeFg: AppColors.successText,
+      title: 'Next Renewal',
+      mainValue: '19 Days',
+    ),
+  ];
+
+  static const List<KpiMetricItem> customerEmptyKpis = [
+    KpiMetricItem(
+      icon: LucideIcons.refreshCw,
+      badgeText: '—',
+      badgeBg: AppColors.lightInputBackground,
+      badgeFg: AppColors.textMutedLight,
+      title: 'Active Subscriptions',
+      mainValue: '0',
+      subValue: ' / 0',
+    ),
+    KpiMetricItem(
+      icon: LucideIcons.barChart2,
+      badgeText: '—',
+      badgeBg: AppColors.lightInputBackground,
+      badgeFg: AppColors.textMutedLight,
+      title: 'Total Amount Spent',
+      mainValue: '₹ 0',
+    ),
+    KpiMetricItem(
+      icon: LucideIcons.fileText,
+      badgeText: '—',
+      badgeBg: AppColors.lightInputBackground,
+      badgeFg: AppColors.textMutedLight,
+      title: 'Invoices Paid',
+      mainValue: '0',
+      subValue: ' / 0',
+    ),
+    KpiMetricItem(
+      icon: LucideIcons.trendingUp,
+      badgeText: '—',
+      badgeBg: AppColors.lightInputBackground,
+      badgeFg: AppColors.textMutedLight,
+      title: 'Next Renewal',
+      mainValue: 'N/A',
+    ),
+  ];
+
+  static const List<SubscriptionRow> customerSubscriptionRows = [
+    SubscriptionRow(
+      name: 'Growth Plan',
+      date: '24.11.2026',
+      status: 'Active',
+      bg: AppColors.successContainer,
+      fg: AppColors.successText,
+    ),
+  ];
+
+  static const List<StatusBarItem> customerStatusBars = [
+    StatusBarItem(heightFactor: 1.0, percentage: '100%', label: 'Active'),
+    StatusBarItem(heightFactor: 0.0, percentage: '0%', label: 'Trialing'),
+    StatusBarItem(heightFactor: 0.0, percentage: '0%', label: 'Past Due'),
+    StatusBarItem(heightFactor: 0.0, percentage: '0%', label: 'Cancelled'),
+  ];
+
   static const List<KpiMetricItem> highChurnKpis = [
     KpiMetricItem(
       icon: LucideIcons.barChart2,
@@ -276,6 +370,29 @@ class DashboardController extends GetxController {
   // ---------------------------------------------------------------------------
   CustomerHeroDto? get customerHero => dashboardData.value?.customerHero;
 
+  bool get isCustomerDashboardView =>
+      Get.isRegistered<GlobalController>() && GlobalController.to.isCustomer;
+
+  List<KpiMetricItem> get customerCurrentKpis {
+    final metrics = dashboardData.value?.kpiMetrics;
+    if (metrics != null && metrics.isNotEmpty) {
+      return metrics
+          .map(
+            (m) => KpiMetricItem(
+              icon: m.iconData,
+              badgeText: m.badgeText,
+              badgeBg: m.badgeBg,
+              badgeFg: m.badgeFg,
+              title: m.title,
+              mainValue: m.mainValue,
+              subValue: m.subValue,
+            ),
+          )
+          .toList();
+    }
+    return customerKpiMetrics;
+  }
+
   List<String> get dynamicPeriodOptions =>
       dashboardData.value?.periodOptions ?? periodOptions;
 
@@ -305,6 +422,9 @@ class DashboardController extends GetxController {
         );
       }).toList();
     }
+    if (isCustomerDashboardView) {
+      return customerCurrentKpis;
+    }
     return kpiMetrics;
   }
 
@@ -312,8 +432,13 @@ class DashboardController extends GetxController {
     final rows = dashboardData.value?.subscriptionSummary.rows;
     if (rows != null && rows.isNotEmpty) {
       return rows.map((r) {
+        final name = isCustomerDashboardView
+            ? ((r.planName?.trim().isNotEmpty == true)
+                ? r.planName!.trim()
+                : r.customerName)
+            : r.customerName;
         return SubscriptionRow(
-          name: r.customerName,
+          name: name,
           date: r.formattedDate,
           status: r.displayStatus,
           bg: r.statusBg,
@@ -321,7 +446,7 @@ class DashboardController extends GetxController {
         );
       }).toList();
     }
-    return subscriptionRows;
+    return isCustomerDashboardView ? customerSubscriptionRows : subscriptionRows;
   }
 
   List<StatusBarItem> get currentStatusBars {
@@ -335,7 +460,7 @@ class DashboardController extends GetxController {
         );
       }).toList();
     }
-    return statusBars;
+    return isCustomerDashboardView ? customerStatusBars : statusBars;
   }
 
   @override
@@ -356,6 +481,12 @@ class DashboardController extends GetxController {
     final isTest =
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
     if (isTest) {
+      return;
+    }
+    if (PrototypeMode.guardFetch(
+      silent: silent,
+      setLoading: (v) => isLoading.value = v,
+    )) {
       return;
     }
     try {

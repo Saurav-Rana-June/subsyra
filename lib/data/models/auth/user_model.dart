@@ -7,7 +7,7 @@ class UserPreferencesModel {
     this.language = 'en-US',
     this.timezone = 'IST',
     this.dateFormat = 'DD.MM.YYYY',
-    this.theme = 'system',
+    this.theme = 'light',
   });
 
   final String language;

@@ -2,15 +2,44 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
+import 'package:subsyra/config.dart';
 import 'package:subsyra/data/methods/api_client.dart';
+import 'package:subsyra/data/models/api/api_response.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Base service providing shared error extraction, auth validation, and notification handlers.
 abstract class BaseService {
   final Logger logger = Logger();
 
+  bool get isPrototypeMode => AppConfig.prototypeMode;
+
+  /// Non-network response returned from service methods while [AppConfig.prototypeMode] is on.
+  ApiResponse<T> skipApiInPrototypeMode<T>() {
+    return ApiResponse<T>(
+      success: false,
+      message: PrototypeMode.skipMessage,
+    );
+  }
+
+  ApiResponse<T> prototypeMutationOk<T>({
+    T? data,
+    String message = 'Saved (prototype — no API call).',
+  }) {
+    return ApiResponse<T>(
+      success: true,
+      statusCode: 200,
+      message: message,
+      data: data,
+    );
+  }
+
   /// Handles Dio exceptions, displays clean snackbars, and triggers auto logout on 401.
   void handleError(dynamic error, {String? defaultMessage}) {
+    if (error is DioException &&
+        error.error is PrototypeModeNetworkBlocked) {
+      return;
+    }
     String message =
         defaultMessage ?? 'An unexpected error occurred. Please try again.';
 

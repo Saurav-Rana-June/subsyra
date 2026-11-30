@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:subsyra/config.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/services/razorpay/razorpay_models.dart';
@@ -108,6 +109,12 @@ class RazorpayCheckoutService {
     int? amountOverridePaise,
     Map<String, dynamic>? notes,
   }) async {
+    if (AppConfig.prototypeMode) {
+      return const RazorpayVerifyResult(
+        isVerified: true,
+        verifyData: <String, dynamic>{},
+      );
+    }
     final request = buildRequestFromCheckoutData(
       checkoutData,
       description: description,

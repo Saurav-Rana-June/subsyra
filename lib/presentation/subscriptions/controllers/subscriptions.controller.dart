@@ -4,6 +4,7 @@ import 'package:logger/logger.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/models/api/api_response.dart';
 import 'package:subsyra/data/models/plans/plans_dto.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/data/services/razorpay_checkout_service.dart';
 import 'package:subsyra/data/services/subscription_service.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
@@ -397,6 +398,12 @@ class SubscriptionsController extends GetxController {
   // API Integration: Fetch & Refresh Subscriptions
   // ---------------------------------------------------------------------------
   Future<void> fetchSubscriptions({bool silent = false}) async {
+    if (PrototypeMode.guardFetch(
+      silent: silent,
+      setLoading: (v) => isLoading.value = v,
+    )) {
+      return;
+    }
     try {
       if (!silent) {
         isLoading.value = true;
@@ -701,6 +708,14 @@ class SubscriptionsController extends GetxController {
       return;
     }
 
+    if (PrototypeMode.guardMutation(
+      _subscriptionService,
+      title: successTitle,
+      message: fallbackMessage,
+    )) {
+      return;
+    }
+
     isProcessingAction.value = true;
     final response = await apiCall(subId);
     isProcessingAction.value = false;
@@ -727,6 +742,16 @@ class SubscriptionsController extends GetxController {
       _showSnackbar(
         title: 'Checkout Triggered',
         message: 'Opening Razorpay payment portal for pending invoice...',
+      );
+      return;
+    }
+
+    if (PrototypeMode.enabled) {
+      _showSnackbar(
+        title: 'Payment Successful',
+        message:
+            'Payment simulated for ${item?.customer ?? 'subscription'} (prototype).',
+        isSuccess: true,
       );
       return;
     }
@@ -1070,6 +1095,16 @@ class SubscriptionsController extends GetxController {
         title: 'Admin Only',
         message: 'Only platform administrators can issue refunds.',
         isError: true,
+      );
+      return;
+    }
+
+    if (PrototypeMode.enabled) {
+      _showSnackbar(
+        title: 'Refund Issued',
+        message:
+            '${isFull ? "Full" : "Partial"} refund of ₹${amount.toStringAsFixed(2)} simulated for ${item.customer} (${item.id}).',
+        isSuccess: true,
       );
       return;
     }

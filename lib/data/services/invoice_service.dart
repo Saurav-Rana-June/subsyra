@@ -39,6 +39,9 @@ class InvoiceService extends BaseService {
     required String actionPath,
     required String errorMessage,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<InvoiceDto>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/invoices/$invoiceId/$actionPath',
@@ -66,6 +69,9 @@ class InvoiceService extends BaseService {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<List<InvoiceDto>>();
+    }
     try {
       final params = _buildFilterParams(
         subscriptionId: subscriptionId,
@@ -98,6 +104,9 @@ class InvoiceService extends BaseService {
 
   /// Fetches invoice KPI summary totals via GET /api/invoices/summary.
   Future<ApiResponse<InvoiceSummaryDto>> getInvoiceSummary() async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<InvoiceSummaryDto>();
+    }
     try {
       final response = await _apiClient.dio.get('/invoices/summary');
 
@@ -116,6 +125,9 @@ class InvoiceService extends BaseService {
 
   /// Fetches a single invoice via GET /api/invoices/{id}.
   Future<ApiResponse<InvoiceDto>> getInvoiceById(int invoiceId) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<InvoiceDto>();
+    }
     try {
       final response = await _apiClient.dio.get('/invoices/$invoiceId');
 
@@ -141,6 +153,9 @@ class InvoiceService extends BaseService {
     String billingReason = 'MANUAL_INVOICE',
     String status = 'OPEN',
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<InvoiceDto>();
+    }
     try {
       final response = await _apiClient.dio.post(
         '/invoices',
@@ -185,6 +200,9 @@ class InvoiceService extends BaseService {
 
   /// Resends an invoice receipt to the customer via POST /api/invoices/{id}/resend.
   Future<ApiResponse<Map<String, dynamic>>> resendReceipt(int invoiceId) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<Map<String, dynamic>>();
+    }
     try {
       final response = await _apiClient.dio.post('/invoices/$invoiceId/resend');
 
@@ -210,6 +228,9 @@ class InvoiceService extends BaseService {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<String>();
+    }
     try {
       final params = _buildFilterParams(
         subscriptionId: subscriptionId,
@@ -242,6 +263,9 @@ class InvoiceService extends BaseService {
 
   /// Fetches printable HTML receipt via GET /api/invoices/{id}/receipt.
   Future<ApiResponse<String>> getReceiptHtml(int invoiceId) async {
+    if (isPrototypeMode) {
+      return skipApiInPrototypeMode<String>();
+    }
     try {
       final response = await _apiClient.dio.get<String>(
         '/invoices/$invoiceId/receipt',

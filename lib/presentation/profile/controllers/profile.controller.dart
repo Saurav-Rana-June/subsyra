@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:subsyra/config.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/models/auth/user_model.dart';
@@ -106,7 +107,8 @@ class ProfileController extends GetxController {
   bool _isHydrating = false;
 
   bool get emailChanged => isEmailChanged.value;
-  bool get _hasLiveBackend => _hasCustomService || AppMethod.hasToken();
+  bool get _hasLiveBackend =>
+      !AppConfig.prototypeMode && (_hasCustomService || AppMethod.hasToken());
 
   // Email verification modal state
   final RxBool isVerifyEmailModalOpen = false.obs;
@@ -227,7 +229,7 @@ class ProfileController extends GetxController {
   final RxString selectedLanguage = 'en-US'.obs;
   final RxString selectedTimeZone = 'IST'.obs;
   final RxString selectedDateFormat = 'DD.MM.YYYY'.obs;
-  final RxString selectedTheme = 'system'.obs;
+  final RxString selectedTheme = 'light'.obs;
 
   String get datePreview {
     switch (selectedDateFormat.value) {
@@ -406,7 +408,7 @@ class ProfileController extends GetxController {
     selectedLanguage.value = user.preferences.language;
     selectedTimeZone.value = user.preferences.timezone;
     selectedDateFormat.value = user.preferences.dateFormat;
-    selectedTheme.value = user.preferences.theme;
+    selectedTheme.value = 'light';
 
     securityAlerts.value = user.notifications.securityAlerts;
     billingSummaries.value = user.notifications.billingSummaries;

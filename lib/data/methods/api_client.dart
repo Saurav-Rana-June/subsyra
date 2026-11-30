@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:logger/logger.dart';
+import 'package:subsyra/config.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/methods/app_method.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
 import 'package:subsyra/infrastructure/environment/environment.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
@@ -28,6 +30,16 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
+          if (AppConfig.prototypeMode) {
+            return handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.cancel,
+                error: const PrototypeModeNetworkBlocked(),
+                message: 'Prototype mode: network requests are disabled.',
+              ),
+            );
+          }
           final token = AppMethod.getUserToken();
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
@@ -132,6 +144,9 @@ class ApiClient {
     Future<Response> Function(Dio dio) requestFn, {
     T Function(dynamic json)? parser,
   }) async {
+    if (AppConfig.prototypeMode) {
+      return null;
+    }
     try {
       final response = await requestFn(_dio);
       if (parser != null) {
