@@ -39,15 +39,15 @@ abstract final class PrototypeMode {
 
   static UserRole roleForEmail(String email) {
     final normalized = email.trim().toLowerCase();
-    if (normalized.contains('admin')) {
-      return UserRole.admin;
+    if (normalized.contains('customer')) {
+      return UserRole.customer;
     }
-    return UserRole.customer;
+    return UserRole.admin;
   }
 
   static UserModel userForLogin(String email) {
     final resolvedEmail =
-        email.trim().isEmpty ? 'customer@subsyra.demo' : email.trim();
+        email.trim().isEmpty ? 'admin@subsyra.demo' : email.trim();
     final role = roleForEmail(resolvedEmail);
     if (role == UserRole.customer) {
       return UserModel(

@@ -136,22 +136,16 @@ class CustomSidebar extends StatelessWidget {
   /// Simplified Navigation Suite for Customer Role
   static const List<SidebarItem> customerItems = [
     SidebarItem(
-      title: 'Dashboard',
-      icon: LucideIcons.layoutGrid,
-      route: Routes.dashboard,
-      tooltip: 'Personal subscription overview & billing summary',
+      title: 'My Subscriptions',
+      icon: LucideIcons.refreshCw,
+      route: Routes.subscriptions,
+      tooltip: 'Manage your active plan, upgrade or cancel',
     ),
     SidebarItem(
       title: 'Plans',
       icon: LucideIcons.layers,
       route: Routes.plans,
       tooltip: 'Browse available pricing plans & upgrades',
-    ),
-    SidebarItem(
-      title: 'My Subscriptions',
-      icon: LucideIcons.refreshCw,
-      route: Routes.subscriptions,
-      tooltip: 'Manage your active plan, upgrade or cancel',
     ),
     SidebarItem(
       title: 'Invoices',

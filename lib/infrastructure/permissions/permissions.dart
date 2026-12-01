@@ -166,6 +166,19 @@ class AppPermissions {
     return List<PermissionNavItem>.from(items);
   }
 
+  /// First allowed shell route for a role (post-login / landing default).
+  static String homeRouteFor(UserRole role) {
+    ensureAppPermissionsSeeded();
+    if (allows(role, AppFeature.dashboardView)) {
+      return Routes.dashboard;
+    }
+    final nav = navigationFor(role);
+    if (nav.isNotEmpty) {
+      return nav.first.route;
+    }
+    return Routes.subscriptions;
+  }
+
   static void _seed() {
     if (_matrix.isNotEmpty) return;
 
@@ -182,8 +195,9 @@ class AppPermissions {
     both(AppFeature.shellGlobalSearch, true, true);
     both(AppFeature.shellOpenProfile, true, true);
 
-    both(AppFeature.dashboardView, true, true);
-    both(AppFeature.dashboardPersonalHero, false, true);
+    // Dashboard is admin-only; customers land on My Subscriptions.
+    both(AppFeature.dashboardView, true, false);
+    both(AppFeature.dashboardPersonalHero, false, false);
     both(AppFeature.dashboardPlatformOverview, true, false);
 
     both(AppFeature.subscriptionsView, true, true);
@@ -287,19 +301,14 @@ class AppPermissions {
 
     setNavigation(customer, const [
       PermissionNavItem(
-        route: Routes.dashboard,
-        title: 'Dashboard',
-        tooltip: 'Personal subscription overview & billing summary',
+        route: Routes.subscriptions,
+        title: 'My Subscriptions',
+        tooltip: 'Manage your active plan, upgrade or cancel',
       ),
       PermissionNavItem(
         route: Routes.plans,
         title: 'Plans',
         tooltip: 'Browse available pricing plans & upgrades',
-      ),
-      PermissionNavItem(
-        route: Routes.subscriptions,
-        title: 'My Subscriptions',
-        tooltip: 'Manage your active plan, upgrade or cancel',
       ),
       PermissionNavItem(
         route: Routes.invoices,

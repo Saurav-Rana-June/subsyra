@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/methods/app_method.dart';
 import 'package:subsyra/data/services/auth_service.dart';
-import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/presentation/widgets/widgets.dart';
 
 /// Data model representing a progress metric column in the login showcase.
@@ -258,6 +258,6 @@ class LoginController extends GetxController {
       message: 'Welcome back, ${user.fullName}!',
     );
 
-    Get.offAllNamed(Routes.dashboard);
+    Get.offAllNamed(AppPermissions.homeRouteFor(user.role));
   }
 }

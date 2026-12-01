@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/data/enums/user_role.enum.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 
 /// Controller managing shell layout state, sidebar collapse state,
 /// and route switching for [LandingScreen].
@@ -10,7 +12,7 @@ class LandingController extends GetxController {
   final Logger logger = Logger();
 
   final RxBool isSidebarCollapsed = false.obs;
-  final RxString currentRoute = Routes.dashboard.obs;
+  final RxString currentRoute = Routes.subscriptions.obs;
   final RxString searchQuery = ''.obs;
   final TextEditingController searchController = TextEditingController();
 
@@ -20,7 +22,24 @@ class LandingController extends GetxController {
     searchController.addListener(() {
       searchQuery.value = searchController.text;
     });
+    _syncInitialRoute();
     logger.i('LandingController initialized');
+  }
+
+  void _syncInitialRoute() {
+    final role = Get.isRegistered<GlobalController>()
+        ? GlobalController.to.role
+        : UserRole.admin;
+    ensureAppPermissionsSeeded();
+    final deepLink = Get.currentRoute;
+    final feature = AppFeature.routeFeature[deepLink];
+    if (feature != null &&
+        Get.isRegistered<GlobalController>() &&
+        GlobalController.to.can(feature)) {
+      currentRoute.value = deepLink;
+      return;
+    }
+    currentRoute.value = AppPermissions.homeRouteFor(role);
   }
 
   @override

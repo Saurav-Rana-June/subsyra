@@ -887,11 +887,15 @@ class LandingScreen extends GetView<LandingController> {
                       foregroundColor: AppColors.lightSurface,
                       onPressed: () => controller.onNavigate(suggestedRoute),
                     ),
-                    CustomOutlinedButton(
-                      text: 'Go to Dashboard',
-                      iconData: LucideIcons.layoutGrid,
-                      onPressed: () => controller.onNavigate(Routes.dashboard),
-                    ),
+                    if (Get.isRegistered<GlobalController>() &&
+                        Get.find<GlobalController>()
+                            .can(AppFeature.dashboardView))
+                      CustomOutlinedButton(
+                        text: 'Go to Dashboard',
+                        iconData: LucideIcons.layoutGrid,
+                        onPressed: () =>
+                            controller.onNavigate(Routes.dashboard),
+                      ),
                   ],
                 ),
               ],

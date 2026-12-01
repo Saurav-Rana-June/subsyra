@@ -23,7 +23,8 @@ import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart'
 ///                       directory, invoices ledger, payments/refunds, and analytics.
 /// - UserRole.customer : Subscriber portal, browse plans, manage personal subscriptions,
 ///                       billing & receipts, and profile.
-UserRole currentRole = UserRole.customer;
+UserRole currentRole =
+    AppConfig.prototypeMode ? UserRole.admin : UserRole.customer;
 // =============================================================================
 
 /// Global controller managing app-wide states such as theme mode,
@@ -126,9 +127,9 @@ class GlobalController extends GetxController {
     }
 
     if (prototypeMode) {
-      currentRole = UserRole.customer;
+      currentRole = UserRole.admin;
       if (isAuthenticated.value) {
-        final email = AppMethod.getUserEmail() ?? 'customer@subsyra.demo';
+        final email = AppMethod.getUserEmail() ?? 'admin@subsyra.demo';
         final prototypeUser = PrototypeMode.userForLogin(email);
         currentUser.value = prototypeUser;
         currentRole = prototypeUser.role;
@@ -187,7 +188,7 @@ class GlobalController extends GetxController {
     isAuthenticated.value = false;
     currentUser.value = null;
     localAvatarBytes.value = null;
-    currentRole = prototypeMode ? UserRole.customer : UserRole.admin;
+    currentRole = prototypeMode ? UserRole.admin : UserRole.customer;
     isLoadingProfile.value = false;
     await AppMethod.clearSession();
 
