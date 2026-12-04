@@ -31,7 +31,7 @@ class NotificationsTabView extends GetView<ProfileController> {
               value: controller.securityAlerts.value,
               onChanged: (val) {
                 controller.securityAlerts.value = val;
-                controller.isDirty.value = true;
+                controller.isNotificationsDirty.value = true;
               },
             ),
           ),
@@ -44,7 +44,7 @@ class NotificationsTabView extends GetView<ProfileController> {
               value: controller.billingSummaries.value,
               onChanged: (val) {
                 controller.billingSummaries.value = val;
-                controller.isDirty.value = true;
+                controller.isNotificationsDirty.value = true;
               },
             ),
           ),
@@ -57,7 +57,7 @@ class NotificationsTabView extends GetView<ProfileController> {
               value: controller.paymentFailures.value,
               onChanged: (val) {
                 controller.paymentFailures.value = val;
-                controller.isDirty.value = true;
+                controller.isNotificationsDirty.value = true;
               },
             ),
           ),
@@ -71,7 +71,7 @@ class NotificationsTabView extends GetView<ProfileController> {
               showDivider: false,
               onChanged: (val) {
                 controller.productUpdates.value = val;
-                controller.isDirty.value = true;
+                controller.isNotificationsDirty.value = true;
               },
             ),
           ),
@@ -117,7 +117,7 @@ class NotificationsTabView extends GetView<ProfileController> {
                       onChanged: (val) {
                         if (val != null) {
                           controller.billingFrequency.value = val;
-                          controller.isDirty.value = true;
+                          controller.isNotificationsDirty.value = true;
                         }
                       },
                     ),
@@ -134,9 +134,50 @@ class NotificationsTabView extends GetView<ProfileController> {
               color: AppColors.textSecondaryLight,
             ),
           ),
+          const SizedBox(height: 20),
+          _buildSectionActions(),
         ],
       ),
     );
+  }
+
+  Widget _buildSectionActions() {
+    return Obx(() {
+      final hasDirty = controller.isNotificationsDirty.value;
+      final isSaving = controller.isSavingNotifications.value;
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (hasDirty) ...[
+            const CustomStatusBadge(
+              label: 'Unsaved changes',
+              backgroundColor: AppColors.warningContainer,
+              textColor: AppColors.warningText,
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            ),
+            const SizedBox(width: 10),
+          ],
+          CustomOutlinedButton(
+            text: 'Discard',
+            height: 44,
+            enabled: hasDirty && !isSaving,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            onPressed: hasDirty ? controller.discardNotifications : null,
+          ),
+          const SizedBox(width: 10),
+          CustomPrimaryButton(
+            text: 'Save changes',
+            isLoading: isSaving,
+            enabled: hasDirty,
+            backgroundColor: AppColors.primaryDark,
+            foregroundColor: AppColors.lightSurface,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            onPressed: hasDirty ? controller.saveNotifications : null,
+          ),
+        ],
+      );
+    });
   }
 
   Widget _buildHeader(String title, {String? subtitle}) {

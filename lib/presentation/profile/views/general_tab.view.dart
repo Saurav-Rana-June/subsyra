@@ -146,6 +146,13 @@ class GeneralTabView extends GetView<ProfileController> {
             }
             return const SizedBox.shrink();
           }),
+          const SizedBox(height: 20),
+          _buildSectionActions(
+            dirty: controller.isGeneralDirty,
+            saving: controller.isSavingProfile,
+            onSave: controller.saveGeneral,
+            onDiscard: controller.discardGeneral,
+          ),
         ],
       ),
     );
@@ -218,7 +225,7 @@ class GeneralTabView extends GetView<ProfileController> {
                   onChanged: (val) {
                     if (val != null) {
                       controller.countryCode.value = val;
-                      controller.isDirty.value = true;
+                      controller.isGeneralDirty.value = true;
                     }
                   },
                 ),
@@ -235,6 +242,50 @@ class GeneralTabView extends GetView<ProfileController> {
         ),
       ],
     );
+  }
+
+  Widget _buildSectionActions({
+    required RxBool dirty,
+    required RxBool saving,
+    required VoidCallback onSave,
+    required VoidCallback onDiscard,
+  }) {
+    return Obx(() {
+      final hasDirty = dirty.value;
+      final isSaving = saving.value;
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (hasDirty) ...[
+            const CustomStatusBadge(
+              label: 'Unsaved changes',
+              backgroundColor: AppColors.warningContainer,
+              textColor: AppColors.warningText,
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            ),
+            const SizedBox(width: 10),
+          ],
+          CustomOutlinedButton(
+            text: 'Discard',
+            height: 44,
+            enabled: hasDirty && !isSaving,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            onPressed: hasDirty ? onDiscard : null,
+          ),
+          const SizedBox(width: 10),
+          CustomPrimaryButton(
+            text: 'Save changes',
+            isLoading: isSaving,
+            enabled: hasDirty,
+            backgroundColor: AppColors.primaryDark,
+            foregroundColor: AppColors.lightSurface,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            onPressed: hasDirty ? onSave : null,
+          ),
+        ],
+      );
+    });
   }
 
   Widget _buildHeader(String title, {String? subtitle}) {

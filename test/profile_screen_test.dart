@@ -64,6 +64,8 @@ class _FakeProfileAuthService extends AuthService {
   ];
 
   Map<String, dynamic>? lastUpdatePayload;
+  UserPreferencesModel? lastPreferences;
+  UserNotificationsModel? lastNotifications;
   bool changePasswordCalled = false;
   bool exportCalled = false;
   bool deleteCalled = false;
@@ -140,6 +142,66 @@ class _FakeProfileAuthService extends AuthService {
           ? 'Profile saved. Verification link sent to $newEmail.'
           : 'User profile details updated successfully',
       data: mockUser,
+    );
+  }
+
+  @override
+  Future<ApiResponse<UserPreferencesModel>> updatePreferences(
+    UserPreferencesModel prefs,
+  ) async {
+    lastPreferences = prefs;
+    mockUser = UserModel(
+      id: mockUser.id,
+      fullName: mockUser.fullName,
+      firstName: mockUser.firstName,
+      lastName: mockUser.lastName,
+      displayName: mockUser.displayName,
+      jobTitle: mockUser.jobTitle,
+      emailAddress: mockUser.emailAddress,
+      countryCode: mockUser.countryCode,
+      mobileNumber: mockUser.mobileNumber,
+      avatarToneIndex: mockUser.avatarToneIndex,
+      role: mockUser.role,
+      isEmailVerified: mockUser.isEmailVerified,
+      twoFactorEnabled: mockUser.twoFactorEnabled,
+      preferences: prefs,
+      notifications: mockUser.notifications,
+    );
+    return ApiResponse<UserPreferencesModel>(
+      success: true,
+      statusCode: 200,
+      message: 'Preferences saved.',
+      data: prefs,
+    );
+  }
+
+  @override
+  Future<ApiResponse<UserNotificationsModel>> updateNotificationPreferences(
+    UserNotificationsModel notifications,
+  ) async {
+    lastNotifications = notifications;
+    mockUser = UserModel(
+      id: mockUser.id,
+      fullName: mockUser.fullName,
+      firstName: mockUser.firstName,
+      lastName: mockUser.lastName,
+      displayName: mockUser.displayName,
+      jobTitle: mockUser.jobTitle,
+      emailAddress: mockUser.emailAddress,
+      countryCode: mockUser.countryCode,
+      mobileNumber: mockUser.mobileNumber,
+      avatarToneIndex: mockUser.avatarToneIndex,
+      role: mockUser.role,
+      isEmailVerified: mockUser.isEmailVerified,
+      twoFactorEnabled: mockUser.twoFactorEnabled,
+      preferences: mockUser.preferences,
+      notifications: notifications,
+    );
+    return ApiResponse<UserNotificationsModel>(
+      success: true,
+      statusCode: 200,
+      message: 'Notification preferences saved.',
+      data: notifications,
     );
   }
 
@@ -353,7 +415,7 @@ void main() {
       Get.reset();
     });
 
-    test('Loads live profile + sessions, saves unified changes, and verifies changed email',
+    test('Loads live profile + sessions, saves each section, and verifies changed email',
         () async {
       await Future<void>.delayed(Duration.zero);
 
@@ -363,14 +425,25 @@ void main() {
 
       controller.jobTitleController.text = 'CTO';
       controller.emailController.text = 'aarav.new@subsyra.example';
-      controller.selectedTheme.value = 'dark';
-      controller.productUpdates.value = true;
-      await controller.saveAllChanges();
+      await controller.saveGeneral();
 
       expect(fakeAuth.lastUpdatePayload, isNotNull);
       expect(fakeAuth.lastUpdatePayload!['job_title'], equals('CTO'));
-      expect(controller.isDirty.value, isFalse);
+      expect(fakeAuth.lastUpdatePayload!.containsKey('preferences'), isFalse);
+      expect(fakeAuth.lastUpdatePayload!.containsKey('notifications'), isFalse);
+      expect(controller.isGeneralDirty.value, isFalse);
       expect(controller.isEmailVerified.value, isFalse);
+
+      controller.selectedLanguage.value = 'hi';
+      await controller.savePreferences();
+      expect(fakeAuth.lastPreferences?.language, equals('hi'));
+      expect(fakeAuth.lastPreferences?.theme, equals('light'));
+      expect(controller.isPreferencesDirty.value, isFalse);
+
+      controller.productUpdates.value = true;
+      await controller.saveNotifications();
+      expect(fakeAuth.lastNotifications?.productUpdates, isTrue);
+      expect(controller.isNotificationsDirty.value, isFalse);
 
       await controller.resendEmailVerification();
       expect(controller.emailVerifyTokenController.text, equals('tok_verify_123'));

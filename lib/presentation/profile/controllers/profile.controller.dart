@@ -76,9 +76,13 @@ class ProfileController extends GetxController {
   // Navigation tabs
   final RxString selectedTab = 'general'.obs;
 
-  // Unsaved changes & loading flags
-  final RxBool isDirty = false.obs;
+  // Unsaved changes & loading flags (per editable section)
+  final RxBool isGeneralDirty = false.obs;
+  final RxBool isPreferencesDirty = false.obs;
+  final RxBool isNotificationsDirty = false.obs;
   final RxBool isSavingProfile = false.obs;
+  final RxBool isSavingPreferences = false.obs;
+  final RxBool isSavingNotifications = false.obs;
   final RxBool isUpdatingPassword = false.obs;
   final RxBool isLoadingSessions = false.obs;
   final RxBool isDeletingAccount = false.obs;
@@ -312,16 +316,16 @@ class ProfileController extends GetxController {
       _populateDefaults();
     }
 
-    firstNameController.addListener(_markDirty);
-    lastNameController.addListener(_markDirty);
-    displayNameController.addListener(_markDirty);
-    jobTitleController.addListener(_markDirty);
+    firstNameController.addListener(_markGeneralDirty);
+    lastNameController.addListener(_markGeneralDirty);
+    displayNameController.addListener(_markGeneralDirty);
+    jobTitleController.addListener(_markGeneralDirty);
     emailController.addListener(_onEmailChanged);
-    phoneController.addListener(_markDirty);
+    phoneController.addListener(_markGeneralDirty);
 
     if (Get.isRegistered<GlobalController>()) {
       _userWorker = ever<UserModel?>(GlobalController.to.currentUser, (updatedUser) {
-        if (updatedUser != null && !isDirty.value) {
+        if (updatedUser != null && !_hasUnsavedSection) {
           _populateFromUser(updatedUser);
         }
       });
@@ -338,7 +342,7 @@ class ProfileController extends GetxController {
       if (Get.isRegistered<GlobalController>()) {
         await GlobalController.to.syncCurrentUser(userRes.data!);
       }
-      if (!isDirty.value) {
+      if (!_hasUnsavedSection) {
         _populateFromUser(userRes.data!);
       }
     }
@@ -364,7 +368,7 @@ class ProfileController extends GetxController {
     profilePictureUrl.value = null;
     avatarToneIndex.value = 0;
     twoFactorEnabled.value = false;
-    isDirty.value = false;
+    _clearSectionDirty();
     _isHydrating = false;
   }
 
@@ -416,30 +420,132 @@ class ProfileController extends GetxController {
     productUpdates.value = user.notifications.productUpdates;
     billingFrequency.value = user.notifications.billingFrequency;
 
-    isDirty.value = false;
+    _clearSectionDirty();
+    _isHydrating = false;
+  }
+
+  bool get _hasUnsavedSection =>
+      isGeneralDirty.value ||
+      isPreferencesDirty.value ||
+      isNotificationsDirty.value;
+
+  void _clearSectionDirty() {
+    isGeneralDirty.value = false;
+    isPreferencesDirty.value = false;
+    isNotificationsDirty.value = false;
+  }
+
+  void _markGeneralDirty() {
+    if (_isHydrating) return;
+    isGeneralDirty.value = true;
+  }
+
+  UserModel _copyUser(
+    UserModel user, {
+    UserPreferencesModel? preferences,
+    UserNotificationsModel? notifications,
+  }) {
+    return UserModel(
+      id: user.id,
+      fullName: user.fullName,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      displayName: user.displayName,
+      jobTitle: user.jobTitle,
+      emailAddress: user.emailAddress,
+      countryCode: user.countryCode,
+      mobileNumber: user.mobileNumber,
+      profilePicture: user.profilePicture,
+      avatarToneIndex: user.avatarToneIndex,
+      address: user.address,
+      role: user.role,
+      isEmailVerified: user.isEmailVerified,
+      pendingEmail: user.pendingEmail,
+      twoFactorEnabled: user.twoFactorEnabled,
+      preferences: preferences ?? user.preferences,
+      notifications: notifications ?? user.notifications,
+    );
+  }
+
+  void _restoreGeneralFromSnapshot() {
+    final user = _savedSnapshot;
+    if (user == null) {
+      _populateDefaults();
+      return;
+    }
+    _isHydrating = true;
+    final nameParts = user.fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final fallbackFirst = nameParts.isNotEmpty ? nameParts.first : '';
+    final fallbackLast =
+        nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+    firstNameController.text =
+        (user.firstName != null && user.firstName!.isNotEmpty)
+            ? user.firstName!
+            : fallbackFirst;
+    lastNameController.text = user.lastName ?? fallbackLast;
+    displayNameController.text =
+        (user.displayName != null && user.displayName!.isNotEmpty)
+            ? user.displayName!
+            : user.fullName;
+    jobTitleController.text =
+        (user.jobTitle != null && user.jobTitle!.isNotEmpty)
+            ? user.jobTitle!
+            : (user.isAdmin ? 'Platform Admin' : 'Subscriber');
+    emailController.text = user.emailAddress;
+    phoneController.text = user.mobileNumber;
+    countryCode.value = user.countryCode;
+    isEmailVerified.value = user.isEmailVerified;
+    isEmailChanged.value = false;
+    avatarToneIndex.value = user.avatarToneIndex;
+    profilePictureUrl.value = user.resolvedProfilePictureUrl;
+    hasCustomPhoto.value =
+        profilePictureUrl.value != null || user.avatarToneIndex > 0;
+    isGeneralDirty.value = false;
+    _isHydrating = false;
+  }
+
+  void _restorePreferencesFromSnapshot() {
+    final prefs = _savedSnapshot?.preferences;
+    _isHydrating = true;
+    selectedLanguage.value = prefs?.language ?? 'en-US';
+    selectedTimeZone.value = prefs?.timezone ?? 'IST';
+    selectedDateFormat.value = prefs?.dateFormat ?? 'DD.MM.YYYY';
+    selectedTheme.value = 'light';
+    isPreferencesDirty.value = false;
+    _isHydrating = false;
+  }
+
+  void _restoreNotificationsFromSnapshot() {
+    final notes = _savedSnapshot?.notifications;
+    _isHydrating = true;
+    securityAlerts.value = notes?.securityAlerts ?? true;
+    billingSummaries.value = notes?.billingSummaries ?? true;
+    paymentFailures.value = notes?.paymentFailures ?? true;
+    productUpdates.value = notes?.productUpdates ?? false;
+    billingFrequency.value = notes?.billingFrequency ?? 'weekly';
+    isNotificationsDirty.value = false;
     _isHydrating = false;
   }
 
   void _onEmailChanged() {
     if (_isHydrating) return;
     isEmailChanged.value = emailController.text.trim() != savedEmail;
-    _markDirty();
-  }
-
-  void _markDirty() {
-    if (_isHydrating) return;
-    isDirty.value = true;
+    _markGeneralDirty();
   }
 
   @override
   void onClose() {
     _userWorker?.dispose();
-    firstNameController.removeListener(_markDirty);
-    lastNameController.removeListener(_markDirty);
-    displayNameController.removeListener(_markDirty);
-    jobTitleController.removeListener(_markDirty);
+    firstNameController.removeListener(_markGeneralDirty);
+    lastNameController.removeListener(_markGeneralDirty);
+    displayNameController.removeListener(_markGeneralDirty);
+    jobTitleController.removeListener(_markGeneralDirty);
     emailController.removeListener(_onEmailChanged);
-    phoneController.removeListener(_markDirty);
+    phoneController.removeListener(_markGeneralDirty);
 
     final controllers = [
       firstNameController,
@@ -496,7 +602,7 @@ class ProfileController extends GetxController {
     if (avatarToneIndex.value == 0) {
       avatarToneIndex.value = 1;
     }
-    isDirty.value = true;
+    isGeneralDirty.value = true;
     showNotice('Avatar tone updated. Click Save changes to persist.', isSuccess: true);
   }
 
@@ -619,7 +725,7 @@ class ProfileController extends GetxController {
       }
       profilePictureUrl.value = null;
       avatarToneIndex.value = 0;
-      isDirty.value = true;
+      isGeneralDirty.value = true;
       showNotice('Custom avatar removed.', isSuccess: true);
       return;
     }
@@ -652,10 +758,10 @@ class ProfileController extends GetxController {
     }
   }
 
-  Future<void> saveAllChanges() async {
+  Future<void> saveGeneral() async {
     if (!_hasLiveBackend) {
+      isGeneralDirty.value = false;
       if (emailChanged) {
-        isDirty.value = false;
         isEmailVerified.value = false;
         showNotice(
           'Profile saved. Verification link sent to ${emailController.text.trim()}.',
@@ -663,7 +769,6 @@ class ProfileController extends GetxController {
         );
         return;
       }
-      isDirty.value = false;
       showNotice('Profile saved successfully.', isSuccess: true);
       return;
     }
@@ -679,27 +784,52 @@ class ProfileController extends GetxController {
         'country_code': countryCode.value,
         'mobile_number': phoneController.text.trim(),
         'avatar_tone_index': avatarToneIndex.value,
-        'preferences': UserPreferencesModel(
-          language: selectedLanguage.value,
-          timezone: selectedTimeZone.value,
-          dateFormat: selectedDateFormat.value,
-          theme: selectedTheme.value,
-        ).toJson(),
-        'notifications': UserNotificationsModel(
-          securityAlerts: securityAlerts.value,
-          billingSummaries: billingSummaries.value,
-          paymentFailures: paymentFailures.value,
-          productUpdates: productUpdates.value,
-          billingFrequency: billingFrequency.value,
-        ).toJson(),
       };
 
       final res = await _authService.updateProfile(payload);
       if (res.success && res.data != null) {
+        final keepPrefs = isPreferencesDirty.value
+            ? UserPreferencesModel(
+                language: selectedLanguage.value,
+                timezone: selectedTimeZone.value,
+                dateFormat: selectedDateFormat.value,
+                theme: 'light',
+              )
+            : null;
+        final keepNotes = isNotificationsDirty.value
+            ? UserNotificationsModel(
+                securityAlerts: securityAlerts.value,
+                billingSummaries: billingSummaries.value,
+                paymentFailures: paymentFailures.value,
+                productUpdates: productUpdates.value,
+                billingFrequency: billingFrequency.value,
+              )
+            : null;
+        final merged = _copyUser(
+          res.data!,
+          preferences: keepPrefs,
+          notifications: keepNotes,
+        );
         if (Get.isRegistered<GlobalController>()) {
-          await GlobalController.to.syncCurrentUser(res.data!);
+          await GlobalController.to.syncCurrentUser(
+            keepPrefs == null && keepNotes == null ? res.data! : merged,
+          );
         }
         _populateFromUser(res.data!);
+        if (keepPrefs != null) {
+          selectedLanguage.value = keepPrefs.language;
+          selectedTimeZone.value = keepPrefs.timezone;
+          selectedDateFormat.value = keepPrefs.dateFormat;
+          isPreferencesDirty.value = true;
+        }
+        if (keepNotes != null) {
+          securityAlerts.value = keepNotes.securityAlerts;
+          billingSummaries.value = keepNotes.billingSummaries;
+          paymentFailures.value = keepNotes.paymentFailures;
+          productUpdates.value = keepNotes.productUpdates;
+          billingFrequency.value = keepNotes.billingFrequency;
+          isNotificationsDirty.value = true;
+        }
         showNotice(
           res.message ?? 'Profile saved successfully.',
           isSuccess: true,
@@ -715,12 +845,109 @@ class ProfileController extends GetxController {
     }
   }
 
-  void discardAllChanges() {
-    if (_savedSnapshot != null) {
-      _populateFromUser(_savedSnapshot!);
-    } else {
-      _populateDefaults();
+  void discardGeneral() {
+    _restoreGeneralFromSnapshot();
+    showNotice('Unsaved changes discarded.', isSuccess: false);
+  }
+
+  Future<void> savePreferences() async {
+    final prefs = UserPreferencesModel(
+      language: selectedLanguage.value,
+      timezone: selectedTimeZone.value,
+      dateFormat: selectedDateFormat.value,
+      theme: 'light',
+    );
+
+    if (!_hasLiveBackend) {
+      isPreferencesDirty.value = false;
+      showNotice('Preferences saved.', isSuccess: true);
+      return;
     }
+
+    isSavingPreferences.value = true;
+    try {
+      final res = await _authService.updatePreferences(prefs);
+      if (res.success && res.data != null) {
+        final base = _savedSnapshot;
+        if (base != null) {
+          final merged = _copyUser(base, preferences: res.data);
+          _savedSnapshot = merged;
+          if (Get.isRegistered<GlobalController>()) {
+            await GlobalController.to.syncCurrentUser(merged);
+          }
+        }
+        selectedLanguage.value = res.data!.language;
+        selectedTimeZone.value = res.data!.timezone;
+        selectedDateFormat.value = res.data!.dateFormat;
+        selectedTheme.value = 'light';
+        isPreferencesDirty.value = false;
+        showNotice(res.message ?? 'Preferences saved.', isSuccess: true);
+      } else {
+        showNotice(
+          res.message ?? 'Unable to save preferences.',
+          isSuccess: false,
+        );
+      }
+    } finally {
+      isSavingPreferences.value = false;
+    }
+  }
+
+  void discardPreferences() {
+    _restorePreferencesFromSnapshot();
+    showNotice('Unsaved changes discarded.', isSuccess: false);
+  }
+
+  Future<void> saveNotifications() async {
+    final notes = UserNotificationsModel(
+      securityAlerts: securityAlerts.value,
+      billingSummaries: billingSummaries.value,
+      paymentFailures: paymentFailures.value,
+      productUpdates: productUpdates.value,
+      billingFrequency: billingFrequency.value,
+    );
+
+    if (!_hasLiveBackend) {
+      isNotificationsDirty.value = false;
+      showNotice('Notification preferences saved.', isSuccess: true);
+      return;
+    }
+
+    isSavingNotifications.value = true;
+    try {
+      final res = await _authService.updateNotificationPreferences(notes);
+      if (res.success && res.data != null) {
+        final base = _savedSnapshot;
+        if (base != null) {
+          final merged = _copyUser(base, notifications: res.data);
+          _savedSnapshot = merged;
+          if (Get.isRegistered<GlobalController>()) {
+            await GlobalController.to.syncCurrentUser(merged);
+          }
+        }
+        securityAlerts.value = res.data!.securityAlerts;
+        billingSummaries.value = res.data!.billingSummaries;
+        paymentFailures.value = res.data!.paymentFailures;
+        productUpdates.value = res.data!.productUpdates;
+        billingFrequency.value = res.data!.billingFrequency;
+        isNotificationsDirty.value = false;
+        showNotice(
+          res.message ?? 'Notification preferences saved.',
+          isSuccess: true,
+        );
+      } else {
+        showNotice(
+          res.message ?? 'Unable to save notification preferences.',
+          isSuccess: false,
+        );
+      }
+    } finally {
+      isSavingNotifications.value = false;
+    }
+  }
+
+  void discardNotifications() {
+    _restoreNotificationsFromSnapshot();
     showNotice('Unsaved changes discarded.', isSuccess: false);
   }
 

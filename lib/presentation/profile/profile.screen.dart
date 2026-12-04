@@ -64,7 +64,6 @@ class ProfileScreen extends GetView<ProfileController> {
         final emailVerified =
             controller.isEmailVerified.value && !controller.emailChanged;
         final isTfaOn = controller.twoFactorEnabled.value;
-        final hasDirty = controller.isDirty.value;
 
         return Wrap(
           spacing: 24,
@@ -215,49 +214,22 @@ class ProfileScreen extends GetView<ProfileController> {
               ],
             ),
 
-            // Right: Discard, Save changes, Sign out
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (hasDirty) ...[
-                  const CustomStatusBadge(
-                    label: 'Unsaved changes',
-                    backgroundColor: AppColors.warningContainer,
-                    textColor: AppColors.warningText,
-                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                CustomOutlinedButton(
-                  text: 'Discard',
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  onPressed: controller.discardAllChanges,
-                ),
-                const SizedBox(width: 10),
-                CustomPrimaryButton(
-                  text: 'Save changes',
-                  isLoading: controller.isSavingProfile.value,
-                  backgroundColor: AppColors.primaryDark,
-                  foregroundColor: AppColors.lightSurface,
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  onPressed: controller.saveAllChanges,
-                ),
-                const SizedBox(width: 10),
-                CustomOutlinedButton(
-                  text: 'Sign out',
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  onPressed: () async {
-                    final confirmed =
-                        await CustomConfirmationModal.confirmSignOut(context);
-                    if (confirmed == true) {
-                      controller.signOut();
-                    }
-                  },
-                ),
-              ],
+            // Right: Sign out
+            CustomOutlinedButton(
+              text: 'Sign out',
+              iconData: LucideIcons.logOut,
+              iconColor: AppColors.dangerText,
+              foregroundColor: AppColors.dangerText,
+              borderColor: AppColors.dangerText,
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              onPressed: () async {
+                final confirmed =
+                    await CustomConfirmationModal.confirmSignOut(context);
+                if (confirmed == true) {
+                  controller.signOut();
+                }
+              },
             ),
           ],
         );
@@ -298,6 +270,7 @@ class ProfileScreen extends GetView<ProfileController> {
             CustomSegmentTabItem<String>(
               value: 'danger',
               label: 'Danger zone',
+              selectedBackgroundColor: AppColors.dangerContainer,
               selectedForegroundColor: AppColors.dangerText,
               unselectedForegroundColor: AppColors.dangerText,
             ),

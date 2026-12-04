@@ -84,8 +84,49 @@ class PreferencesTabView extends GetView<ProfileController> {
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        _buildSectionActions(),
       ],
     );
+  }
+
+  Widget _buildSectionActions() {
+    return Obx(() {
+      final hasDirty = controller.isPreferencesDirty.value;
+      final isSaving = controller.isSavingPreferences.value;
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (hasDirty) ...[
+            const CustomStatusBadge(
+              label: 'Unsaved changes',
+              backgroundColor: AppColors.warningContainer,
+              textColor: AppColors.warningText,
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            ),
+            const SizedBox(width: 10),
+          ],
+          CustomOutlinedButton(
+            text: 'Discard',
+            height: 44,
+            enabled: hasDirty && !isSaving,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            onPressed: hasDirty ? controller.discardPreferences : null,
+          ),
+          const SizedBox(width: 10),
+          CustomPrimaryButton(
+            text: 'Save changes',
+            isLoading: isSaving,
+            enabled: hasDirty,
+            backgroundColor: AppColors.primaryDark,
+            foregroundColor: AppColors.lightSurface,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            onPressed: hasDirty ? controller.savePreferences : null,
+          ),
+        ],
+      );
+    });
   }
 
   Widget _buildLanguageDropdown() {
@@ -111,7 +152,7 @@ class PreferencesTabView extends GetView<ProfileController> {
             onChanged: (val) {
               if (val != null) {
                 controller.selectedLanguage.value = val;
-                controller.isDirty.value = true;
+                controller.isPreferencesDirty.value = true;
               }
             },
           ),
@@ -149,7 +190,7 @@ class PreferencesTabView extends GetView<ProfileController> {
             onChanged: (val) {
               if (val != null) {
                 controller.selectedTimeZone.value = val;
-                controller.isDirty.value = true;
+                controller.isPreferencesDirty.value = true;
               }
             },
           ),
@@ -185,7 +226,7 @@ class PreferencesTabView extends GetView<ProfileController> {
             onChanged: (val) {
               if (val != null) {
                 controller.selectedDateFormat.value = val;
-                controller.isDirty.value = true;
+                controller.isPreferencesDirty.value = true;
               }
             },
           ),
@@ -208,7 +249,7 @@ class PreferencesTabView extends GetView<ProfileController> {
       onTap: selectable
           ? () {
               controller.selectedTheme.value = key;
-              controller.isDirty.value = true;
+              controller.isPreferencesDirty.value = true;
             }
           : null,
       borderRadius: BorderRadius.circular(16),
