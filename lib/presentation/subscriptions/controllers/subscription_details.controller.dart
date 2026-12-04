@@ -470,7 +470,9 @@ class SubscriptionDetailsController extends GetxController {
     if (Get.isRegistered<SubscriptionsController>()) {
       Get.find<SubscriptionsController>().onViewInvoices(resolvedSubscription);
     } else if (Get.isRegistered<LandingController>()) {
-      Get.find<LandingController>().onNavigate(Routes.invoices);
+      Get.find<LandingController>().navigateToInvoices(
+        subscriptionId: resolvedSubscription.subscriptionId,
+      );
     }
   }
 

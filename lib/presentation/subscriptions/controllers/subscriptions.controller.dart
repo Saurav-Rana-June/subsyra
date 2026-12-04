@@ -831,7 +831,9 @@ class SubscriptionsController extends GetxController {
   void onViewInvoices([SubscriptionItem? target]) {
     logger.i('View Invoices clicked${target != null ? " for ${target.id}" : ""}');
     if (Get.isRegistered<LandingController>()) {
-      Get.find<LandingController>().onNavigate(Routes.invoices);
+      Get.find<LandingController>().navigateToInvoices(
+        subscriptionId: target?.subscriptionId,
+      );
     } else {
       _showSnackbar(
         title: 'Invoices',
@@ -910,6 +912,27 @@ class SubscriptionsController extends GetxController {
     );
     if (hasLoadedFromApi.value) {
       fetchSubscriptions(silent: true);
+    }
+  }
+
+  Future<void> finalizeNewSubscription(
+    SubscriptionItem item, {
+    bool clearSelection = false,
+  }) async {
+    isCreatingSubscription.value = false;
+    selectedSubscription.value = clearSelection ? null : item;
+    _showSnackbar(
+      title: 'Subscription Created',
+      message:
+          'Successfully created ${item.plan} for ${item.customer} (${item.id}).',
+      isSuccess: true,
+    );
+    await fetchSubscriptions(silent: true);
+    if (!clearSelection && item.subscriptionId != null) {
+      selectedSubscription.value = subscriptionsList.firstWhereOrNull(
+            (s) => s.subscriptionId == item.subscriptionId,
+          ) ??
+          item;
     }
   }
 

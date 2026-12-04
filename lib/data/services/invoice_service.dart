@@ -103,12 +103,24 @@ class InvoiceService extends BaseService {
   }
 
   /// Fetches invoice KPI summary totals via GET /api/invoices/summary.
-  Future<ApiResponse<InvoiceSummaryDto>> getInvoiceSummary() async {
+  Future<ApiResponse<InvoiceSummaryDto>> getInvoiceSummary({
+    int? subscriptionId,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
     if (isPrototypeMode) {
       return skipApiInPrototypeMode<InvoiceSummaryDto>();
     }
     try {
-      final response = await _apiClient.dio.get('/invoices/summary');
+      final params = <String, dynamic>{
+        if (subscriptionId != null) 'subscription_id': subscriptionId,
+        if (startDate != null) 'start_date': startDate.toUtc().toIso8601String(),
+        if (endDate != null) 'end_date': endDate.toUtc().toIso8601String(),
+      };
+      final response = await _apiClient.dio.get(
+        '/invoices/summary',
+        queryParameters: params.isEmpty ? null : params,
+      );
 
       return ApiResponse<InvoiceSummaryDto>.fromJson(
         _asMap(response.data),

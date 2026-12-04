@@ -212,6 +212,9 @@ class InvoicesController extends GetxController {
   final RxnString errorMessage = RxnString(null);
   final Rxn<InvoiceSummaryDto> summary = Rxn<InvoiceSummaryDto>(null);
 
+  /// When set, list and KPI summary are scoped to this subscription (numeric backend id).
+  final RxnInt filterSubscriptionId = RxnInt(null);
+
   // Drawer & Selection State
   final Rx<InvoiceItem?> selectedInvoice = Rx<InvoiceItem?>(null);
   final RxMap<String, String> statusOverrides = <String, String>{}.obs;
@@ -445,12 +448,19 @@ class InvoicesController extends GetxController {
 
       final range = _resolveDateBounds(selectedDateRange.value);
 
+      final subscriptionId = filterSubscriptionId.value;
+
       final results = await Future.wait([
         _invoiceService.getInvoices(
+          subscriptionId: subscriptionId,
           startDate: range.$1,
           endDate: range.$2,
         ),
-        _invoiceService.getInvoiceSummary(),
+        _invoiceService.getInvoiceSummary(
+          subscriptionId: subscriptionId,
+          startDate: range.$1,
+          endDate: range.$2,
+        ),
       ]);
 
       final listResponse = results[0] as ApiResponse<List<InvoiceDto>>;
@@ -757,7 +767,30 @@ class InvoicesController extends GetxController {
     currentPage.value = 1;
   }
 
-  void openInvoice(InvoiceItem item) {
+  /// Scopes the ledger to one subscription (e.g. from My Subscriptions → View Invoices).
+  void applySubscriptionFilter(int? subscriptionId, {bool refresh = true}) {
+    filterSubscriptionId.value = subscriptionId;
+    currentPage.value = 1;
+    if (refresh) {
+      fetchInvoicesData();
+    }
+  }
+
+  void clearSubscriptionFilter({bool refresh = true}) {
+    applySubscriptionFilter(null, refresh: refresh);
+  }
+
+  Future<void> openInvoice(InvoiceItem item) async {
+    final id = item.invoiceNumericId;
+    if (id != null && !PrototypeMode.enabled) {
+      isProcessingAction.value = true;
+      final resp = await _invoiceService.getInvoiceById(id);
+      isProcessingAction.value = false;
+      if (resp.success && resp.data != null) {
+        selectedInvoice.value = InvoiceItem.fromDto(resp.data!);
+        return;
+      }
+    }
     selectedInvoice.value = item;
   }
 
@@ -775,6 +808,7 @@ class InvoicesController extends GetxController {
     isProcessingAction.value = true;
     final range = _resolveDateBounds(selectedDateRange.value);
     final resp = await _invoiceService.exportCsv(
+      subscriptionId: filterSubscriptionId.value,
       status: selectedStatusFilter.value,
       search: searchQuery.value,
       startDate: range.$1,
@@ -858,10 +892,10 @@ class InvoicesController extends GetxController {
     return false;
   }
 
-  Future<void> downloadPdf(InvoiceItem item) async {
+  Future<void> downloadReceipt(InvoiceItem item) async {
     final id = item.invoiceNumericId;
     if (id == null) {
-      showNotice('Downloading PDF for ${item.number}.', tone: 'info');
+      showNotice('Receipt for ${item.number} is not available yet.', tone: 'info');
       return;
     }
 
@@ -872,11 +906,13 @@ class InvoicesController extends GetxController {
     if (resp.success && resp.data != null) {
       await Clipboard.setData(ClipboardData(text: resp.data!));
       showNotice(
-        'Printable HTML receipt for ${item.number} copied to clipboard.',
+        'Printable receipt for ${item.number} copied to clipboard.',
         tone: 'success',
       );
     }
   }
+
+  Future<void> downloadPdf(InvoiceItem item) => downloadReceipt(item);
 
   Future<void> printInvoice(InvoiceItem item) async {
     await downloadPdf(item);

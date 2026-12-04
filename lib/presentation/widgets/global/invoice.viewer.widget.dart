@@ -275,7 +275,7 @@ class InvoiceViewerWidget extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: CustomPrimaryButton(
-                  text: 'Download PDF',
+                  text: 'Download receipt',
                   height: 48,
                   backgroundColor: AppColors.primaryDark,
                   foregroundColor: AppColors.lightSurface,

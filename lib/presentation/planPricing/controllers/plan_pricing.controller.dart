@@ -476,6 +476,65 @@ class PlanPricingController extends GetxController {
     ),
   ];
 
+  static String _humanizeFeatureKey(String key) {
+    final normalized = key.trim().replaceAll('_', ' ');
+    if (normalized.isEmpty) return key;
+    return normalized[0].toUpperCase() + normalized.substring(1);
+  }
+
+  static List<String> _featureBulletsFromDto(
+    PlanPricingDto? dto,
+    List<String> fallback,
+  ) {
+    if (dto == null) return fallback;
+
+    final raw = dto.features;
+    if (raw != null && raw.isNotEmpty) {
+      final bullets = raw['bullets'] ?? raw['highlights'];
+      if (bullets is List && bullets.isNotEmpty) {
+        return bullets.map((e) => e.toString()).toList();
+      }
+
+      final lines = <String>[];
+      for (final entry in raw.entries) {
+        final key = entry.key.toString();
+        if (key == 'bullets' || key == 'highlights') continue;
+        final value = entry.value;
+        if (value == false || value == null) continue;
+        if (value == true) {
+          lines.add(_humanizeFeatureKey(key));
+        } else {
+          final label = _humanizeFeatureKey(key);
+          if (key == 'active_subscriptions') {
+            lines.add('Up to $value active subscriptions');
+          } else if (key == 'team_members') {
+            lines.add('$value team members');
+          } else if (key == 'support') {
+            lines.add('$value support');
+          } else {
+            lines.add('$label: $value');
+          }
+        }
+      }
+      if (lines.isNotEmpty) return lines;
+    }
+
+    final description = dto.description?.trim();
+    if (description != null && description.isNotEmpty) {
+      return [description];
+    }
+
+    return fallback;
+  }
+
+  static String _taglineFromDto(PlanPricingDto? dto, String fallback) {
+    final description = dto?.description?.trim();
+    if (description != null && description.isNotEmpty) {
+      return description;
+    }
+    return fallback;
+  }
+
   /// Merges backend API plan records into rich frontend UI models.
   List<PlanTierModel> get tiers {
     if (apiPlans.isEmpty) return defaultTiers;
@@ -497,6 +556,7 @@ class PlanPricingController extends GetxController {
 
     return [
       defaultTiers[0].copyWith(
+        tagline: _taglineFromDto(starterMonthly, defaultTiers[0].tagline),
         monthPrice: starterMonthly != null
             ? starterMonthly.priceAmount ~/ 100
             : defaultTiers[0].monthPrice,
@@ -504,10 +564,15 @@ class PlanPricingController extends GetxController {
             ? starterYearly.priceAmount ~/ 100
             : defaultTiers[0].yearPrice,
         trialDays: starterMonthly?.trialPeriodDays ?? defaultTiers[0].trialDays,
+        features: _featureBulletsFromDto(
+          starterMonthly ?? starterYearly,
+          defaultTiers[0].features,
+        ),
         monthlyPlanId: starterMonthly?.id,
         yearlyPlanId: starterYearly?.id,
       ),
       defaultTiers[1].copyWith(
+        tagline: _taglineFromDto(growthMonthly, defaultTiers[1].tagline),
         monthPrice: growthMonthly != null
             ? growthMonthly.priceAmount ~/ 100
             : defaultTiers[1].monthPrice,
@@ -515,10 +580,15 @@ class PlanPricingController extends GetxController {
             ? growthYearly.priceAmount ~/ 100
             : defaultTiers[1].yearPrice,
         trialDays: growthMonthly?.trialPeriodDays ?? defaultTiers[1].trialDays,
+        features: _featureBulletsFromDto(
+          growthMonthly ?? growthYearly,
+          defaultTiers[1].features,
+        ),
         monthlyPlanId: growthMonthly?.id,
         yearlyPlanId: growthYearly?.id,
       ),
       defaultTiers[2].copyWith(
+        tagline: _taglineFromDto(entMonthly, defaultTiers[2].tagline),
         monthPrice: entMonthly != null
             ? entMonthly.priceAmount ~/ 100
             : defaultTiers[2].monthPrice,
@@ -526,6 +596,10 @@ class PlanPricingController extends GetxController {
             ? entYearly.priceAmount ~/ 100
             : defaultTiers[2].yearPrice,
         trialDays: entMonthly?.trialPeriodDays ?? defaultTiers[2].trialDays,
+        features: _featureBulletsFromDto(
+          entMonthly ?? entYearly,
+          defaultTiers[2].features,
+        ),
         monthlyPlanId: entMonthly?.id,
         yearlyPlanId: entYearly?.id,
       ),

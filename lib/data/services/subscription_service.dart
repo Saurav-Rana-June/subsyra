@@ -156,8 +156,11 @@ class SubscriptionService extends BaseService {
   }
 
   /// Subscribes to a new plan via POST /api/subscription.
+  ///
+  /// [userId] is honored for admin provisioning on behalf of a customer.
   Future<ApiResponse<SubscriptionDto>> createSubscription({
     required int planId,
+    int? userId,
   }) async {
     if (isPrototypeMode) {
       return skipApiInPrototypeMode<SubscriptionDto>();
@@ -165,7 +168,10 @@ class SubscriptionService extends BaseService {
     try {
       final response = await _apiClient.dio.post(
         '/subscription',
-        data: {'plan_id': planId},
+        data: {
+          'plan_id': planId,
+          if (userId != null) 'user_id': userId,
+        },
       );
 
       return ApiResponse<SubscriptionDto>.fromJson(

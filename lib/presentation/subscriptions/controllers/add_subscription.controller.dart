@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:subsyra/controllers/global.controller.dart';
+import 'package:subsyra/data/prototype/prototype_mode.dart';
+import 'package:subsyra/data/services/subscription_service.dart';
+import 'package:subsyra/infrastructure/permissions/permissions.dart';
 import 'package:subsyra/infrastructure/theme/theme.dart';
 import 'package:subsyra/infrastructure/utils/utils.dart';
+import 'package:subsyra/presentation/customers/controllers/customers.controller.dart';
+import 'package:subsyra/presentation/planPricing/controllers/plan_pricing.controller.dart';
 import 'package:subsyra/presentation/subscriptions/controllers/subscriptions.controller.dart';
+import 'package:subsyra/presentation/widgets/others/custom.snackbar.widget.dart';
 
 /// Customer option model matching the Subsyra backend data model and trial history.
 class CustomerOption {
+  final int? userId;
   final String name;
   final String company;
   final String email;
@@ -14,6 +22,7 @@ class CustomerOption {
   final String initial;
 
   const CustomerOption({
+    this.userId,
     required this.name,
     required this.company,
     required this.email,
@@ -52,11 +61,14 @@ class PlanPricingOption {
 /// - Manages text controllers and resource lifecycles (`onClose`)
 /// - Handles state transitions for multi-step checkout modals.
 class AddSubscriptionController extends GetxController {
+  final SubscriptionService _subscriptionService = SubscriptionService();
+
   // ---------------------------------------------------------------------------
   // Static Mock Data
   // ---------------------------------------------------------------------------
   static const List<CustomerOption> defaultCustomers = [
     CustomerOption(
+      userId: 2,
       name: 'Sarah Connor',
       company: 'Acme Corp',
       email: 'sarah@acme.example',
@@ -65,6 +77,7 @@ class AddSubscriptionController extends GetxController {
       initial: 'A',
     ),
     CustomerOption(
+      userId: 3,
       name: 'John Doe',
       company: 'Orbit Health',
       email: 'john@orbithealth.example',
@@ -73,6 +86,7 @@ class AddSubscriptionController extends GetxController {
       initial: 'O',
     ),
     CustomerOption(
+      userId: 4,
       name: 'Priya Sharma',
       company: 'Nexa Labs',
       email: 'priya@nexalabs.example',
@@ -81,6 +95,7 @@ class AddSubscriptionController extends GetxController {
       initial: 'N',
     ),
     CustomerOption(
+      userId: 5,
       name: 'Marcus Vance',
       company: 'Lumina Media',
       email: 'marcus@lumina.example',
@@ -150,6 +165,7 @@ class AddSubscriptionController extends GetxController {
   // Modal Step: 'select' (default view), 'confirm', 'checkout', 'success'
   final RxString step = 'select'.obs;
   final RxBool hasPaymentFailed = false.obs;
+  final RxBool isSubmittingSubscription = false.obs;
 
   final RxString customerQuery = ''.obs;
   final RxString checkoutMethod = 'upi'.obs; // 'upi', 'card', 'net'
@@ -172,6 +188,8 @@ class AddSubscriptionController extends GetxController {
     cardNoCtrl = TextEditingController(text: '•••• •••• •••• 4242');
     cardExpCtrl = TextEditingController(text: '08 / 28');
     cardCvvCtrl = TextEditingController(text: '•••');
+    _hydrateCustomersFromDirectory();
+    _ensurePlanCatalogLoaded();
   }
 
   @override
@@ -190,6 +208,48 @@ class AddSubscriptionController extends GetxController {
     });
     super.onClose();
   }
+
+  void _hydrateCustomersFromDirectory() {
+    if (!Get.isRegistered<CustomersController>()) return;
+    final rows = Get.find<CustomersController>().customersList;
+    if (rows.isEmpty) return;
+    customers.assignAll(
+      rows
+          .map(
+            (c) => CustomerOption(
+              userId: c.id,
+              name: c.name,
+              company: c.address.isNotEmpty ? c.address : c.name,
+              email: c.email,
+              phone: c.mobile,
+              redeemed: const [],
+              initial: c.initial,
+            ),
+          )
+          .toList(),
+    );
+    customerIdx.value = 0;
+  }
+
+  Future<void> _ensurePlanCatalogLoaded() async {
+    if (!Get.isRegistered<PlanPricingController>()) return;
+    final pricing = Get.find<PlanPricingController>();
+    if (pricing.apiPlans.isEmpty) {
+      await pricing.fetchActivePlans();
+    }
+  }
+
+  int? get backendPlanId {
+    if (!Get.isRegistered<PlanPricingController>()) return null;
+    final pricing = Get.find<PlanPricingController>();
+    final tier = pricing.tiers.firstWhereOrNull((t) => t.id == planId.value);
+    if (tier == null) return null;
+    return pricing.isMonthly ? tier.monthlyPlanId : tier.yearlyPlanId;
+  }
+
+  bool get _canProvisionForCustomer =>
+      Get.isRegistered<GlobalController>() &&
+      GlobalController.to.can(AppFeature.subscriptionsCreate);
 
   // ---------------------------------------------------------------------------
   // Getters & Calculations
@@ -274,6 +334,8 @@ class AddSubscriptionController extends GetxController {
     checkoutMethod.value = 'upi';
     selectedBank.value = 'HDFC Bank';
     customerSearchCtrl.clear();
+    _hydrateCustomersFromDirectory();
+    _ensurePlanCatalogLoaded();
   }
 
   void setCadence(String newCadence) {
@@ -353,15 +415,48 @@ class AddSubscriptionController extends GetxController {
     );
   }
 
-  void completeCreation({
+  Future<void> completeCreation({
     required bool isPaid,
     ValueChanged<SubscriptionItem>? onCreated,
-  }) {
+    bool clearSelectionOnBack = false,
+  }) async {
+    if (!PrototypeMode.enabled && _canProvisionForCustomer) {
+      final planIdBackend = backendPlanId;
+      if (planIdBackend != null) {
+        isSubmittingSubscription.value = true;
+        final response = await _subscriptionService.createSubscription(
+          planId: planIdBackend,
+          userId: currentCustomer.userId,
+        );
+        isSubmittingSubscription.value = false;
+
+        if (response.success && response.data != null) {
+          final mapped = SubscriptionItem.fromDto(response.data!);
+          if (onCreated != null) {
+            onCreated(mapped);
+          } else if (Get.isRegistered<SubscriptionsController>()) {
+            await Get.find<SubscriptionsController>()
+                .finalizeNewSubscription(mapped, clearSelection: clearSelectionOnBack);
+          }
+          return;
+        }
+
+        CustomSnackbar.showFailure(
+          title: 'Subscription Failed',
+          message: response.message ?? 'Unable to create subscription.',
+        );
+        return;
+      }
+    }
+
     final newSub = buildNewSubscription();
     if (onCreated != null) {
       onCreated(newSub);
     } else if (Get.isRegistered<SubscriptionsController>()) {
       Get.find<SubscriptionsController>().addSubscription(newSub);
+      if (clearSelectionOnBack) {
+        Get.find<SubscriptionsController>().clearSelectedSubscription();
+      }
     }
   }
 }

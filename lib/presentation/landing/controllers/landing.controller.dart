@@ -5,6 +5,7 @@ import 'package:subsyra/controllers/global.controller.dart';
 import 'package:subsyra/data/enums/user_role.enum.dart';
 import 'package:subsyra/infrastructure/navigation/routes.dart';
 import 'package:subsyra/infrastructure/permissions/permissions.dart';
+import 'package:subsyra/presentation/invoices/controllers/invoices.controller.dart';
 
 /// Controller managing shell layout state, sidebar collapse state,
 /// and route switching for [LandingScreen].
@@ -55,8 +56,24 @@ class LandingController extends GetxController {
 
   /// Switches active screen destination in the changeable content area
   void onNavigate(String route) {
+    if (route == Routes.invoices &&
+        Get.isRegistered<InvoicesController>()) {
+      Get.find<InvoicesController>().clearSubscriptionFilter(refresh: false);
+    }
     currentRoute.value = route;
     logger.i('Landing navigation switched to: $route');
+  }
+
+  /// Opens Invoices, optionally filtered to one subscription.
+  void navigateToInvoices({int? subscriptionId}) {
+    if (Get.isRegistered<InvoicesController>()) {
+      Get.find<InvoicesController>().applySubscriptionFilter(subscriptionId);
+    }
+    currentRoute.value = Routes.invoices;
+    logger.i(
+      'Landing navigation switched to invoices'
+      '${subscriptionId != null ? ' (subscription $subscriptionId)' : ''}',
+    );
   }
 
   /// Resolves the human-readable page title for the topbar

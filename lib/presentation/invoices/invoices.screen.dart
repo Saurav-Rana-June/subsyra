@@ -183,6 +183,11 @@ class InvoicesScreen extends GetView<InvoicesController> {
                       const SizedBox(height: 20),
                     ],
 
+                    if (controller.filterSubscriptionId.value != null) ...[
+                      _buildSubscriptionScopeBanner(context),
+                      const SizedBox(height: 16),
+                    ],
+
                     // 4 KPI Metric Cards
                     _buildKpiMetricsRow(context, isDesktop: isDesktop),
                     const SizedBox(height: 24),
@@ -324,6 +329,21 @@ class InvoicesScreen extends GetView<InvoicesController> {
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         onPressed: () => controller.fetchInvoicesData(),
+      ),
+    );
+  }
+
+  Widget _buildSubscriptionScopeBanner(BuildContext context) {
+    final subId = controller.filterSubscriptionId.value;
+    return CustomInfoBanner.info(
+      title: 'Filtered by subscription',
+      description:
+          'Showing invoices for subscription #$subId. Clear to see all billing history.',
+      action: CustomOutlinedButton(
+        text: 'Show all',
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        onPressed: controller.clearSubscriptionFilter,
       ),
     );
   }
@@ -870,7 +890,7 @@ class InvoicesScreen extends GetView<InvoicesController> {
                   const CustomMoreActionItem(
                     value: 'download',
                     iconData: LucideIcons.download,
-                    label: 'Download PDF',
+                    label: 'Download receipt',
                   ),
                   const CustomMoreActionItem(
                     value: 'print',
