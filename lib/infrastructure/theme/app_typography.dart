@@ -61,6 +61,9 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w500,
   );
 
+  /// Sidebar / drawer nav labels (same weight as filter tabs & settings rail).
+  static TextStyle get navLabel => r13;
+
   /// Secondary caption / timestamps / badges (12px responsive)
   static TextStyle get r12 => GoogleFonts.poppins(
     fontSize: AppScale.font(12),

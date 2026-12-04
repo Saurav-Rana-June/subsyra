@@ -31,35 +31,35 @@ class SettingsScreen extends GetView<SettingsController> {
           isDefault: true,
           description: 'Company information, branding colors, and contact address tab',
           metadata: const {'tab': 'organization'},
-          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.org),
+          builder: (context) => _buildScaffold(context, initialTab: SettingsTab.org),
         ),
         Scenario(
           name: 'Gateways & Razorpay Setup',
           group: 'Settings',
           description: 'Payment gateway API credentials, test mode toggle, and webhook configuration',
           metadata: const {'tab': 'gateways'},
-          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.gateways),
+          builder: (context) => _buildScaffold(context, initialTab: SettingsTab.gateways),
         ),
         Scenario(
           name: 'Billing & Invoicing Rules',
           group: 'Settings',
           description: 'Billing cycle intervals, dunning grace period, and invoice numbering',
           metadata: const {'tab': 'billing'},
-          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.billing),
+          builder: (context) => _buildScaffold(context, initialTab: SettingsTab.billing),
         ),
         Scenario(
           name: 'Security & 2FA Rules',
           group: 'Settings',
           description: 'Two-factor enforcement, session timeouts, and password complexity',
           metadata: const {'tab': 'security'},
-          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.security),
+          builder: (context) => _buildScaffold(context, initialTab: SettingsTab.security),
         ),
         Scenario(
           name: 'Team & RBAC Matrix',
           group: 'Settings',
           description: 'Operator directory and granular role-based access entitlements',
           metadata: const {'tab': 'team'},
-          builder: (context) => _buildScaffold(context, forceTab: SettingsTab.team),
+          builder: (context) => _buildScaffold(context, initialTab: SettingsTab.team),
         ),
         Scenario(
           name: 'Invite Member Modal',
@@ -74,14 +74,14 @@ class SettingsScreen extends GetView<SettingsController> {
 
   Widget _buildScaffold(
     BuildContext context, {
-    SettingsTab? forceTab,
+    SettingsTab? initialTab,
     bool forceInviteModal = false,
   }) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 960;
     final theme = Theme.of(context);
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
@@ -109,13 +109,11 @@ class SettingsScreen extends GetView<SettingsController> {
                           _buildTabsNavigation(
                             context,
                             isHorizontal: true,
-                            forceTab: forceTab,
                           ),
                           const SizedBox(height: 20),
                           _buildActiveTabContent(
                             context,
                             isDesktop: isDesktop,
-                            forceTab: forceTab,
                           ),
                         ],
                       );
@@ -129,7 +127,6 @@ class SettingsScreen extends GetView<SettingsController> {
                           child: _buildTabsNavigation(
                             context,
                             isHorizontal: false,
-                            forceTab: forceTab,
                           ),
                         ),
                         const SizedBox(width: 24),
@@ -137,7 +134,6 @@ class SettingsScreen extends GetView<SettingsController> {
                           child: _buildActiveTabContent(
                             context,
                             isDesktop: isDesktop,
-                            forceTab: forceTab,
                           ),
                         ),
                       ],
@@ -173,6 +169,16 @@ class SettingsScreen extends GetView<SettingsController> {
             }),
         ],
       ),
+    );
+
+    // The scenario only picks the starting tab; after that the user switches
+    // freely via controller.activeTab.
+    if (initialTab == null) return scaffold;
+    return _InitialTabSeed(
+      key: ValueKey(initialTab),
+      tab: initialTab,
+      onSeed: controller.onTab,
+      child: scaffold,
     );
   }
 
@@ -246,139 +252,7 @@ class SettingsScreen extends GetView<SettingsController> {
   Widget _buildTabsNavigation(
     BuildContext context, {
     required bool isHorizontal,
-    SettingsTab? forceTab,
   }) {
-    if (forceTab != null) {
-      final current = forceTab;
-
-      if (isHorizontal) {
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: SettingsTab.values.map((tab) {
-              final isSelected = current == tab;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: InkWell(
-                  onTap: () => controller.onTab(tab),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.primaryDark
-                          : AppColors.lightInputBackground,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          tab.icon,
-                          size: 16,
-                          color: isSelected
-                              ? AppColors.lightSurface
-                              : AppColors.textPrimaryLight,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          tab.title,
-                          style: AppTypography.r13.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: isSelected
-                                ? AppColors.lightSurface
-                                : AppColors.textPrimaryLight,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        );
-      }
-
-      return Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: AppColors.lightSurface,
-          border: Border.all(color: AppColors.lightBorder),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: SettingsTab.values.map((tab) {
-            final isSelected = current == tab;
-            return InkWell(
-              onTap: () => controller.onTab(tab),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.primaryDark
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Icon(
-                        tab.icon,
-                        size: 16,
-                        color: isSelected
-                            ? AppColors.lightSurface
-                            : AppColors.textPrimaryLight,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tab.title,
-                            style: AppTypography.r13.copyWith(
-                              fontWeight: FontWeight.w500,
-                              color: isSelected
-                                  ? AppColors.lightSurface
-                                  : AppColors.textPrimaryLight,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            tab.subtitle,
-                            style: AppTypography.r12.copyWith(
-                              color: isSelected
-                                  ? AppColors.lightSurface.withValues(
-                                      alpha: 0.8,
-                                    )
-                                  : AppColors.textSecondaryLight,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      );
-    }
-
     return Obx(() {
       final current = controller.activeTab.value;
 
@@ -518,29 +392,7 @@ class SettingsScreen extends GetView<SettingsController> {
   Widget _buildActiveTabContent(
     BuildContext context, {
     required bool isDesktop,
-    SettingsTab? forceTab,
   }) {
-    if (forceTab != null) {
-      switch (forceTab) {
-        case SettingsTab.org:
-          return OrganizationTabView(isDesktop: isDesktop);
-        case SettingsTab.billing:
-          return BillingTabView(isDesktop: isDesktop);
-        case SettingsTab.gateways:
-          return GatewaysTabView(isDesktop: isDesktop);
-        case SettingsTab.tax:
-          return TaxTabView(isDesktop: isDesktop);
-        case SettingsTab.notif:
-          return NotificationsTabView(isDesktop: isDesktop);
-        case SettingsTab.team:
-          return TeamTabView(isDesktop: isDesktop);
-        case SettingsTab.dev:
-          return DevelopersTabView(isDesktop: isDesktop);
-        case SettingsTab.security:
-          return SecurityTabView(isDesktop: isDesktop);
-      }
-    }
-
     return Obx(() {
       final tab = controller.activeTab.value;
       switch (tab) {
@@ -996,4 +848,35 @@ class SettingsScreen extends GetView<SettingsController> {
       ),
     );
   }
+}
+
+/// Applies a scenario's starting tab once (after the first frame, so the
+/// reactive tab widgets aren't notified mid-build), then gets out of the way.
+class _InitialTabSeed extends StatefulWidget {
+  const _InitialTabSeed({
+    super.key,
+    required this.tab,
+    required this.onSeed,
+    required this.child,
+  });
+
+  final SettingsTab tab;
+  final ValueChanged<SettingsTab> onSeed;
+  final Widget child;
+
+  @override
+  State<_InitialTabSeed> createState() => _InitialTabSeedState();
+}
+
+class _InitialTabSeedState extends State<_InitialTabSeed> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onSeed(widget.tab);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

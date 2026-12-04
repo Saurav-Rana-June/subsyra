@@ -10,7 +10,7 @@ abstract final class AppConfig {
   static const bool scenarioKitEnabled = false;
 
   /// When `true`, the app uses built-in mock datasets only and never calls the backend.
-  static const bool prototypeMode = true;
+  static const bool prototypeMode = false;
 
   /// When `true`, the app always uses light theme (no dark or system appearance).
   static const bool lightModeOnly = true;

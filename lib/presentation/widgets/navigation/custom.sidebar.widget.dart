@@ -339,8 +339,7 @@ class CustomSidebar extends StatelessWidget {
                   item.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.r14.copyWith(
-                    fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+                  style: AppTypography.navLabel.copyWith(
                     color: isSelected
                         ? theme.colorScheme.onPrimary
                         : theme.colorScheme.onSurface,
